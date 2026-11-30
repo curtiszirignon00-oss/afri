@@ -2,7 +2,8 @@
 // Chaque évènement est envoyé au Pixel (navigateur) ET relayé au serveur (CAPI)
 // avec le MÊME event_id : Meta fusionne les deux signaux.
 import { v4 as uuidv4 } from 'uuid';
-import { sendCapiEvent, type CapiUserData } from '../services/metaCapi';
+import { sendCapiEvent as relayCapiEvent, type CapiUserData } from '../services/metaCapi';
+import { trackingAllowed } from '../lib/consent';
 
 declare global {
   interface Window {
@@ -10,7 +11,19 @@ declare global {
   }
 }
 
-const PIXEL_ID = '875398595570569';
+export const PIXEL_ID = '875398595570569';
+
+/** Relais serveur (API Conversions) : seulement si le visiteur a accepté les cookies. */
+function sendCapiEvent(...args: Parameters<typeof relayCapiEvent>) {
+  if (trackingAllowed()) relayCapiEvent(...args);
+}
+
+// Données de correspondance avancée, gardées pour le cas où le Pixel est chargé après
+// l'identification (accord donné en cours de visite).
+let pixelUserData: Record<string, string> | null = null;
+export function getPixelUserData(): Record<string, string> | null {
+  return pixelUserData;
+}
 
 function fbq(...args: unknown[]) {
   if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
@@ -65,6 +78,7 @@ export function metaPixelIdentify(user: MetaUserData) {
   }
 
   if (Object.keys(userData).length > 0) {
+    pixelUserData = userData;
     fbq('init', PIXEL_ID, userData);
   }
 

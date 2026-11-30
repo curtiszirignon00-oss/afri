@@ -1,6 +1,7 @@
 import React from 'react';
 import { Shield, Lock, Eye, Database, UserCheck, FileText, AlertCircle } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+import { openConsentSettings } from '../lib/consent';
 
 const SITE_URL = 'https://www.africbourse.com';
 
@@ -284,7 +285,7 @@ const PrivacyPage: React.FC = () => {
         </div>
 
         {/* Cookies */}
-        <div className="py-8 border-b border-navy-700/10">
+        <div id="cookies" className="py-8 border-b border-navy-700/10 scroll-mt-24">
           <h2 className="text-2xl font-bold text-navy-900 mb-4">6. Cookies et technologies similaires</h2>
 
           <p className="text-slate-700 mb-4">
@@ -298,7 +299,7 @@ const PrivacyPage: React.FC = () => {
             </div>
             <div className="flex items-start">
               <span className="text-navy-700 mr-2">•</span>
-              <p className="text-slate-700"><strong>Cookies de performance :</strong> Analyses d'utilisation pour améliorer le service</p>
+              <p className="text-slate-700"><strong>Cookies de mesure d'audience et de publicité (avec votre accord) :</strong> Google Analytics et Google Tag Manager, Meta (Pixel et API Conversions) et Amplitude (statistiques d'usage et enregistrement des sessions). Ils ne sont chargés que si vous les acceptez ; si vous les refusez, aucune donnée de navigation ne leur est transmise, y compris lors d'un paiement.</p>
             </div>
             <div className="flex items-start">
               <span className="text-navy-700 mr-2">•</span>
@@ -307,7 +308,11 @@ const PrivacyPage: React.FC = () => {
           </div>
 
           <p className="text-slate-700 mt-4 text-sm">
-            Vous pouvez gérer vos préférences de cookies dans les paramètres de votre navigateur.
+            Votre choix est conservé 6 mois, puis nous vous le redemandons. Vous pouvez le modifier à tout moment :{' '}
+            <button type="button" onClick={openConsentSettings} className="font-semibold text-navy-700 hover:underline">
+              gérer les cookies
+            </button>
+            . Les cookies essentiels restent nécessaires au fonctionnement du site.
           </p>
         </div>
 

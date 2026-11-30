@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { authFetch, API_BASE_URL } from '../config/api';
+import { trackingAllowed } from '../lib/consent';
 
 export type PaymentStatus = 'idle' | 'initiating' | 'pending' | 'completed' | 'failed';
 
@@ -93,6 +94,8 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
           ...(params.pack ? { pack: params.pack } : {}),
           ...(params.variant ? { variant: params.variant } : {}),
           returnUrl: `${window.location.origin}/paiement/retour`,
+          // Sans accord du visiteur, l'achat n'est pas déclaré à Meta par le serveur
+          trackingConsent: trackingAllowed(),
         }),
       });
 

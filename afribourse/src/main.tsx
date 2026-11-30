@@ -1,7 +1,7 @@
 // src/main.tsx
 // DOIT rester le premier import : polyfills + stockage de secours pour les vieux mobiles
 import './lib/polyfills'
-import { scheduleAmplitude } from './lib/amplitudeClient'
+import { initTrackers } from './lib/trackers'
 import { claimAutoReload, markReloadScheduled } from './lib/chunkErrors'
 import { installGlobalErrorHandlers } from './lib/errorReporter'
 import { captureUTMParams } from './lib/amplitude'
@@ -11,9 +11,9 @@ import { applyTranslateSurvivalPatch } from './lib/translateSurvivalPatch'
 // (Chrome, Samsung Internet, Edge) cassent le diff et déclenchent l'ErrorBoundary
 applyTranslateSurvivalPatch()
 
-// Amplitude (analytics + session replay) est chargé après le premier affichage :
-// il ne retarde plus le démarrage. Les événements émis avant sont mis en file.
-scheduleAmplitude()
+// Google Analytics, Tag Manager, Pixel Meta et Amplitude ne sont chargés qu'après accord du
+// visiteur (bandeau cookies). Amplitude reste chargé après le premier affichage.
+initTrackers()
 
 captureUTMParams()
 

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { CheckCircle, Loader2, AlertCircle, Lock, ShieldCheck, CalendarClock, ArrowLeft } from 'lucide-react';
 import { API_BASE_URL, authFetch } from '../config/api';
+import { trackingAllowed } from '../lib/consent';
 import { useAuth } from '../contexts/AuthContext';
 import { usePawaPayment, getCorrespondent, getAvailableCountries, getCurrency } from '../hooks/usePawaPayment';
 import { analytics } from '../services/analytics';
@@ -135,6 +136,7 @@ export default function InstallmentStartPage() {
           currency: getCurrency(payDialCode),
           pack: tier,
           returnUrl: `${window.location.origin}/paiement/retour`,
+          trackingConsent: trackingAllowed(),
         }),
       });
       const data = await res.json();

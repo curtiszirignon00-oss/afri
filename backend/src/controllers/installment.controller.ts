@@ -89,6 +89,7 @@ async function initiateInstallment(
   phone: string,
   _clientCurrency: unknown, // ignorée : la devise vient du pays de l'opérateur
   returnUrl?: string,
+  trackingConsent?: unknown, // false = visiteur qui a refusé les cookies : achat non déclaré à Meta
 ): Promise<InitResult> {
   if (plan.status !== 'active') {
     return { ok: false, status: 409, error: 'Ce plan de paiement est déjà clôturé.' };
@@ -133,6 +134,7 @@ async function initiateInstallment(
         registrationEmail: plan.email,
         installmentPlanId: plan.id,
         installmentIndex: next.index,
+        ...(typeof trackingConsent === 'boolean' ? { trackingConsent } : {}),
       },
     },
   });
@@ -272,7 +274,7 @@ export async function startInstallmentPlan(req: AuthenticatedRequest, res: Respo
       },
     });
 
-    const result = await initiateInstallment(plan, correspondent, payPhone, currency, req.body.returnUrl);
+    const result = await initiateInstallment(plan, correspondent, payPhone, currency, req.body.returnUrl, req.body.trackingConsent);
     if (!result.ok) return res.status(result.status ?? 500).json({ error: result.error });
 
     return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, installmentPlanId: plan.id });
@@ -297,7 +299,7 @@ export async function payNextInstallment(req: AuthenticatedRequest, res: Respons
     const plan = await prisma.installmentPlan.findFirst({ where: { id: installmentPlanId, userId } });
     if (!plan) return res.status(404).json({ error: 'Plan introuvable.' });
 
-    const result = await initiateInstallment(plan, correspondent, phone, plan.currency, req.body.returnUrl);
+    const result = await initiateInstallment(plan, correspondent, phone, plan.currency, req.body.returnUrl, req.body.trackingConsent);
     if (!result.ok) return res.status(result.status ?? 500).json({ error: result.error });
 
     return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, installmentPlanId: plan.id });
@@ -349,7 +351,7 @@ export async function payByToken(req: Request, res: Response) {
     const plan = await prisma.installmentPlan.findUnique({ where: { payToken: token } });
     if (!plan) return res.status(404).json({ error: 'Plan introuvable.' });
 
-    const result = await initiateInstallment(plan, correspondent, phone, currency ?? plan.currency, req.body.returnUrl);
+    const result = await initiateInstallment(plan, correspondent, phone, currency ?? plan.currency, req.body.returnUrl, req.body.trackingConsent);
     if (!result.ok) return res.status(result.status ?? 500).json({ error: result.error });
 
     return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, installmentPlanId: plan.id });

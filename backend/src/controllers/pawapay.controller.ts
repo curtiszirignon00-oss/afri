@@ -91,6 +91,9 @@ async function reconcileCohortPreregistration(email: string | undefined | null, 
 async function firePurchaseEvent(payment: any) {
   try {
     const meta = (payment.metadata as Record<string, any> | null) ?? {};
+    // Le visiteur a refusé les cookies de mesure au moment de payer : rien n'est déclaré à Meta.
+    // (Absent = paiement lancé par une ancienne version du site, qui chargeait le Pixel pour tous.)
+    if (meta.trackingConsent === false) return;
     let email: string | null = meta.registrationEmail ?? null;
     let firstName: string | null = null;
     let lastName: string | null = null;
@@ -822,7 +825,8 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
         phone: phone ?? '',
         status: 'PENDING',
         userPromoId: activePromoId ?? undefined,
-        metadata: (registrationEmail || registrationName || referralCode || isBudgetVariant || planId === PACK_ID || (planId === ANALYSIS_PACK_ID && req.body.pack)) ? {
+        metadata: (registrationEmail || registrationName || referralCode || isBudgetVariant || planId === PACK_ID || (planId === ANALYSIS_PACK_ID && req.body.pack) || typeof req.body.trackingConsent === 'boolean') ? {
+          ...(typeof req.body.trackingConsent === 'boolean' ? { trackingConsent: req.body.trackingConsent } : {}),
           ...(registrationEmail && typeof registrationEmail === 'string' ? { registrationEmail } : {}),
           ...(registrationName ? { registrationName: String(registrationName).trim() } : {}),
           ...(referralCode && typeof referralCode === 'string' ? { referralCode: referralCode.toUpperCase().slice(0, 40) } : {}),

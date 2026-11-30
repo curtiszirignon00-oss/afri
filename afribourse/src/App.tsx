@@ -28,6 +28,8 @@ import RouteErrorBoundary from './components/RouteErrorBoundary';
 // Composants chemin critique (eager) — visibles dès le premier paint
 import Header from './components/Header';
 import MobileBottomNav from './components/MobileBottomNav';
+import CookieConsent from './components/CookieConsent';
+import { openConsentSettings } from './lib/consent';
 import { isGlassRoute } from './utils/glassRoutes';
 import HomePage from './components/HomePage';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -197,6 +199,9 @@ function Layout() {
       <OfflineBanner />
       <Toaster position="top-center" />
       <ScrollToTop />
+      <SilentErrorBoundary name="CookieConsent">
+        <CookieConsent aboveMobileNav={showLayout} />
+      </SilentErrorBoundary>
 
       {/* Popups globaux isolés : leur crash ne doit jamais emporter toute l'app */}
       {/* Popup de bienvenue pour les utilisateurs récupérés */}
@@ -596,6 +601,11 @@ function Layout() {
                     <Link to="/privacy" className="text-white/70 hover:text-brand-400 transition-colors">
                       Confidentialité
                     </Link>
+                  </li>
+                  <li>
+                    <button type="button" onClick={openConsentSettings} className="text-white/70 hover:text-brand-400 transition-colors">
+                      Gérer les cookies
+                    </button>
                   </li>
                 </ul>
               </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
+import { trackingAllowed } from '../lib/consent';
 import { PAWAPAY_CORRESPONDENTS, getCurrency } from '../hooks/usePawaPayment';
 import {
   DIRECT_PAYMENT_DIAL_CODES as DIAL_CODES, MOBILE_OPERATORS as OPERATORS, formatXOF as formatPrice,
@@ -67,7 +68,7 @@ export default function InstallmentPayPage() {
       const res = await fetch(`${API_BASE_URL}/installments/by-token/${token}/pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ correspondent, phone: msisdn, currency: getCurrency(dialCode), returnUrl: `${window.location.origin}/paiement/retour` }),
+        body: JSON.stringify({ correspondent, phone: msisdn, currency: getCurrency(dialCode), returnUrl: `${window.location.origin}/paiement/retour`, trackingConsent: trackingAllowed() }),
       });
       const data = await res.json();
       if (res.ok && data.redirectUrl) {

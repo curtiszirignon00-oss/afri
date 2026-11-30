@@ -22,7 +22,7 @@ const COHORT_ID = 'cohorte-juillet-2026';
 const PACK_WEBINAR_ID = 'pack-parcours-investisseur';
 
 // Cohorte "budget" DÉCEMBRE (page /webinaires-eco, début samedi 12/12/2026) : 20 places max par pack.
-const BUDGET_SEAT_LIMIT = 20;
+export const BUDGET_SEAT_LIMIT = 20;
 // Cohorte courante : seules les pré-inscriptions rattachées à ce tag comptent.
 // Pour repartir de 0 sur une future cohorte : changer ce tag (l'historique est conservé).
 export const CURRENT_COHORT = 'dec-2026';
@@ -80,7 +80,7 @@ const SEATS_LEFT_AT: Record<string, number> = {
 
 /** Places prises pour un pack sur la cohorte courante : TOUTE pré-inscription compte,
  *  qu'elle soit payée ou non (la réservation occupe la place dès l'enregistrement). */
-async function getBudgetReserved(tier: string): Promise<number> {
+export async function getBudgetReserved(tier: string): Promise<number> {
   const where = {
     webinarId: PACK_WEBINAR_ID,
     pack: tier,

@@ -3,6 +3,8 @@
 // fichier de démarrage : il est chargé juste après le premier affichage. Les appels faits
 // entre-temps sont mis en file et rejoués, avec leur heure réelle.
 
+import { trackingAllowed, trackingRefused } from './consent';
+
 type Sdk = typeof import('@amplitude/unified');
 
 const API_KEY = '445eb89bf34759faaed0372e035fdbff';
@@ -15,17 +17,20 @@ let retriesLeft = 2;
 const queue: Array<(s: Sdk) => void> = [];
 
 function run(fn: (s: Sdk) => void) {
+  // Refus du visiteur : rien n'est envoyé ni gardé. Sans choix encore : mis en file, jamais envoyé
+  // tant qu'il n'a pas accepté (le SDK n'est chargé qu'après accord, cf. lib/trackers.ts).
+  if (trackingRefused()) { queue.length = 0; return; }
   if (sdk) {
     try { fn(sdk); } catch { /* le suivi ne doit jamais casser l'application */ }
   } else if (queue.length < MAX_QUEUE) {
     queue.push(fn);
-    if (failed && retriesLeft > 0) { failed = false; retriesLeft -= 1; loadAmplitude(); }
+    if (failed && retriesLeft > 0 && trackingAllowed()) { failed = false; retriesLeft -= 1; loadAmplitude(); }
   }
 }
 
 /** Charge et initialise le SDK (une seule fois). */
 export function loadAmplitude() {
-  if (started) return;
+  if (started || !trackingAllowed()) return;
   started = true;
   import('@amplitude/unified')
     .then((m) => {
