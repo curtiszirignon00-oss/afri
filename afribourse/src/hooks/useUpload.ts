@@ -49,7 +49,7 @@ export function useUploadAvatar() {
 
             return response.json();
         },
-        onSuccess: (data) => {
+        onSuccess: () => {
             toast.success('Avatar mis à jour avec succès !');
             // Invalider les caches pertinents
             queryClient.invalidateQueries({ queryKey: ['profile'] });
@@ -88,7 +88,7 @@ export function useUploadBanner() {
 
             return response.json();
         },
-        onSuccess: (data) => {
+        onSuccess: () => {
             toast.success('Bannière mise à jour avec succès !');
             queryClient.invalidateQueries({ queryKey: ['profile'] });
             queryClient.invalidateQueries({ queryKey: ['user'] });

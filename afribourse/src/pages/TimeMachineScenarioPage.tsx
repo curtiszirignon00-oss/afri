@@ -36,14 +36,14 @@ export default function TimeMachineScenarioPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" role="status" aria-label="Chargement du scénario">
-        <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-navy-700 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   if (!scenario) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-gray-500">
+      <div className="min-h-screen flex items-center justify-center text-slate-500">
         <p>Scénario introuvable.</p>
       </div>
     );
@@ -53,7 +53,7 @@ export default function TimeMachineScenarioPage() {
     ?? scenario.contextByYear?.[String(scenario.years[0])]?.kofiIntro;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       {paywallTier && (
         <PaywallGate
           requiredTier={paywallTier}
@@ -65,7 +65,7 @@ export default function TimeMachineScenarioPage() {
       <div className="max-w-3xl mx-auto px-4 pt-8">
         <button
           onClick={() => navigate('/time-machine')}
-          className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 transition-colors mb-6"
+          className="flex items-center gap-2 text-sm text-slate-500 hover:text-navy-900 transition-colors mb-6"
         >
           <ArrowLeft className="w-4 h-4" />
           Retour aux scénarios
@@ -74,44 +74,44 @@ export default function TimeMachineScenarioPage() {
 
       <div className="max-w-3xl mx-auto px-4 pb-16 space-y-6">
         {/* Hero card */}
-        <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-          <div className="bg-gradient-to-br from-slate-800 to-blue-900 p-8 text-white space-y-3">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-navy-700 p-8 text-white space-y-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white">
                 {TIER_LABEL[scenario.tier] ?? scenario.tier}
               </span>
-              <span className="text-xs text-blue-200">{scenario.category}</span>
+              <span className="text-xs text-white/75">{scenario.category}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">{scenario.title}</h1>
-            <p className="text-blue-100 leading-relaxed">{scenario.description}</p>
+            <p className="text-white/75 leading-relaxed">{scenario.description}</p>
           </div>
 
           {/* Meta */}
-          <div className="px-8 py-5 grid grid-cols-3 gap-4 border-t border-gray-100">
+          <div className="px-8 py-5 grid grid-cols-3 gap-4 border-t border-slate-100">
             <div className="flex flex-col items-center gap-1 text-center">
-              <Clock className="w-5 h-5 text-blue-500" />
-              <p className="text-xs text-gray-500">Étapes</p>
-              <p className="text-base font-bold text-gray-900">{scenario.years.length}</p>
+              <Clock className="w-5 h-5 text-brand-500" />
+              <p className="text-xs text-slate-500">Étapes</p>
+              <p className="text-base font-bold text-navy-900">{scenario.years.length}</p>
             </div>
             <div className="flex flex-col items-center gap-1 text-center">
               <TrendingUp className="w-5 h-5 text-green-500" />
-              <p className="text-xs text-gray-500">Période</p>
-              <p className="text-base font-bold text-gray-900">{scenario.years[0]}–{scenario.years[scenario.years.length - 1]}</p>
+              <p className="text-xs text-slate-500">Période</p>
+              <p className="text-base font-bold text-navy-900">{scenario.years[0]}–{scenario.years[scenario.years.length - 1]}</p>
             </div>
             <div className="flex flex-col items-center gap-1 text-center">
               <Wallet className="w-5 h-5 text-amber-500" />
-              <p className="text-xs text-gray-500">Budget départ</p>
-              <p className="text-base font-bold text-gray-900">{(scenario.startBudget / 1000).toFixed(0)}k FCFA</p>
+              <p className="text-xs text-slate-500">Budget départ</p>
+              <p className="text-base font-bold text-navy-900">{(scenario.startBudget / 1000).toFixed(0)}k FCFA</p>
             </div>
           </div>
         </div>
 
         {/* Available stocks */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-3">
-          <h3 className="font-semibold text-gray-900">Titres disponibles</h3>
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+          <h3 className="font-semibold text-navy-900">Titres disponibles</h3>
           <div className="flex flex-wrap gap-2">
             {scenario.availableStocks?.map((t: string) => (
-              <span key={t} className="px-3 py-1 bg-gray-100 text-gray-700 text-sm font-mono rounded-lg">
+              <span key={t} className="px-3 py-1 bg-slate-100 text-slate-700 text-sm font-mono rounded-lg">
                 {t}
               </span>
             ))}
@@ -138,7 +138,7 @@ export default function TimeMachineScenarioPage() {
         <button
           onClick={handleStart}
           disabled={isSubmitting}
-          className="w-full flex items-center justify-center gap-3 py-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-lg rounded-2xl transition-colors shadow-lg shadow-blue-200"
+          className="w-full flex items-center justify-center gap-3 py-4 bg-navy-700 hover:bg-navy-800 disabled:opacity-60 text-white font-bold text-lg rounded-2xl transition-colors shadow-lg shadow-navy-900/10"
         >
           {scenario.locked ? (
             <><Lock className="w-5 h-5" />Scénario verrouillé</>
@@ -149,7 +149,7 @@ export default function TimeMachineScenarioPage() {
           )}
         </button>
 
-        <p className="text-xs text-center text-gray-400">
+        <p className="text-xs text-center text-slate-400">
           Vos décisions sont sauvegardées automatiquement. Vous pouvez reprendre à tout moment.
         </p>
       </div>

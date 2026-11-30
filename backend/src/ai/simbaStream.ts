@@ -9,10 +9,9 @@
  */
 
 import type { Response } from 'express';
-import Groq from 'groq-sdk';
 import { log } from '../config/logger';
-import { recordAIOutcome } from './aiHealth';
-import { reasoningParams } from './models';
+import { Route, openChainStream, routeKey } from './providers';
+import { reasoningEffortFor } from './tokenBudget';
 import { ANALYST_TOOLS } from './analystTools';
 import { TOOL_EXECUTORS } from '../services/brvmDataService';
 
@@ -48,34 +47,6 @@ export class SimbaSSE {
   }
 }
 
-// ─── Ouverture d'un flux avec repli de modèle ─────────────────────────────────
-
-async function openStream(
-  groq: Groq,
-  params: Record<string, unknown>,
-  models: string[],
-  source: string,
-): Promise<AsyncIterable<any>> {
-  let lastErr: unknown;
-  for (const model of [...new Set(models)]) {
-    try {
-      const stream = await groq.chat.completions.create({
-        ...params,
-        model,
-        ...reasoningParams(model),
-        stream: true,
-      } as any);
-      recordAIOutcome(source, true);
-      return stream as unknown as AsyncIterable<any>;
-    } catch (err: any) {
-      recordAIOutcome(`${source} (${model})`, false, err);
-      log.warn(`[SIMBA-Stream] ${model} a échoué (${err?.status ?? '?'} ${err?.message ?? ''})`);
-      lastErr = err;
-    }
-  }
-  throw lastErr;
-}
-
 // ─── Exécution des outils BRVM ────────────────────────────────────────────────
 
 const TOOL_LABELS: Record<string, (a: any) => string> = {
@@ -84,6 +55,7 @@ const TOOL_LABELS: Record<string, (a: any) => string> = {
   compareStocks: (a) => `Comparaison de ${Array.isArray(a?.symbols) ? a.symbols.join(', ') : 'plusieurs titres'}`,
   getSectorBenchmark: (a) => `Comparaison de ${a?.symbol ?? 'ce titre'} à son secteur`,
   getTopPerformers: () => 'Recherche des meilleurs et pires titres BRVM',
+  getSimbaScore: (a) => (Array.isArray(a?.symbols) && a.symbols.length ? `Score SIMBA de ${a.symbols.join(', ')}` : 'Classement du Score SIMBA'),
 };
 
 export function toolStatusLabel(name: string, args: unknown): string {
@@ -108,21 +80,63 @@ export async function executeAnalystTool(name: string, rawArgs: string): Promise
 
 // ─── Boucle tool-calling en streaming ─────────────────────────────────────────
 
+/**
+ * Total de tokens annoncé par un morceau du flux. Groq l'envoie une fois, à la fin ;
+ * Gemini envoie un total cumulé à chaque morceau : on garde donc la dernière valeur
+ * du flux, sans additionner.
+ */
+function usageTotal(chunk: any): number | null {
+  const total = (chunk?.x_groq?.usage ?? chunk?.usage)?.total_tokens;
+  return typeof total === 'number' && total > 0 ? total : null;
+}
+
+interface ToolCallDraft {
+  id: string;
+  name: string;
+  args: string;
+  extra?: unknown;
+}
+
+/**
+ * Reconstitue les appels d'outils à partir des morceaux du flux.
+ * Groq numérote chaque appel (`index`) et l'envoie en plusieurs morceaux ; Gemini envoie
+ * chaque appel entier, sans numéro : sans `index`, un nouvel identifiant = un nouvel appel.
+ */
+function accumulateToolCall(calls: ToolCallDraft[], tc: any): void {
+  let slot: ToolCallDraft | undefined;
+  if (typeof tc.index === 'number') {
+    slot = (calls[tc.index] ??= { id: '', name: '', args: '' });
+  } else {
+    const last = calls[calls.length - 1];
+    const startsNewCall = !last || (tc.id && last.id && tc.id !== last.id) || (!tc.id && tc.function?.name);
+    slot = startsNewCall ? (calls[calls.length] = { id: '', name: '', args: '' }) : last;
+  }
+  if (tc.id) slot.id = tc.id;
+  if (tc.function?.name) slot.name += tc.function.name;
+  if (tc.function?.arguments) slot.args += tc.function.arguments;
+  if (tc.extra_content) slot.extra = tc.extra_content;
+}
+
 export interface StreamResult {
   text: string;
   toolCallsCount: number;
   tokensUsed: number;
+  /** Route qui a produit la réponse finale, ex. « groq:openai/gpt-oss-120b » */
+  route?: string;
   /** Le client s'est déconnecté (rafraîchissement, fermeture) : génération interrompue */
   aborted?: boolean;
 }
 
 interface StreamOpts {
-  models: string[];
+  /** Chaîne de routes (cf. models.CHAINS) : la première disponible répond */
+  routes: Route[];
   maxTokens: number;
   source: string;
   temperature?: number;
   /** Arrête la génération dès que le client n'écoute plus (évite tokens perdus et mémoire incohérente) */
   shouldStop?: () => boolean;
+  /** Question de l'utilisateur : sert à doser la réflexion du modèle (tokenBudget) */
+  question?: string;
 }
 
 interface StreamCallbacks {
@@ -136,48 +150,48 @@ interface StreamCallbacks {
  * diffusée mot à mot. `messages` est complété en place (tool calls + résultats).
  */
 export async function streamToolLoop(
-  groq: Groq,
   messages: any[],
   opts: StreamOpts,
   cb: StreamCallbacks,
 ): Promise<StreamResult> {
-  const MAX_ITER = 6;
+  const MAX_ITER = 4; // 3 tours d'outils + la réponse : au-delà, la question est à reformuler
   let toolCallsCount = 0;
   let tokensUsed = 0;
+  const reasoning_effort = reasoningEffortFor(opts.question);
 
   for (let iter = 0; iter < MAX_ITER; iter++) {
     if (opts.shouldStop?.()) return { text: '', toolCallsCount, tokensUsed, aborted: true };
-    const stream = await openStream(groq, {
+    const { stream, route, report } = await openChainStream(opts.routes, {
       messages,
       tools: ANALYST_TOOLS,
       tool_choice: 'auto',
       max_tokens: opts.maxTokens,
       temperature: opts.temperature ?? 0.5,
-    }, opts.models, opts.source);
+      reasoning_effort,
+    }, opts.source);
+    const routeName = routeKey(route);
 
     let content = '';
-    const calls: { id: string; name: string; args: string }[] = [];
+    let streamTokens = 0;
+    const calls: ToolCallDraft[] = [];
 
     for await (const chunk of stream) {
-      if (opts.shouldStop?.()) return { text: content, toolCallsCount, tokensUsed, aborted: true };
+      if (opts.shouldStop?.()) { report(streamTokens); return { text: content, toolCallsCount, tokensUsed: tokensUsed + streamTokens, aborted: true }; }
       const choice = chunk.choices?.[0];
       const delta = choice?.delta;
       if (delta?.content) {
         content += delta.content;
         cb.onDelta(delta.content);
       }
-      for (const tc of delta?.tool_calls ?? []) {
-        const slot = (calls[tc.index ?? 0] ??= { id: '', name: '', args: '' });
-        if (tc.id) slot.id = tc.id;
-        if (tc.function?.name) slot.name += tc.function.name;
-        if (tc.function?.arguments) slot.args += tc.function.arguments;
-      }
-      const usage = chunk.x_groq?.usage ?? chunk.usage;
-      if (usage?.total_tokens) tokensUsed += usage.total_tokens;
+      for (const tc of delta?.tool_calls ?? []) accumulateToolCall(calls, tc);
+      streamTokens = usageTotal(chunk) ?? streamTokens;
     }
+    tokensUsed += streamTokens;
+    report(streamTokens);
 
     const toolCalls = calls.filter((c) => c && c.name);
-    if (!toolCalls.length) return { text: content, toolCallsCount, tokensUsed };
+    toolCalls.forEach((c, i) => { if (!c.id) c.id = `call_${iter}_${i}`; });
+    if (!toolCalls.length) return { text: content, toolCallsCount, tokensUsed, route: routeName };
 
     // Le modèle a commencé à écrire puis appelle un outil : on efface ce brouillon
     if (content) cb.onReset?.();
@@ -185,7 +199,13 @@ export async function streamToolLoop(
     messages.push({
       role: 'assistant',
       content: content || null,
-      tool_calls: toolCalls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.args } })),
+      tool_calls: toolCalls.map((c) => ({
+        id: c.id,
+        type: 'function',
+        function: { name: c.name, arguments: c.args },
+        // Gemini exige de recevoir en retour la signature jointe à son appel d'outil
+        ...(c.extra ? { extra_content: c.extra } : {}),
+      })),
     });
     toolCallsCount += toolCalls.length;
 
@@ -203,25 +223,25 @@ export async function streamToolLoop(
 
 /** Complétion simple (sans outils) diffusée mot à mot. */
 export async function streamCompletion(
-  groq: Groq,
   messages: any[],
   opts: StreamOpts,
   onDelta: (text: string) => void,
 ): Promise<StreamResult> {
-  const stream = await openStream(groq, {
+  const { stream, route, report } = await openChainStream(opts.routes, {
     messages,
     max_tokens: opts.maxTokens,
     temperature: opts.temperature ?? 0.6,
-  }, opts.models, opts.source);
+    reasoning_effort: reasoningEffortFor(opts.question),
+  }, opts.source);
 
   let text = '';
   let tokensUsed = 0;
   for await (const chunk of stream) {
-    if (opts.shouldStop?.()) return { text, toolCallsCount: 0, tokensUsed, aborted: true };
+    if (opts.shouldStop?.()) { report(tokensUsed); return { text, toolCallsCount: 0, tokensUsed, route: routeKey(route), aborted: true }; }
     const piece = chunk.choices?.[0]?.delta?.content;
     if (piece) { text += piece; onDelta(piece); }
-    const usage = chunk.x_groq?.usage ?? chunk.usage;
-    if (usage?.total_tokens) tokensUsed += usage.total_tokens;
+    tokensUsed = usageTotal(chunk) ?? tokensUsed;
   }
-  return { text, toolCallsCount: 0, tokensUsed };
+  report(tokensUsed);
+  return { text, toolCallsCount: 0, tokensUsed, route: routeKey(route) };
 }

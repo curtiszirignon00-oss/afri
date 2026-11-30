@@ -97,7 +97,7 @@ export default function CertificateShareButtons({ certificateId, moduleName, cer
 
       <button
         onClick={handleInstagram}
-        className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg text-sm font-medium hover:from-purple-600 hover:to-pink-600 transition-colors"
+        className="flex items-center gap-1.5 px-3 py-2 bg-navy-700 text-white rounded-lg text-sm font-medium transition-colors"
       >
         <Instagram size={15} />
         Instagram
@@ -106,7 +106,7 @@ export default function CertificateShareButtons({ certificateId, moduleName, cer
       <button
         onClick={handleCopy}
         className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-          copied ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+          copied ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
         }`}
       >
         {copied ? <Check size={15} /> : <Link size={15} />}

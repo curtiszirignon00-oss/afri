@@ -4,10 +4,13 @@ import { log } from '../config/logger';
 import prisma from "../config/prisma";
 import { Prisma } from '@prisma/client';
 import { StockData } from "./scraping.service";
-import { cacheGet, cacheSet, cacheInvalidatePattern, hashFilters, CACHE_TTL, CACHE_KEYS } from './cache.service';
-import { isWithinBRVMCollectionWindow, clampToSessionEnd } from '../config/brvmMarket';
+import { cacheGet, cacheSet, cacheInvalidatePattern, hashFilters, singleFlight, CACHE_TTL, CACHE_KEYS } from './cache.service';
+import { isWithinBRVMCollectionWindow, clampToSessionEnd, sessionChangePercent, withSessionChange } from '../config/brvmMarket';
 import { marketCapFCFA } from '../ai/format';
-import { adjustForSplits, adjustHistoryRows } from './splitAdjust.service';
+import { computeMarketRatios } from './marketRatios';
+import { adjustForSplits, adjustHistoryRows, unadjustHistoryRows } from './splitAdjust.service';
+import { perfSince, sessionsOnly, spanStart, sparkSince } from '../utils/periodPerf';
+import { computeTechnicals } from '../utils/technicals';
 
 // <-- AJOUT : Mapping des secteurs pour assignation automatique lors du scraping
 const SECTOR_MAPPING: Record<string, string> = {
@@ -107,8 +110,8 @@ export function normalizeSymbol(symbol: string): string {
  */
 const PREVIOUS_CLOSE_TOLERANCE = 0.001;
 
-/** Dernière clôture officielle strictement antérieure à aujourd'hui (UTC), par titre. */
-async function getLastOfficialCloses(): Promise<Map<string, number>> {
+/** Dernière séance officielle strictement antérieure à aujourd'hui (UTC), par titre. */
+async function getLastOfficialSessions(): Promise<Map<string, { close: number; volume: number }>> {
   const now = new Date();
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   // 15 jours couvrent les ponts et fériés ; au-delà, la valeur déduite prend le relais
@@ -116,25 +119,32 @@ async function getLastOfficialCloses(): Promise<Map<string, number>> {
 
   const rows = await prisma.stockHistory.findMany({
     where: { date: { gte: since, lt: today } },
-    select: { stock_ticker: true, date: true, close: true },
+    select: { stock_ticker: true, date: true, close: true, volume: true },
     orderBy: { date: 'desc' },
   });
 
-  const closes = new Map<string, number>();
+  const sessions = new Map<string, { close: number; volume: number }>();
   for (const row of rows) {
-    if (!closes.has(row.stock_ticker) && row.close > 0) closes.set(row.stock_ticker, row.close);
+    if (!sessions.has(row.stock_ticker) && row.close > 0) {
+      sessions.set(row.stock_ticker, { close: row.close, volume: row.volume });
+    }
   }
-  return closes;
+  return sessions;
 }
 
 export async function saveStocks(stocksData: StockData[]) {
   try {
-    let officialCloses = new Map<string, number>();
+    let lastSessions = new Map<string, { close: number; volume: number }>();
     try {
-      officialCloses = await getLastOfficialCloses();
+      lastSessions = await getLastOfficialSessions();
     } catch (err) {
       log.error('⚠️ Clôtures officielles indisponibles (previous_close déduit de la variation):', err);
     }
+
+    // Cours d'ouverture : relevé uniquement pendant la séance (fixing de 09h45 → fermeture)
+    const now = new Date();
+    const inSession = isWithinBRVMCollectionWindow(now);
+    const sessionDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
     for (const data of stocksData) {
       if (!data.symbol || data.lastPrice === null) continue;
@@ -153,11 +163,22 @@ export async function saveStocks(stocksData: StockData[]) {
       // La variation publiée étant arrondie, la valeur déduite est approchée
       // (STBC le 02/11/2026 : 21499,36 au lieu de 21500). On lui préfère la
       // clôture officielle en base quand elles concordent.
-      const officialClose = officialCloses.get(symbol);
+      const lastSession = lastSessions.get(symbol);
+      const officialClose = lastSession?.close;
       const previousClose =
         officialClose && Math.abs(officialClose - derivedClose) / officialClose <= PREVIOUS_CLOSE_TOLERANCE
           ? officialClose
           : Math.round(derivedClose);
+
+      // Ouverture officielle du jour (colonne « Ouverture » de la source = fixing de 09h45).
+      // La source a ~30 min de retard : jusque vers 10h15 elle affiche encore la ligne de la
+      // veille (même dernier cours ET même volume cumulé). Ces relevés périmés sont ignorés,
+      // même règle que saveIntradaySnapshots.
+      const staleRow = !!lastSession && lastSession.volume > 0
+        && (data.volume ?? 0) === lastSession.volume && data.lastPrice === lastSession.close;
+      const sessionOpen = inSession && !staleRow && data.opening !== null && data.opening > 0
+        ? { open_price: data.opening, open_date: sessionDate }
+        : {};
 
       // <-- AJOUT : Récupérer le secteur depuis le mapping
       const sector = SECTOR_MAPPING[symbol] || null;
@@ -179,6 +200,7 @@ export async function saveStocks(stocksData: StockData[]) {
           // Secteur ecrit uniquement si le mapping le connait : sinon on preserve
           // la valeur en base (sans ce garde-fou, chaque scrape la remettait a null)
           ...(sector ? { sector } : {}),
+          ...sessionOpen,
           updated_at: new Date(),
         },
         create: {
@@ -193,6 +215,7 @@ export async function saveStocks(stocksData: StockData[]) {
           // le calculera correctement des que les fondamentaux seront saisis.
           market_cap: 0,
           sector: sector, // <-- AJOUT : Assignation du secteur lors de la création
+          ...sessionOpen,
         }
       });
     }
@@ -207,7 +230,30 @@ export async function saveStocks(stocksData: StockData[]) {
   }
 }
 
-export async function getAllStocks(filters: {
+// Champs des relations renvoyés par GET /api/stocks (lus côté front via screenerUtils,
+// ScreenerTable, BRVMMarketMap, StockComparison, watchlistModel). Garder une petite marge.
+const LIST_FUNDAMENTAL_FIELDS = [
+  'year', 'market_cap', 'shares_outstanding', 'pe_ratio', 'pb_ratio', 'roe', 'roa', 'eps',
+  'dividend_yield', 'profit_margin', 'debt_to_equity',
+] as const;
+const LIST_ANNUAL_FIELDS = ['year', 'revenue', 'net_income', 'eps', 'dividend'] as const;
+
+function pickFields<K extends string>(fields: readonly K[]) {
+  return <T extends Record<string, unknown>>(row: T): Partial<Pick<T, Extract<K, keyof T>>> => {
+    const out: Record<string, unknown> = {};
+    for (const f of fields) if (f in row) out[f] = row[f];
+    return out as Partial<Pick<T, Extract<K, keyof T>>>;
+  };
+}
+
+type StockListFilters = Parameters<typeof computeAllStocks>[0];
+
+/** Liste du screener. Requêtes simultanées sur cache froid : un seul calcul (singleFlight). */
+export function getAllStocks(filters: StockListFilters) {
+  return singleFlight(CACHE_KEYS.stocks(hashFilters(filters)), () => computeAllStocks(filters));
+}
+
+async function computeAllStocks(filters: {
   searchTerm?: string,
   sector?: string,
   sortBy?: string,
@@ -223,8 +269,9 @@ export async function getAllStocks(filters: {
 
     // Cache: verifier le cache
     const cacheKey = CACHE_KEYS.stocks(hashFilters(filters));
+    // Variation du jour nulle les jours sans cotation — appliquée à la sortie, pas dans le cache
     const cached = await cacheGet<any[]>(cacheKey);
-    if (cached) return cached;
+    if (cached) return cached.map(s => withSessionChange(s));
 
     // Build WHERE clause dynamically
     const whereClause: Prisma.StockWhereInput = {
@@ -240,17 +287,8 @@ export async function getAllStocks(filters: {
       whereClause.sector = sector;
     }
 
-    // Market cap filters
-    const marketCapFilter: Prisma.FloatNullableFilter = {};
-    if (minMarketCap !== undefined) {
-      marketCapFilter.gte = minMarketCap;
-    }
-    if (maxMarketCap !== undefined) {
-      marketCapFilter.lte = maxMarketCap;
-    }
-    if (Object.keys(marketCapFilter).length > 0) {
-      whereClause.market_cap = marketCapFilter;
-    }
+    // Le filtre de capitalisation est appliqué plus bas, sur cours × nombre de titres :
+    // la colonne stock.market_cap n'est pas fiable (anciens capitaux échangés).
 
     // Fetch stocks with fundamentals and annual financials
     const stocks = await prisma.stock.findMany({
@@ -262,37 +300,57 @@ export async function getAllStocks(filters: {
         },
         annualFinancials: {
           orderBy: { year: 'desc' },
-          take: 1
+          take: 2 // le dernier exercice, et le précédent pour le repli du dividende
         }
       }
     });
 
     // Calculate P/E ratio and dividend yield for each stock
     const stocksWithCalculations = stocks.map(stock => {
-      // Get latest BNPA (EPS) from annual financials or fundamentals
-      const latestFinancial = stock.annualFinancials[0];
-      const bnpa = latestFinancial?.eps || stock.fundamentals[0]?.eps || null;
-
-      // Calculate P/E Ratio: Current Price / BNPA
-      const pe_ratio = bnpa && bnpa > 0 ? stock.current_price / bnpa : null;
-
-      // Get latest dividend from annual financials
-      const latestDividend = latestFinancial?.dividend || null;
-
-      // Calculate Dividend Yield: (Dividend / Current Price) * 100
-      const dividend_yield = latestDividend && stock.current_price > 0
-        ? (latestDividend / stock.current_price) * 100
+      // Même moteur et mêmes entrées que le calcul quotidien de la fiche titre
+      // (services/daily-ratios.service.ts) : PER plafonné, dividende de l'exercice
+      // précédent tant que celui du dernier exercice n'est pas connu.
+      const [latestFinancial, previousFinancial] = stock.annualFinancials;
+      const eps = stock.fundamentals[0]?.eps ?? latestFinancial?.eps ?? null;
+      const dividend = latestFinancial?.dividend ?? previousFinancial?.dividend ?? null;
+      const live = stock.current_price > 0
+        ? computeMarketRatios({ price: stock.current_price, shares: null, eps, equity: null, dividend })
         : null;
+      const pe_ratio = live?.pe_ratio ?? null;
+      const dividend_yield = live?.dividend_yield ?? null;
+
+      // Capitalisation en FCFA : cours × titres (même règle que la carte de marché).
+      // 0 = inconnue (masquée à l'affichage).
+      const fund = stock.fundamentals[0];
+      const market_cap = marketCapFCFA(
+        stock.current_price,
+        fund?.shares_outstanding ?? stock.shares_outstanding,
+        fund?.market_cap,
+      ) ?? 0;
 
       return {
         ...stock,
+        // La liste n'a besoin que de quelques champs des fondamentaux et des comptes annuels
+        // (screener, cartes, carte de marché, comparateur, watchlist) : les lignes complètes
+        // représentaient la moitié du poids de la réponse.
+        fundamentals: stock.fundamentals.map(pickFields(LIST_FUNDAMENTAL_FIELDS)),
+        annualFinancials: stock.annualFinancials.map(pickFields(LIST_ANNUAL_FIELDS)),
+        market_cap,
         pe_ratio,
         dividend_yield
       };
     });
 
-    // Apply P/E and dividend filters
+    // Apply market cap, P/E and dividend filters
     let filteredStocks = stocksWithCalculations;
+
+    // Un titre sans capitalisation connue ne satisfait aucune borne
+    if (minMarketCap !== undefined) {
+      filteredStocks = filteredStocks.filter(s => s.market_cap > 0 && s.market_cap >= minMarketCap);
+    }
+    if (maxMarketCap !== undefined) {
+      filteredStocks = filteredStocks.filter(s => s.market_cap > 0 && s.market_cap <= maxMarketCap);
+    }
 
     if (minPE !== undefined) {
       filteredStocks = filteredStocks.filter(s => s.pe_ratio !== null && s.pe_ratio >= minPE);
@@ -341,7 +399,7 @@ export async function getAllStocks(filters: {
     // Cache: stocker le resultat (TTL 1h)
     await cacheSet(cacheKey, filteredStocks, CACHE_TTL.STOCKS);
 
-    return filteredStocks;
+    return filteredStocks.map(s => withSessionChange(s));
   } catch (error) {
     log.error('❌ Erreur lors de la récupération Prisma des actions:', error);
     throw error;
@@ -353,7 +411,7 @@ export async function getStockBySymbol(symbol: string) {
     const stock = await prisma.stock.findUnique({
       where: { symbol },
     });
-    return stock;
+    return stock ? withSessionChange(stock) : stock;
   } catch (error) {
     log.error(`❌ Erreur lors de la récupération de ${symbol}:`, error);
     throw error;
@@ -369,9 +427,24 @@ export async function getTopStocks(limit: number = 6) {
       },
       take: limit,
     });
-    return stocks;
+    return stocks.map(s => withSessionChange(s));
   } catch (error) {
     log.error('❌ Erreur lors de la récupération des top stocks:', error);
+    throw error;
+  }
+}
+
+/** Plus fortes baisses du jour (le « flop » de la page d'accueil). */
+export async function getFlopStocks(limit: number = 1) {
+  try {
+    const stocks = await prisma.stock.findMany({
+      where: { is_active: true },
+      orderBy: { daily_change_percent: 'asc' },
+      take: limit,
+    });
+    return stocks.map(s => withSessionChange(s));
+  } catch (error) {
+    log.error('❌ Erreur lors de la récupération des flop stocks:', error);
     throw error;
   }
 }
@@ -395,23 +468,34 @@ export async function getTopStocks(limit: number = 6) {
  * (ex. SNTS 41 880 → 39 995 → 41 745) était visible en H1 mais pas en J1.
  *
  * Mêmes conventions que getIntradayHourly() : snapshots hors séance écartés,
- * ouverture = premier prix observé (fixing 09h45), volume = dernier cumul du jour.
+ * volume = dernier cumul du jour. Ouverture = cours d'ouverture officiel du jour
+ * (fixing de 09h45, relevé par saveStocks) ; à défaut, premier prix observé — la
+ * source ayant ~30 min de retard, ce premier relevé date de 10h15 et peut s'écarter
+ * du fixing. La bougie officielle de 18h00 utilise la même ouverture.
  */
 export async function getLiveSessionBar(symbol: string, now: Date = new Date()) {
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const rawSnapshots = await prisma.intradaySnapshot.findMany({
-    where: { stock_ticker: symbol, timestamp: { gte: dayStart, lte: now } },
-    orderBy: { timestamp: 'asc' },
-  });
+  const [rawSnapshots, stock] = await Promise.all([
+    prisma.intradaySnapshot.findMany({
+      where: { stock_ticker: symbol, timestamp: { gte: dayStart, lte: now } },
+      orderBy: { timestamp: 'asc' },
+    }),
+    prisma.stock.findUnique({ where: { symbol }, select: { open_price: true, open_date: true } }),
+  ]);
   const snapshots = rawSnapshots.filter(s => isWithinBRVMCollectionWindow(s.timestamp));
   if (snapshots.length === 0) return null;
 
   const prices = snapshots.map(s => s.price);
+  const officialOpen = stock?.open_price && stock.open_price > 0
+    && stock.open_date?.getTime() === dayStart.getTime()
+    ? stock.open_price
+    : null;
+  const open = officialOpen ?? prices[0];
   return {
     dateKey: dayStart.toISOString().slice(0, 10),
-    open: prices[0],
-    high: Math.max(...prices),
-    low: Math.min(...prices),
+    open,
+    high: Math.max(open, ...prices),
+    low: Math.min(open, ...prices),
     close: prices[prices.length - 1],
     volume: snapshots[snapshots.length - 1].volume,
   };
@@ -468,7 +552,9 @@ export async function getStockHistory(
         date: 'asc'
       }
     });
-    const history = adjusted ? await adjustHistoryRows(rawHistory) : rawHistory;
+    // Ajusté : base actuelle de titres. Brut : cours tels que cotés à l'époque (les opérations
+    // dont l'historique est déjà ajusté en base sont défaites).
+    const history = adjusted ? await adjustHistoryRows(rawHistory) : await unadjustHistoryRows(rawHistory);
 
     // Normaliser les dates et dédupliquer
     // Les imports Excel ont créé des dates à 22:00/23:00 UTC (timezone locale)
@@ -605,6 +691,26 @@ function dropStaleOpeningSnapshots<T extends { timestamp: Date; price: number; v
  * est donc la différence entre le dernier cumul du bucket et celui du bucket
  * précédent du même jour (premier bucket du jour = cumul tel quel).
  */
+/** Écarte les relevés intraday incohérents avec la séance (> ±50 % du prix médian du jour). */
+function dropIntradayOutliers<T extends { timestamp: Date; price: number }>(snaps: T[]): T[] {
+  const byDay = new Map<string, number[]>();
+  for (const s of snaps) {
+    const k = s.timestamp.toISOString().slice(0, 10);
+    const list = byDay.get(k) ?? [];
+    list.push(s.price);
+    byDay.set(k, list);
+  }
+  const median = new Map<string, number>();
+  for (const [k, prices] of byDay) {
+    const sorted = [...prices].sort((a, b) => a - b);
+    median.set(k, sorted[Math.floor(sorted.length / 2)]);
+  }
+  return snaps.filter(s => {
+    const m = median.get(s.timestamp.toISOString().slice(0, 10));
+    return !m || (s.price > 0 && s.price <= m * 1.5 && s.price >= m / 1.5);
+  });
+}
+
 export async function getIntradayHourly(
   symbol: string,
   days: number = 30,
@@ -629,7 +735,12 @@ export async function getIntradayHourly(
     const inSession = dropStaleOpeningSnapshots(
       rawSnapshots.filter(s => isWithinBRVMCollectionWindow(s.timestamp))
     );
-    const snapshots = adjusted ? await adjustForSplits(inSession, s => s.stock_ticker, s => s.timestamp) : inSession;
+    const adjustedSnaps = adjusted ? await adjustForSplits(inSession, s => s.stock_ticker, s => s.timestamp) : inSession;
+    // Relevés aberrants : le jour d'un fractionnement, la source publie parfois encore l'ancien
+    // cours pendant les premiers relevés (SNTS le 26/10/2026 : 43 850 au lieu de 4 710).
+    // La BRVM plafonne la variation journalière à ±7,5 % : un écart de plus de 50 % avec le
+    // prix médian de la séance est forcément une erreur → on l'écarte.
+    const snapshots = dropIntradayOutliers(adjustedSnaps);
 
     if (snapshots.length === 0) return [];
 
@@ -694,22 +805,26 @@ export async function getIntradayHourly(
  */
 export async function get52WeekHighLow(symbol: string): Promise<{ high52w: number | null; low52w: number | null }> {
   try {
+    // Même règle que le screener et les cartes de /markets (getScreenerSeries) :
+    // clôtures des séances des 12 derniers mois, ajustées aux fractionnements, plus le
+    // cours du jour. Les hauts/bas des bougies ne sont pas utilisés : une partie de
+    // l'historique n'en a pas de fiables.
     const now = new Date();
-    const startDate = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()));
+    const yearStart = spanStart('1Y', now);
 
-    // Lignes chargées (≈ 250 séances) plutôt qu'un aggregate : un fractionnement
-    // dans l'année doit être ajusté avant de prendre les extrêmes.
-    const rows = await adjustHistoryRows(await prisma.stockHistory.findMany({
-      where: {
-        stock_ticker: symbol,
-        date: { gte: startDate, lte: now }
-      },
-      select: { stock_ticker: true, date: true, high: true, low: true }
-    }));
+    const [stock, rawRows] = await Promise.all([
+      prisma.stock.findUnique({ where: { symbol }, select: { current_price: true } }),
+      prisma.stockHistory.findMany({
+        where: { stock_ticker: symbol, date: { gte: yearStart, lte: now }, close: { gt: 0 } },
+        select: { stock_ticker: true, date: true, close: true },
+      }),
+    ]);
+    const closes = sessionsOnly(await adjustHistoryRows(rawRows)).map(r => r.close);
+    if (stock && stock.current_price > 0) closes.push(stock.current_price);
 
     return {
-      high52w: rows.length ? Math.max(...rows.map(r => r.high)) : null,
-      low52w: rows.length ? Math.min(...rows.map(r => r.low)) : null
+      high52w: closes.length ? Math.max(...closes) : null,
+      low52w: closes.length ? Math.min(...closes) : null
     };
   } catch (error) {
     log.error(`❌ Erreur lors du calcul 52 semaines de ${symbol}:`, error);
@@ -816,6 +931,26 @@ export async function getAnnualFinancials(symbol: string, yearsBack: number = 5)
     throw error;
   }
 }
+/**
+ * États financiers détaillés (FinancialStatement) d'un titre : exercices et arrêtés
+ * intra-annuels (T1, S1, 9 mois), comptes publiés. Les notes de traçabilité internes
+ * ne sont pas servies.
+ */
+export async function getDetailedStatements(symbol: string) {
+  const [stock, rows] = await Promise.all([
+    prisma.stock.findUnique({ where: { symbol }, select: { sector: true } }),
+    prisma.financialStatement.findMany({
+      where: { stock_ticker: symbol },
+      orderBy: [{ year: 'asc' }, { period: 'asc' }],
+      omit: { note: true, created_at: true, id: true }
+    })
+  ]);
+  return {
+    isBank: (stock?.sector ?? '').includes('Financ'),
+    statements: rows
+  };
+}
+
 // ─── Carte de marché : variations par période ────────────────────────────────
 
 export const MARKET_MAP_PERIODS = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y'] as const;
@@ -886,7 +1021,11 @@ export function periodReferenceDate(period: Exclude<MarketMapPeriod, '1D'>, now 
  * - Les cours de référence antérieurs à un split / une attribution vérifié(e) sont
  *   divisés par le ratio (même règle que le moteur du portefeuille réel).
  */
-export async function getMarketMapData(period: MarketMapPeriod): Promise<MarketMapData> {
+export function getMarketMapData(period: MarketMapPeriod): Promise<MarketMapData> {
+  return singleFlight(`stocks:market-map:${period}`, () => computeMarketMapData(period));
+}
+
+async function computeMarketMapData(period: MarketMapPeriod): Promise<MarketMapData> {
   const cacheKey = `stocks:market-map:${period}`;
   const cached = await cacheGet<MarketMapData>(cacheKey);
   if (cached) return cached;
@@ -919,7 +1058,7 @@ export async function getMarketMapData(period: MarketMapPeriod): Promise<MarketM
       as_of: asOf?.toISOString() ?? null,
       items: stocks.map(s => ({
         symbol: s.symbol,
-        change_percent: s.current_price > 0 ? s.daily_change_percent : null,
+        change_percent: s.current_price > 0 ? sessionChangePercent(s.daily_change_percent) : null,
         base_price: s.previous_close > 0 ? s.previous_close : null,
         base_date: null,
         current_price: s.current_price,
@@ -1028,4 +1167,110 @@ export async function getHistoryForComparison(symbols: string[], period: number)
     log.error('Erreur historique:', error);
     throw error;
   }
+}
+
+// ========================================
+// SCREENER — performances glissantes + mini-courbes pour toutes les actions
+// (page Marchés : vues « Performance » et « Cartes »). Une seule requête, en cache.
+// ========================================
+
+export type ScreenerSpan = '1W' | '1M' | '3M' | '6M' | '1Y';
+export interface ScreenerSeries {
+  symbol: string;
+  perf: Record<ScreenerSpan, number | null>;   // en %, glissant en séances
+  low52: number | null;
+  high52: number | null;
+  avgVolume3M: number | null;                   // volume moyen des 63 dernières séances
+  spark: Record<'1W' | '1M' | '3M' | '1Y', number[]>; // cours de clôture, ≤ 48 points
+  perfYTD: number | null;                       // depuis la clôture de fin d'année précédente
+  // Indicateurs techniques au cours du jour (watchlist, vue « Technique », alertes)
+  rsi14: number | null;
+  ma50: number | null;
+  ma200: number | null;
+  avgVolume20: number | null;                   // volume moyen des 20 séances précédentes
+  prevHigh52: number | null;                    // plus haut / bas 52 sem. hors cours du jour
+  prevLow52: number | null;
+}
+
+export function getScreenerSeries(): Promise<{ as_of: string; items: ScreenerSeries[] }> {
+  return singleFlight('stocks:screener-series', computeScreenerSeries);
+}
+
+async function computeScreenerSeries(): Promise<{ as_of: string; items: ScreenerSeries[] }> {
+  const cacheKey = 'stocks:screener-series:v4';
+  const cached = await cacheGet<{ as_of: string; items: ScreenerSeries[] }>(cacheKey);
+  if (cached) return cached;
+
+  const stocks = await prisma.stock.findMany({
+    where: { is_active: true },
+    select: { symbol: true, current_price: true, volume: true, updated_at: true },
+  });
+  const symbols = stocks.map(s => s.symbol);
+  // 420 jours calendaires ≈ 290 séances : assez pour la moyenne mobile 200 séances
+  const since = new Date(Date.now() - 420 * DAY_MS);
+
+  const rows = await adjustHistoryRows(await prisma.stockHistory.findMany({
+    where: { stock_ticker: { in: symbols }, date: { gte: since }, close: { gt: 0 } },
+    orderBy: { date: 'asc' },
+    select: { stock_ticker: true, date: true, close: true, volume: true },
+  }));
+
+  const byTicker = new Map<string, { date: Date; close: number; volume: number }[]>();
+  for (const r of sessionsOnly(rows)) {
+    const list = byTicker.get(r.stock_ticker) ?? [];
+    list.push({ date: r.date, close: r.close, volume: r.volume ?? 0 });
+    byTicker.set(r.stock_ticker, list);
+  }
+
+  const now = new Date();
+  const items: ScreenerSeries[] = stocks.map(s => {
+    const hist = byTicker.get(s.symbol) ?? [];
+    const current = s.current_price > 0 ? s.current_price : hist[hist.length - 1]?.close ?? null;
+    const ref = now;
+    const perf = {
+      '1W': perfSince(hist, current, spanStart('1W', ref)),
+      '1M': perfSince(hist, current, spanStart('1M', ref)),
+      '3M': perfSince(hist, current, spanStart('3M', ref)),
+      '6M': perfSince(hist, current, spanStart('6M', ref)),
+      '1Y': perfSince(hist, current, spanStart('1Y', ref)),
+    } as Record<ScreenerSpan, number | null>;
+    const yearStart = spanStart('1Y', ref);
+    const year = hist.filter(h => h.date >= yearStart).map(h => h.close).concat(current ? [current] : []);
+    const vols = hist.filter(h => h.date >= spanStart('3M', ref)).map(h => h.volume).filter(v => v >= 0);
+    // Clôtures + cours du jour (remplace la ligne du jour si elle existe déjà)
+    const closes = hist.map(h => h.close);
+    const volumes = hist.map(h => h.volume);
+    const last = hist[hist.length - 1];
+    const lastIsToday = !!last && last.date.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+    if (current) {
+      if (lastIsToday) { closes[closes.length - 1] = current; volumes[volumes.length - 1] = s.volume || last.volume; }
+      else { closes.push(current); volumes.push(s.volume || 0); }
+    }
+    const yearCount = hist.filter(h => h.date >= yearStart).length + (current && !lastIsToday ? 1 : 0);
+    const tech = computeTechnicals(closes, volumes, yearCount);
+    return {
+      symbol: s.symbol,
+      perf,
+      low52: year.length ? Math.min(...year) : null,
+      high52: year.length ? Math.max(...year) : null,
+      avgVolume3M: vols.length ? Math.round(vols.reduce((t, v) => t + v, 0) / vols.length) : null,
+      spark: {
+        '1W': sparkSince(hist, spanStart('1W', ref), current),
+        '1M': sparkSince(hist, spanStart('1M', ref), current),
+        '3M': sparkSince(hist, spanStart('3M', ref), current),
+        '1Y': sparkSince(hist, yearStart, current),
+      },
+      perfYTD: perfSince(hist, current, spanStart('YTD', ref)),
+      rsi14: tech.rsi14 != null ? Math.round(tech.rsi14 * 10) / 10 : null,
+      ma50: tech.ma50,
+      ma200: tech.ma200,
+      avgVolume20: tech.avgVolume20 != null ? Math.round(tech.avgVolume20) : null,
+      prevHigh52: tech.prevHigh52,
+      prevLow52: tech.prevLow52,
+    };
+  });
+
+  const data = { as_of: new Date().toISOString(), items };
+  await cacheSet(cacheKey, data, 1800);
+  return data;
 }

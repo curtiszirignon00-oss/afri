@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../config/database';
 import { log } from '../config/logger';
-import { initiateDeposit, initiatePaymentPageSession } from '../services/pawapay.service';
+import { initiateDeposit, initiatePaymentPageSession, resolveChargeCurrency, UNSUPPORTED_COUNTRY_MESSAGE } from '../services/pawapay.service';
 import type { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
 // ── Paramètres du paiement échelonné (Pack Parcours) ──────────────────────────
@@ -87,11 +87,16 @@ async function initiateInstallment(
   plan: any,
   correspondent: string,
   phone: string,
-  currency: string,
+  _clientCurrency: unknown, // ignorée : la devise vient du pays de l'opérateur
   returnUrl?: string,
 ): Promise<InitResult> {
   if (plan.status !== 'active') {
     return { ok: false, status: 409, error: 'Ce plan de paiement est déjà clôturé.' };
+  }
+  // Devise déduite du pays de l'opérateur (XOF/XAF) — jamais celle envoyée par le client
+  const chargeCurrency = resolveChargeCurrency(correspondent);
+  if (!chargeCurrency) {
+    return { ok: false, status: 400, error: UNSUPPORTED_COUNTRY_MESSAGE };
   }
   // Wave : le numéro est saisi sur la page hébergée Wave → non requis ici
   const isWave = String(correspondent).toUpperCase().startsWith('WAVE');
@@ -120,7 +125,7 @@ async function initiateInstallment(
       planId: plan.planId,
       planName: plan.planName,
       amount: String(next.amount),
-      currency,
+      currency: chargeCurrency,
       correspondent,
       phone: phone ?? '',
       status: 'PENDING',
@@ -168,7 +173,7 @@ async function initiateInstallment(
   }
 
   try {
-    const result = await initiateDeposit({ depositId, amount: String(next.amount), currency, correspondent, phone, description });
+    const result = await initiateDeposit({ depositId, amount: String(next.amount), currency: chargeCurrency, correspondent, phone, description });
     if (result.status === 'REJECTED') {
       await prisma.payment.update({
         where: { depositId },
@@ -196,11 +201,14 @@ export async function startInstallmentPlan(req: AuthenticatedRequest, res: Respo
   const userId = req.user?.id;
   if (!userId) return res.status(401).json({ error: 'Connexion requise pour payer en plusieurs fois.' });
 
-  const { name, firstName, lastName, email, phone, correspondent, payPhone, currency = 'XOF' } = req.body;
-  const resolvedEmail = (email ?? req.user?.email ?? '').trim().toLowerCase();
+  const { name, firstName, lastName, email, phone, correspondent, payPhone } = req.body;
+  const resolvedEmail = String(email ?? req.user?.email ?? '').trim().toLowerCase();
   if (!resolvedEmail) return res.status(400).json({ error: 'Email requis.' });
   const isWaveStart = String(correspondent ?? '').toUpperCase().startsWith('WAVE');
   if (!correspondent || (!payPhone && !isWaveStart)) return res.status(400).json({ error: 'Opérateur et numéro Mobile Money requis.' });
+  // Pays non accepté : refus AVANT de créer l'inscription et le plan
+  const currency = resolveChargeCurrency(correspondent);
+  if (!currency) return res.status(400).json({ error: UNSUPPORTED_COUNTRY_MESSAGE });
 
   const tier = resolveTier(req.body.pack);
   // Le 3× est TOUJOURS au plein tarif (+5 000) : aucune réduction de pré-inscription ne s'applique.

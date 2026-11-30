@@ -49,9 +49,9 @@ export default function FollowButton({ userId, initialFollowing = false }: Follo
         <button
             onClick={handleClick}
             disabled={isLoading}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium transition-all ${isFollowing
-                    ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
+            className={`flex items-center gap-2 h-10 px-5 rounded-lg text-sm font-bold transition-colors ${isFollowing
+                    ? 'border border-navy-700/15 text-navy-700 hover:border-brand-500'
+                    : 'bg-brand-500 text-navy-900 hover:bg-brand-600 hover:text-white'
                 } disabled:opacity-50 disabled:cursor-not-allowed`}
         >
             {isLoading ? (

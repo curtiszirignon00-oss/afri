@@ -5,7 +5,7 @@
  * Ce job s'exécutera UNE SEULE FOIS puis se désactivera
  */
 
-import cron from 'node-cron';
+import cron from './scheduler';
 import prisma from '../config/prisma';
 import transporter from '../config/mailer';
 import config from '../config/environnement';

@@ -5,7 +5,7 @@
  * Sauvegarde toutes les données importantes de la base de données
  */
 
-import cron from 'node-cron';
+import cron from './scheduler';
 import { runFullBackup } from '../services/backup.service';
 
 // Cron expression: "0 23 * * 0" = À 23h00, chaque dimanche (0 = dimanche)

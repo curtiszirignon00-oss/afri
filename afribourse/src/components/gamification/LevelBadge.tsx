@@ -26,15 +26,15 @@ export function LevelBadge({
   // Couleurs par niveau
   const getLevelColors = (lvl: number) => {
     if (lvl >= 100) return { bg: 'bg-yellow-500', text: 'text-yellow-900', border: 'border-yellow-500' };
-    if (lvl >= 80) return { bg: 'bg-cyan-500', text: 'text-cyan-900', border: 'border-cyan-500' };
+    if (lvl >= 80) return { bg: 'bg-navy-900', text: 'text-brand-400', border: 'border-navy-900' };
     if (lvl >= 65) return { bg: 'bg-red-500', text: 'text-white', border: 'border-red-500' };
-    if (lvl >= 50) return { bg: 'bg-orange-500', text: 'text-white', border: 'border-orange-500' };
+    if (lvl >= 50) return { bg: 'bg-brand-500', text: 'text-navy-900', border: 'border-brand-500' };
     if (lvl >= 40) return { bg: 'bg-amber-500', text: 'text-amber-900', border: 'border-amber-500' };
-    if (lvl >= 30) return { bg: 'bg-purple-500', text: 'text-white', border: 'border-purple-500' };
-    if (lvl >= 20) return { bg: 'bg-indigo-500', text: 'text-white', border: 'border-indigo-500' };
-    if (lvl >= 10) return { bg: 'bg-blue-500', text: 'text-white', border: 'border-blue-500' };
+    if (lvl >= 30) return { bg: 'bg-navy-700', text: 'text-white', border: 'border-navy-700' };
+    if (lvl >= 20) return { bg: 'bg-navy-600', text: 'text-white', border: 'border-navy-600' };
+    if (lvl >= 10) return { bg: 'bg-navy-500', text: 'text-white', border: 'border-navy-500' };
     if (lvl >= 5) return { bg: 'bg-green-500', text: 'text-white', border: 'border-green-500' };
-    return { bg: 'bg-gray-400', text: 'text-white', border: 'border-gray-400' };
+    return { bg: 'bg-slate-400', text: 'text-white', border: 'border-slate-400' };
   };
 
   const colors = getLevelColors(level);
@@ -54,7 +54,7 @@ export function LevelBadge({
 
   if (variant === 'outline') {
     return (
-      <span className={`${baseClasses} border-2 ${colors.border} bg-transparent text-gray-700`}>
+      <span className={`${baseClasses} border-2 ${colors.border} bg-transparent text-slate-700`}>
         {showEmoji && <span>{emoji}</span>}
         <span>Niv. {level}</span>
         {showTitle && <span className="hidden sm:inline">- {title}</span>}

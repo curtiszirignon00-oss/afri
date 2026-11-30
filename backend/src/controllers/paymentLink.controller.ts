@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../config/database';
 import { log } from '../config/logger';
-import { initiateDeposit } from '../services/pawapay.service';
+import { initiateDeposit, resolveChargeCurrency, UNSUPPORTED_COUNTRY_MESSAGE } from '../services/pawapay.service';
 import type { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
 // POST /api/payment-links — admin seulement
@@ -51,10 +51,18 @@ export async function getPaymentLink(req: Request, res: Response) {
 // POST /api/payment-links/:token/pay — public (pas d'auth requise)
 export async function payViaLink(req: Request, res: Response) {
   const { token } = req.params;
-  const { correspondent, phone, currency } = req.body;
+  const { correspondent, phone } = req.body;
 
   if (!correspondent || !phone) {
     return res.status(400).json({ message: 'correspondent et phone sont requis.' });
+  }
+  if (typeof phone !== 'string' || !/^\d{8,15}$/.test(phone)) {
+    return res.status(400).json({ message: 'Numéro de téléphone invalide.' });
+  }
+  // Devise déduite du pays de l'opérateur (XOF/XAF) — jamais celle envoyée par le client
+  const chargeCurrency = resolveChargeCurrency(correspondent);
+  if (!chargeCurrency) {
+    return res.status(400).json({ message: UNSUPPORTED_COUNTRY_MESSAGE });
   }
 
   const link = await prisma.paymentLink.findUnique({ where: { token } });
@@ -69,7 +77,8 @@ export async function payViaLink(req: Request, res: Response) {
   const result = await initiateDeposit({
     depositId,
     amount: String(link.amount),
-    currency: currency ?? link.currency,
+    // Lien en francs CFA (cas normal) : XOF ou XAF selon le pays. Sinon, la devise fixée par l'admin.
+    currency: link.currency === 'XOF' || link.currency === 'XAF' ? chargeCurrency : link.currency,
     correspondent,
     phone,
     description,

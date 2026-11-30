@@ -93,13 +93,13 @@ export function ChallengeCTA() {
           </div>
 
           {/* Label badge */}
-          <div className="inline-flex items-center gap-2 bg-orange-100 border border-orange-200 text-orange-600 px-4 py-1.5 rounded-full text-sm font-semibold mb-5">
+          <div className="inline-flex items-center gap-2 bg-brand-100 border border-brand-200 text-brand-700 px-4 py-1.5 rounded-full text-sm font-semibold mb-5">
             <TrendingUp className="w-4 h-4" />
             Challenge Officiel AfriBourse 2026
           </div>
 
           {/* Title */}
-          <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight tracking-tight mb-4 max-w-3xl mx-auto">
+          <h2 className="text-3xl md:text-5xl font-extrabold text-navy-900 leading-tight tracking-tight mb-4 max-w-3xl mx-auto">
             Qui sera le meilleur{' '}
             <span
               className="text-transparent bg-clip-text"
@@ -110,9 +110,9 @@ export function ChallengeCTA() {
           </h2>
 
           {/* Subtitle */}
-          <p className="text-gray-600 text-lg md:text-xl leading-relaxed max-w-2xl mx-auto mb-10">
+          <p className="text-slate-600 text-lg md:text-xl leading-relaxed max-w-2xl mx-auto mb-10">
             Gérez{' '}
-            <span className="text-gray-900 font-bold">1 000 000 FCFA</span> virtuels,
+            <span className="text-navy-900 font-bold">1 000 000 FCFA</span> virtuels,
             affrontez les meilleurs investisseurs de la zone UEMOA et gagnez jusqu'à{' '}
             <span
               className="font-extrabold text-2xl text-transparent bg-clip-text"
@@ -126,9 +126,9 @@ export function ChallengeCTA() {
           {/* Feature pills */}
           <div className="flex flex-wrap justify-center gap-3 mb-10">
             {[
-              { icon: Banknote, label: '1M FCFA de capital virtuel', cls: 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:border-emerald-400' },
-              { icon: Target,   label: 'Objectif top 10',            cls: 'bg-blue-50   border-blue-200   text-blue-700   hover:border-blue-400'    },
-              { icon: Medal,    label: "Prix jusqu'à 10M FCFA",      cls: 'bg-orange-50 border-orange-200 text-orange-700 hover:border-orange-400'  },
+              { icon: Banknote, label: '1M FCFA de capital virtuel', cls: 'bg-green-50 border-green-200 text-green-700 hover:border-green-400' },
+              { icon: Target,   label: 'Objectif top 10',            cls: 'bg-navy-50   border-navy-700/15   text-navy-700   hover:border-brand-500'    },
+              { icon: Medal,    label: "Prix jusqu'à 10M FCFA",      cls: 'bg-brand-50 border-brand-200 text-brand-700 hover:border-brand-500'  },
             ].map(({ icon: Icon, label, cls }) => (
               <div
                 key={label}
@@ -142,10 +142,10 @@ export function ChallengeCTA() {
 
           {/* Countdown — only when launch is in the future and user is enrolled */}
           {!isChallengeOpen && challengeStatus?.enrolled && daysLeft > 0 && (
-            <div className="inline-flex items-center gap-2 bg-orange-50 border border-orange-200 text-gray-700 px-5 py-2.5 rounded-full text-sm font-medium mb-8">
-              <Clock className="w-4 h-4 text-orange-500 shrink-0" />
+            <div className="inline-flex items-center gap-2 bg-brand-50 border border-brand-200 text-slate-700 px-5 py-2.5 rounded-full text-sm font-medium mb-8">
+              <Clock className="w-4 h-4 text-brand-700 shrink-0" />
               Le trading ouvre le 2 mars —{' '}
-              <span className="text-gray-900 font-bold ml-1">dans {daysLeft} jour{daysLeft > 1 ? 's' : ''}</span>
+              <span className="text-navy-900 font-bold ml-1">dans {daysLeft} jour{daysLeft > 1 ? 's' : ''}</span>
             </div>
           )}
 
@@ -153,7 +153,7 @@ export function ChallengeCTA() {
           <div className="mb-6">
             <button
               onClick={handleCTAClick}
-              className="inline-flex items-center gap-3 px-8 py-4 rounded-full text-white font-bold text-lg transition-all duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 focus:ring-offset-white cursor-pointer group"
+              className="inline-flex items-center gap-3 px-8 py-4 rounded-full text-white font-bold text-lg transition-all duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-white cursor-pointer group"
               style={{
                 background: 'linear-gradient(135deg, #FF6B35, #F7931E)',
                 boxShadow: '0 12px 32px rgba(255,107,53,0.40)',
@@ -166,7 +166,7 @@ export function ChallengeCTA() {
 
           {/* Enrolled status */}
           {challengeStatus?.enrolled && (
-            <div className="inline-flex items-center gap-2 text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-5 py-2.5 rounded-full text-sm font-semibold">
+            <div className="inline-flex items-center gap-2 text-green-400 bg-green-500/10 border border-green-500/25 px-5 py-2.5 rounded-full text-sm font-semibold">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               Inscrit — {challengeStatus.validTransactions ?? 0} / 5 transactions validées
             </div>

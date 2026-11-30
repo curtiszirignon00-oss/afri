@@ -24,9 +24,10 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 
     // Variantes
     const variantClasses = {
-      default: 'shadow-sm border border-gray-200',
-      bordered: 'border-2 border-gray-300',
-      elevated: 'shadow-lg',
+      // Charte : plus d'ombre par défaut, un simple filet
+      default: 'border border-navy-700/10',
+      bordered: 'border-2 border-navy-700/20',
+      elevated: 'shadow-lg shadow-navy-900/10 ring-1 ring-navy-700/10',
     };
 
     // Padding

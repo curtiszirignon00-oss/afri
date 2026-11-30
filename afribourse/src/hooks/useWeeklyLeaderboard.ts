@@ -11,6 +11,8 @@ export interface LeaderboardEntry {
     total_xp: number; // ROI * 100 for ROI leaderboard
     title: string;
     title_emoji: string;
+    /** Jours consécutifs à cette place (top 3 uniquement) */
+    rank_streak_days?: number;
 }
 
 interface LeaderboardResponse {

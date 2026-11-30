@@ -16,7 +16,7 @@ export default function MyCertificates() {
   if (isLoading) {
     return (
       <div className="flex justify-center py-8">
-        <Loader2 size={24} className="animate-spin text-gray-400" />
+        <Loader2 size={24} className="animate-spin text-slate-400" />
       </div>
     );
   }
@@ -27,8 +27,8 @@ export default function MyCertificates() {
         <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-3">
           <Award size={22} className="text-amber-500" />
         </div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-1">Aucun certificat pour l'instant</h3>
-        <p className="text-xs text-gray-500 max-w-xs">
+        <h3 className="text-sm font-semibold text-slate-700 mb-1">Aucun certificat pour l'instant</h3>
+        <p className="text-xs text-slate-500 max-w-xs">
           Vos certificats apparaîtront ici après chaque webinaire complété.
         </p>
       </div>
@@ -38,11 +38,11 @@ export default function MyCertificates() {
   return (
     <div>
       <div className="flex items-center gap-2 mb-4">
-        <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
-          <Award size={16} className="text-amber-600" />
+        <div className="w-9 h-9 bg-navy-700 rounded-lg flex items-center justify-center">
+          <Award size={16} className="text-brand-400" aria-hidden="true" />
         </div>
-        <h2 className="text-base font-bold text-gray-900">Mes Certificats</h2>
-        <span className="text-sm text-gray-500">({data.length})</span>
+        <h2 className="text-base font-extrabold text-navy-700">Mes certificats</h2>
+        <span className="text-sm text-slate-500">({data.length})</span>
       </div>
       <div className="grid grid-cols-1 gap-4">
         {data.map((cert) => (

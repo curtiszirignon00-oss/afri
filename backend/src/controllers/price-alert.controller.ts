@@ -2,6 +2,11 @@
 
 import { Request, Response, NextFunction } from 'express';
 import * as priceAlertService from '../services/price-alert.service.prisma';
+import { createAlertRule, updateAlertRule } from '../services/alertRules.service';
+import { alertRuleSchema } from '../utils/alertRules';
+
+/** Message lisible à partir d'une erreur de validation zod. */
+const zodMessage = (e: { issues: { message: string }[] }) => e.issues.map(i => i.message).join(' · ');
 
 // GET /api/price-alerts - Récupérer toutes les alertes de l'utilisateur
 export async function getUserAlerts(req: Request, res: Response, next: NextFunction) {
@@ -35,6 +40,14 @@ export async function createAlert(req: Request, res: Response, next: NextFunctio
     }
 
     const { stockTicker, alertType, targetPrice, notifyEmail, notifyInApp } = req.body;
+
+    // Alerte multicritère (watchlist)
+    if (Array.isArray(req.body?.conditions)) {
+      const parsed = alertRuleSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: zodMessage(parsed.error) });
+      const rule = await createAlertRule(userId, parsed.data);
+      return res.status(201).json(rule);
+    }
 
     // Validation
     if (!stockTicker || typeof stockTicker !== 'string') {
@@ -82,6 +95,13 @@ export async function updateAlert(req: Request, res: Response, next: NextFunctio
 
     const alertId = req.params.id;
     const { targetPrice, alertType, notifyEmail, notifyInApp } = req.body;
+
+    if (Array.isArray(req.body?.conditions)) {
+      const parsed = alertRuleSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: zodMessage(parsed.error) });
+      const rule = await updateAlertRule(alertId, userId, parsed.data);
+      return res.status(200).json(rule);
+    }
 
     const updates: any = {};
     if (targetPrice !== undefined) updates.target_price = targetPrice;

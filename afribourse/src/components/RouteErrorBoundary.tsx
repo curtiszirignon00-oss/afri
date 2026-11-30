@@ -82,14 +82,14 @@ function RouteErrorFallback({
 
   return (
     <div className="flex items-center justify-center min-h-[60vh] px-4 py-10">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-gray-100 p-6 text-center">
+      <div className="max-w-md w-full bg-white rounded-xl border border-slate-100 p-6 text-center">
         <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <AlertTriangle className="w-7 h-7 text-amber-600" />
         </div>
-        <h2 className="text-lg font-bold text-gray-900 mb-2">
+        <h2 className="text-lg font-bold text-navy-900 mb-2">
           {chunkLoad ? 'Nouvelle version disponible' : 'Cette page n’a pas pu s’afficher'}
         </h2>
-        <p className="text-gray-600 text-sm mb-6">
+        <p className="text-slate-600 text-sm mb-6">
           {chunkLoad
             ? 'AfriBourse vient d’être mis à jour. Rechargez la page pour continuer.'
             : 'Un petit souci technique nous empêche d’afficher cette page. Réessayez, ou continuez votre navigation ailleurs.'}
@@ -97,31 +97,31 @@ function RouteErrorFallback({
 
         <div className="flex flex-col gap-2">
           {onRetry ? (
-            <button type="button" onClick={onRetry} className={`${btn} bg-blue-600 text-white hover:bg-blue-700`}>
+            <button type="button" onClick={onRetry} className={`${btn} bg-navy-700 text-white hover:bg-navy-800`}>
               <RefreshCw className="w-4 h-4" /> Réessayer
             </button>
           ) : (
             <button
               type="button"
               onClick={() => (chunkLoad ? clearSwAndReload() : window.location.reload())}
-              className={`${btn} bg-blue-600 text-white hover:bg-blue-700`}
+              className={`${btn} bg-navy-700 text-white hover:bg-navy-800`}
             >
               <RefreshCw className="w-4 h-4" /> Recharger la page
             </button>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => navigate(-1)} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`}>
+            <button type="button" onClick={() => navigate(-1)} className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>
               <ArrowLeft className="w-4 h-4" /> Retour
             </button>
-            <button type="button" onClick={() => navigate('/')} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`}>
+            <button type="button" onClick={() => navigate('/')} className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>
               <Home className="w-4 h-4" /> Accueil
             </button>
           </div>
         </div>
 
-        <p className="text-xs text-gray-400 mt-5">
-          Le problème persiste ? <a href="/contact" className="underline hover:text-gray-600">Contactez-nous</a>
-          {code && <> en indiquant le code <span className="font-mono font-semibold text-gray-500">{code}</span></>}
+        <p className="text-xs text-slate-400 mt-5">
+          Le problème persiste ? <a href="/contact" className="underline hover:text-slate-600">Contactez-nous</a>
+          {code && <> en indiquant le code <span className="font-mono font-semibold text-slate-500">{code}</span></>}
         </p>
 
         {isAdmin && <AdminErrorDetails error={error} componentStack={componentStack} />}

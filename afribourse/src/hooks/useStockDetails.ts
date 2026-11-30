@@ -8,6 +8,8 @@ import {
   fetchStockNews,
   fetchShareholders,
   fetchAnnualFinancials,
+  fetchStockDividends,
+  fetchStockPublications,
   Period
 } from '../services/stockApi';
 import type { IntradayInterval } from '../services/stockApi';
@@ -43,6 +45,34 @@ export function useIntradayHistory(
     enabled: !!symbol && enabled,
     staleTime: 5 * 60 * 1000, // le scraper alimente toutes les 15 min
     gcTime: 10 * 60 * 1000
+  });
+}
+
+/**
+ * Dividendes datés d'une action (repères A / D du graphique).
+ * `enabled` : ne charger que quand la case « Dividendes » est cochée.
+ */
+export function useStockDividends(symbol: string, enabled: boolean = true, adjusted: boolean = true) {
+  return useQuery({
+    queryKey: ['stock-dividends', symbol, adjusted],
+    queryFn: () => fetchStockDividends(symbol, adjusted),
+    enabled: !!symbol && enabled,
+    staleTime: 60 * 60 * 1000, // publiés quelques fois par an
+    gcTime: 2 * 60 * 60 * 1000,
+  });
+}
+
+/**
+ * Publications de résultats d'une action (repères « résultats » du graphique).
+ * `enabled` : ne charger que quand la case « Résultats » est cochée.
+ */
+export function useStockPublications(symbol: string, enabled: boolean = true) {
+  return useQuery({
+    queryKey: ['stock-publications', symbol],
+    queryFn: () => fetchStockPublications(symbol),
+    enabled: !!symbol && enabled,
+    staleTime: 60 * 60 * 1000,
+    gcTime: 2 * 60 * 60 * 1000,
   });
 }
 

@@ -44,17 +44,17 @@ const ResendConfirmationPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
       <div className="max-w-md w-full bg-white shadow-2xl rounded-2xl p-8">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-blue-100 mb-4">
-            <Mail className="h-8 w-8 text-blue-600" />
+          <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-navy-50 mb-4">
+            <Mail className="h-8 w-8 text-navy-700" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900">
+          <h2 className="text-2xl font-bold text-navy-900">
             Renvoyer l'email de confirmation
           </h2>
-          <p className="text-gray-600 mt-2">
+          <p className="text-slate-600 mt-2">
             Entrez votre adresse email pour recevoir un nouveau lien de confirmation
           </p>
         </div>
@@ -65,16 +65,16 @@ const ResendConfirmationPage = () => {
             <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4 animate-bounce">
               <CheckCircle className="h-10 w-10 text-green-600" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            <h3 className="text-xl font-semibold text-navy-900 mb-2">
               Email envoyé !
             </h3>
-            <p className="text-gray-700 mb-6">{message}</p>
+            <p className="text-slate-700 mb-6">{message}</p>
 
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-              <p className="text-sm text-blue-800">
-                📧 Vérifiez votre boîte de réception
+            <div className="bg-navy-50 border border-navy-700/15 rounded-lg p-4 mb-6">
+              <p className="text-sm text-navy-700">
+                Vérifiez votre boîte de réception
               </p>
-              <p className="text-sm text-blue-600 mt-2">
+              <p className="text-sm text-navy-700 mt-2">
                 Si vous ne voyez pas l'email, vérifiez votre dossier spam.
               </p>
             </div>
@@ -82,7 +82,7 @@ const ResendConfirmationPage = () => {
             <div className="space-y-3">
               <button
                 onClick={() => navigate('/login')}
-                className="w-full bg-blue-600 text-white rounded-lg px-6 py-3 hover:bg-blue-700 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                className="w-full bg-navy-700 text-white rounded-lg px-6 py-3 hover:bg-navy-800 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
               >
                 Retour à la connexion
               </button>
@@ -92,7 +92,7 @@ const ResendConfirmationPage = () => {
                   setStatus('idle');
                   setMessage('');
                 }}
-                className="w-full bg-white text-gray-700 border border-gray-300 rounded-lg px-6 py-3 hover:bg-gray-50 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+                className="w-full bg-white text-slate-700 border border-slate-300 rounded-lg px-6 py-3 hover:bg-slate-50 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
               >
                 Renvoyer à nouveau
               </button>
@@ -104,7 +104,7 @@ const ResendConfirmationPage = () => {
             <div>
               <label
                 htmlFor="email"
-                className="block text-sm font-medium text-gray-700 mb-2"
+                className="block text-sm font-medium text-slate-700 mb-2"
               >
                 Adresse email
               </label>
@@ -115,7 +115,7 @@ const ResendConfirmationPage = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="votre@email.com"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                 disabled={status === 'loading'}
               />
             </div>
@@ -129,8 +129,8 @@ const ResendConfirmationPage = () => {
             )}
 
             {/* Info Box */}
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <p className="text-sm text-gray-700">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+              <p className="text-sm text-slate-700">
                 <strong>Note :</strong> Le nouveau lien de confirmation sera valide pendant 24 heures.
               </p>
             </div>
@@ -139,7 +139,7 @@ const ResendConfirmationPage = () => {
             <button
               type="submit"
               disabled={status === 'loading'}
-              className="w-full bg-blue-600 text-white rounded-lg px-6 py-3 hover:bg-blue-700 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+              className="w-full bg-navy-700 text-white rounded-lg px-6 py-3 hover:bg-navy-800 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
             >
               {status === 'loading' ? (
                 <>
@@ -158,7 +158,7 @@ const ResendConfirmationPage = () => {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="w-full flex items-center justify-center space-x-2 text-gray-600 hover:text-gray-800 transition-colors py-2"
+              className="w-full flex items-center justify-center space-x-2 text-slate-600 hover:text-navy-900 transition-colors py-2"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Retour à la connexion</span>
@@ -167,12 +167,12 @@ const ResendConfirmationPage = () => {
         )}
 
         {/* Help Section */}
-        <div className="mt-8 pt-6 border-t border-gray-200">
-          <p className="text-sm text-gray-600 text-center">
+        <div className="mt-8 pt-6 border-t border-slate-200">
+          <p className="text-sm text-slate-600 text-center">
             Besoin d'aide ?{' '}
             <a
               href="mailto:support@africbourse.com"
-              className="text-blue-600 hover:text-blue-700 font-medium"
+              className="text-navy-700 hover:text-brand-700 font-medium"
             >
               Contactez le support
             </a>

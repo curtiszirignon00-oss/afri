@@ -140,9 +140,9 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
     const uploading = uploadImages.isPending || uploadPdf.isPending;
 
     return (
-        <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="flex items-center gap-2 mb-3 text-sm font-medium text-gray-700">
-                <span>{cfg.emoji}</span>
+        <div className="pb-6 border-b border-navy-700/10">
+            <div className="flex items-center gap-2 mb-3 text-sm font-bold text-navy-700">
+                <cfg.icon className="w-4 h-4 text-brand-500" aria-hidden="true" />
                 <span>Publier dans {cfg.label}</span>
             </div>
 
@@ -157,8 +157,8 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                                 onClick={() => setType(t)}
                                 className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                                     type === t
-                                        ? 'bg-indigo-100 text-indigo-700'
-                                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        ? 'bg-navy-700 text-white'
+                                        : 'border border-navy-700/15 text-navy-700 hover:border-brand-500'
                                 }`}
                             >
                                 {TYPE_LABELS[t] ?? t}
@@ -173,7 +173,7 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder={htmlImportAvailable ? 'Titre' : 'Titre (optionnel)'}
-                    className="w-full px-4 py-2 border border-gray-200 rounded-lg mb-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="w-full px-4 py-2 border border-navy-700/15 rounded-lg mb-3 focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
 
                 {/* Contenu / description */}
@@ -184,19 +184,19 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                         ? 'Description / aperçu affiché dans le fil (le contenu complet s\'ouvre sur une page dédiée)…'
                         : cfg.placeholder}
                     rows={4}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                    className="w-full px-4 py-3 border border-navy-700/15 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                 />
 
                 {/* Import fichier HTML (admin) */}
                 {htmlImportAvailable && (
                     <div className="mt-3">
                         {htmlUrl ? (
-                            <div className="flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
-                                <FileCode className="w-4 h-4 text-indigo-600 flex-shrink-0" />
-                                <span className="flex-1 text-sm text-indigo-800 truncate">{htmlName}</span>
-                                <span className="text-xs text-indigo-400">page dédiée</span>
+                            <div className="flex items-center gap-2 bg-navy-700/[0.04] border border-navy-700/10 rounded-lg px-3 py-2">
+                                <FileCode className="w-4 h-4 text-navy-700 flex-shrink-0" />
+                                <span className="flex-1 text-sm text-navy-700 truncate">{htmlName}</span>
+                                <span className="text-xs text-slate-400">page dédiée</span>
                                 <button type="button" onClick={() => { setHtmlUrl(null); setHtmlName(null); }}>
-                                    <X className="w-4 h-4 text-gray-400 hover:text-red-500" />
+                                    <X className="w-4 h-4 text-slate-400 hover:text-red-500" />
                                 </button>
                             </div>
                         ) : (
@@ -204,7 +204,7 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                                 type="button"
                                 onClick={() => htmlInputRef.current?.click()}
                                 disabled={uploadHtml.isPending}
-                                className="flex items-center gap-2 px-3 py-2 text-sm text-indigo-600 border border-dashed border-indigo-300 rounded-lg hover:bg-indigo-50 transition-colors disabled:opacity-50"
+                                className="flex items-center gap-2 px-3 py-2 text-sm text-navy-700 border border-dashed border-navy-700/25 rounded-lg hover:border-brand-500 transition-colors disabled:opacity-50"
                             >
                                 {uploadHtml.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCode className="w-4 h-4" />}
                                 Importer un fichier HTML (contenu riche)
@@ -217,13 +217,13 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                 {/* Vidéo (Récaps) */}
                 {cfg.allowVideo && (
                     <div className="mt-3 flex items-center gap-2">
-                        <Video className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                        <Video className="w-4 h-4 text-slate-400 flex-shrink-0" />
                         <input
                             type="url"
                             value={videoUrl}
                             onChange={(e) => setVideoUrl(e.target.value)}
                             placeholder="Lien vidéo (YouTube, Loom, Vimeo…)"
-                            className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            className="flex-1 px-3 py-2 text-sm border border-navy-700/15 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                         />
                     </div>
                 )}
@@ -231,16 +231,16 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                 {/* Déblocage par niveau (Récaps) */}
                 {cfg.levelGated && (
                     <div className="mt-3 flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                        <label className="text-sm text-gray-600">Niveau requis pour débloquer les fichiers :</label>
+                        <Lock className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                        <label className="text-sm text-slate-600">Niveau requis pour débloquer les fichiers :</label>
                         <input
                             type="number"
                             min={0}
                             value={unlockLevel}
                             onChange={(e) => setUnlockLevel(Math.max(0, parseInt(e.target.value) || 0))}
-                            className="w-20 px-2 py-1 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            className="w-20 px-2 py-1 text-sm border border-navy-700/15 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                         />
-                        <span className="text-xs text-gray-400">(0 = accès libre)</span>
+                        <span className="text-xs text-slate-400">(0 = accès libre)</span>
                     </div>
                 )}
 
@@ -266,14 +266,14 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                 {attachments.length > 0 && (
                     <div className="mt-3 space-y-2">
                         {attachments.map((att, i) => (
-                            <div key={i} className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                            <div key={i} className="flex items-center gap-2 bg-navy-700/[0.03] border border-navy-700/15 rounded-lg px-3 py-2">
                                 <FileText className="w-4 h-4 text-red-500 flex-shrink-0" />
-                                <span className="flex-1 text-sm text-gray-700 truncate">{att.name}</span>
+                                <span className="flex-1 text-sm text-slate-700 truncate">{att.name}</span>
                                 <button
                                     type="button"
                                     onClick={() => setAttachments((prev) => prev.filter((_, idx) => idx !== i))}
                                 >
-                                    <X className="w-4 h-4 text-gray-400 hover:text-red-500" />
+                                    <X className="w-4 h-4 text-slate-400 hover:text-red-500" />
                                 </button>
                             </div>
                         ))}
@@ -289,7 +289,7 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                                     type="button"
                                     onClick={() => imageInputRef.current?.click()}
                                     disabled={uploading}
-                                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-slate-600 hover:bg-navy-700/[0.05] rounded-lg transition-colors disabled:opacity-50"
                                 >
                                     <ImageIcon className="w-4 h-4" /> Image
                                 </button>
@@ -302,20 +302,20 @@ export default function CommunitySectionComposer({ communityId, section, isAdmin
                                     type="button"
                                     onClick={() => pdfInputRef.current?.click()}
                                     disabled={uploading}
-                                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                                    className="flex items-center gap-1 px-3 py-1.5 text-sm text-slate-600 hover:bg-navy-700/[0.05] rounded-lg transition-colors disabled:opacity-50"
                                 >
                                     <FileText className="w-4 h-4" /> PDF
                                 </button>
                                 <input ref={pdfInputRef} type="file" accept="application/pdf" hidden onChange={handlePdfPick} />
                             </>
                         )}
-                        {uploading && <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />}
+                        {uploading && <Loader2 className="w-4 h-4 animate-spin text-brand-500" />}
                     </div>
 
                     <button
                         type="submit"
                         disabled={createPost.isPending || uploading || !content.trim()}
-                        className="flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="flex items-center gap-2 px-6 py-2 bg-brand-500 text-navy-900 font-bold rounded-xl hover:bg-brand-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                         {createPost.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                         Publier

@@ -103,7 +103,7 @@ export default function CertificateModal({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-start justify-center p-2 pt-4 sm:p-4 sm:pt-8 bg-black/60 backdrop-blur-sm overflow-y-auto"
+            className="fixed inset-0 z-[60] flex items-start justify-center p-2 pt-4 sm:p-4 sm:pt-8 bg-black/60 backdrop-blur-sm overflow-y-auto"
             onClick={onClose}
         >
             <div
@@ -111,27 +111,27 @@ export default function CertificateModal({
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                     <div className="flex items-center gap-2">
-                        <Award className="w-5 h-5 text-indigo-600" />
-                        <h2 className="text-lg font-bold text-gray-900">Mon Certificat</h2>
+                        <Award className="w-5 h-5 text-navy-700" />
+                        <h2 className="text-lg font-bold text-navy-900">Mon Certificat</h2>
                     </div>
                     <button
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-700 transition-colors p-1 rounded-lg hover:bg-gray-100"
+                        className="text-slate-400 hover:text-slate-700 transition-colors p-1 rounded-lg hover:bg-slate-100"
                     >
                         <X className="w-5 h-5" />
                     </button>
                 </div>
 
                 {/* Tabs */}
-                <div className="flex border-b border-gray-100 px-6">
+                <div className="flex border-b border-slate-100 px-6">
                     <button
                         onClick={() => setActiveTab('pdf')}
                         className={`py-3 px-1 mr-6 text-xs font-semibold tracking-widest uppercase border-b-2 transition-colors ${
                             activeTab === 'pdf'
-                                ? 'border-indigo-600 text-indigo-600'
-                                : 'border-transparent text-gray-400 hover:text-gray-600'
+                                ? 'border-navy-700 text-navy-700'
+                                : 'border-transparent text-slate-400 hover:text-slate-600'
                         }`}
                     >
                         Format PDF téléchargeable
@@ -140,8 +140,8 @@ export default function CertificateModal({
                         onClick={() => setActiveTab('card')}
                         className={`py-3 px-1 text-xs font-semibold tracking-widest uppercase border-b-2 transition-colors ${
                             activeTab === 'card'
-                                ? 'border-indigo-600 text-indigo-600'
-                                : 'border-transparent text-gray-400 hover:text-gray-600'
+                                ? 'border-navy-700 text-navy-700'
+                                : 'border-transparent text-slate-400 hover:text-slate-600'
                         }`}
                     >
                         Format carte partage (LinkedIn / WhatsApp)
@@ -153,25 +153,25 @@ export default function CertificateModal({
                     <div className="p-6">
                         <div
                             ref={certRef}
-                            className="bg-white border-2 border-gray-200 rounded-xl overflow-hidden"
+                            className="bg-white border-2 border-slate-200 rounded-xl overflow-hidden"
                             style={{ fontFamily: "'Segoe UI', Arial, sans-serif" }}
                         >
                             {/* Cert header */}
-                            <div className="flex justify-between items-start px-4 py-4 sm:px-8 sm:py-6 border-b-2 border-gray-100">
+                            <div className="flex justify-between items-start px-4 py-4 sm:px-8 sm:py-6 border-b-2 border-slate-100">
                                 <div>
                                     <div className="text-2xl font-bold">
-                                        <span className="text-indigo-600">Afri</span>
-                                        <span className="text-gray-900">bourse</span>
+                                        <span className="text-navy-700">Afri</span>
+                                        <span className="text-navy-900">bourse</span>
                                     </div>
-                                    <div className="text-xs text-gray-400 mt-0.5">
+                                    <div className="text-xs text-slate-400 mt-0.5">
                                         Plateforme d'éducation financière BRVM
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <div className="text-xs font-bold text-gray-400 tracking-widest uppercase">
+                                    <div className="text-xs font-bold text-slate-400 tracking-widest uppercase">
                                         Certificat Officiel
                                     </div>
-                                    <div className="text-sm font-semibold text-gray-700 mt-0.5">
+                                    <div className="text-sm font-semibold text-slate-700 mt-0.5">
                                         {dateStr}
                                     </div>
                                 </div>
@@ -185,7 +185,7 @@ export default function CertificateModal({
                                     aria-hidden="true"
                                 >
                                     <div
-                                        className="text-7xl font-black text-indigo-50 tracking-widest uppercase"
+                                        className="text-7xl font-black text-navy-50 tracking-widest uppercase"
                                         style={{ transform: 'rotate(-25deg)', letterSpacing: '0.3em' }}
                                     >
                                         CERTIFIÉ
@@ -193,23 +193,23 @@ export default function CertificateModal({
                                 </div>
 
                                 <div className="relative z-10">
-                                    <div className="text-xs font-bold text-indigo-600 tracking-widest uppercase mb-3">
+                                    <div className="text-xs font-bold text-navy-700 tracking-widest uppercase mb-3">
                                         Certification de Réussite
                                     </div>
 
-                                    <h1 className="text-2xl font-bold text-gray-900 mb-3">
+                                    <h1 className="text-2xl font-bold text-navy-900 mb-3">
                                         Parcours complet — Investir à la BRVM
                                     </h1>
 
-                                    <p className="text-sm text-gray-500 mb-8">
+                                    <p className="text-sm text-slate-500 mb-8">
                                         Tous les modules du programme de formation ont été complétés avec succès.
                                     </p>
 
                                     <div className="mb-6">
-                                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">
+                                        <div className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">
                                             Décerné à
                                         </div>
-                                        <div className="text-2xl font-bold text-indigo-600">
+                                        <div className="text-2xl font-bold text-navy-700">
                                             {userName}
                                         </div>
                                     </div>
@@ -223,12 +223,12 @@ export default function CertificateModal({
                                         ].map(stat => (
                                             <div
                                                 key={stat.label}
-                                                className="bg-indigo-50 border border-indigo-100 rounded-lg p-3"
+                                                className="bg-navy-50 border border-navy-700/15 rounded-lg p-3"
                                             >
-                                                <div className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-1">
+                                                <div className="text-xs font-bold text-brand-500 uppercase tracking-widest mb-1">
                                                     {stat.label}
                                                 </div>
-                                                <div className="text-lg font-bold text-gray-900">
+                                                <div className="text-lg font-bold text-navy-900">
                                                     {stat.value}
                                                 </div>
                                             </div>
@@ -236,10 +236,10 @@ export default function CertificateModal({
                                     </div>
 
                                     {/* Footer */}
-                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-gray-100">
-                                        <div className="text-xs text-gray-400 break-all sm:break-normal">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-slate-100">
+                                        <div className="text-xs text-slate-400 break-all sm:break-normal">
                                             Vérifier ce certificat :{' '}
-                                            <span className="text-indigo-600 font-medium">{verifyUrl}</span>
+                                            <span className="text-navy-700 font-medium">{verifyUrl}</span>
                                         </div>
                                         <div className="flex items-center gap-1.5 bg-green-50 border border-green-200 rounded-full px-3 py-1 self-start sm:self-auto">
                                             <CheckCircle className="w-3.5 h-3.5 text-green-500" />
@@ -271,7 +271,7 @@ export default function CertificateModal({
                             <div className="flex items-center justify-between px-6 pt-5 pb-4">
                                 <div className="text-white text-xl font-bold">
                                     <span className="text-white">Afri</span>
-                                    <span className="text-indigo-300">bourse</span>
+                                    <span className="text-white/75">bourse</span>
                                 </div>
                                 <div className="bg-white/20 border border-white/30 rounded-full px-3 py-0.5 text-xs font-bold text-white tracking-wide">
                                     Certifié
@@ -284,13 +284,13 @@ export default function CertificateModal({
                                     <Star className="w-6 h-6 text-yellow-400 fill-yellow-400" />
                                 </div>
 
-                                <div className="text-indigo-300 text-xs font-bold tracking-widest uppercase mb-1">
+                                <div className="text-white/75 text-xs font-bold tracking-widest uppercase mb-1">
                                     Certificat de Réussite
                                 </div>
                                 <div className="text-white text-xl font-bold mb-1">
                                     Parcours Investisseur BRVM
                                 </div>
-                                <div className="text-indigo-200 text-sm mb-5">
+                                <div className="text-white/75 text-sm mb-5">
                                     {userName} a complété le parcours complet
                                 </div>
 
@@ -309,7 +309,7 @@ export default function CertificateModal({
                                             <div className="text-white text-lg font-bold leading-tight">
                                                 {stat.value}
                                             </div>
-                                            <div className="text-indigo-300 text-xs font-semibold uppercase tracking-wide mt-0.5">
+                                            <div className="text-white/75 text-xs font-semibold uppercase tracking-wide mt-0.5">
                                                 {stat.label}
                                             </div>
                                         </div>
@@ -318,7 +318,7 @@ export default function CertificateModal({
 
                                 {/* Footer */}
                                 <div
-                                    className="text-center text-xs text-indigo-300 pt-4"
+                                    className="text-center text-xs text-white/75 pt-4"
                                     style={{ borderTop: '1px solid rgba(255,255,255,0.15)' }}
                                 >
                                     afribourse.com · Éducation financière BRVM · Zone UEMOA
@@ -329,12 +329,12 @@ export default function CertificateModal({
                 )}
 
                 {/* Actions */}
-                <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+                <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-2xl">
                     <div className="flex flex-wrap gap-3">
                         <button
                             onClick={downloadImage}
                             disabled={downloading}
-                            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+                            className="flex items-center gap-2 bg-navy-700 hover:bg-navy-800 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
                         >
                             <Download className="w-4 h-4" />
                             {downloading ? 'Génération...' : 'Télécharger PNG'}
@@ -343,7 +343,7 @@ export default function CertificateModal({
                         {activeTab === 'pdf' && (
                             <button
                                 onClick={printCertificate}
-                                className="flex items-center gap-2 bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+                                className="flex items-center gap-2 bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
                             >
                                 <Printer className="w-4 h-4" />
                                 Imprimer / PDF

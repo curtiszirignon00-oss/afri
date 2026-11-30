@@ -13,9 +13,9 @@ const QUESTIONS = {
     experienceLevel: {
         label: 'Quel est votre niveau d\'expérience en bourse ?',
         options: [
-            { value: 'DEBUTANT', label: '🌱 Débutant - Je découvre la bourse' },
-            { value: 'INTERMEDIAIRE', label: '📈 Intermédiaire - J\'ai quelques connaissances' },
-            { value: 'EXPERT', label: '🎯 Expert - Je maîtrise bien la bourse' },
+            { value: 'DEBUTANT', label: 'Débutant - Je découvre la bourse' },
+            { value: 'INTERMEDIAIRE', label: 'Intermédiaire - J\'ai quelques connaissances' },
+            { value: 'EXPERT', label: 'Expert - Je maîtrise bien la bourse' },
         ],
     },
     hasRealAccount: {
@@ -28,30 +28,30 @@ const QUESTIONS = {
     discoverySource: {
         label: 'Comment avez-vous entendu parler du Challenge AfriBourse ?',
         options: [
-            { value: 'SOCIAL_MEDIA', label: '📱 Réseaux sociaux' },
-            { value: 'FRIEND', label: '👥 Recommandation d\'un ami' },
-            { value: 'SCHOOL', label: '🎓 École / Université' },
-            { value: 'PRESS', label: '📰 Presse / Médias' },
-            { value: 'OTHER', label: '💡 Autre' },
+            { value: 'SOCIAL_MEDIA', label: 'Réseaux sociaux' },
+            { value: 'FRIEND', label: 'Recommandation d\'un ami' },
+            { value: 'SCHOOL', label: 'École / Université' },
+            { value: 'PRESS', label: 'Presse / Médias' },
+            { value: 'OTHER', label: 'Autre' },
         ],
     },
     primaryGoal: {
         label: 'Quel est votre objectif principal ?',
         options: [
-            { value: 'WIN_PRIZE', label: '🏆 Gagner le prix' },
-            { value: 'LEARN', label: '📚 Apprendre et me former' },
-            { value: 'NETWORK', label: '🤝 Networker avec d\'autres investisseurs' },
+            { value: 'WIN_PRIZE', label: 'Gagner le prix' },
+            { value: 'LEARN', label: 'Apprendre et me former' },
+            { value: 'NETWORK', label: 'Networker avec d\'autres investisseurs' },
         ],
     },
     preferredSector: {
         label: 'Quel secteur de la BRVM vous intéresse le plus ?',
         options: [
-            { value: 'BANK', label: '🏦 Banque' },
-            { value: 'TELECOM', label: '📡 Télécommunications' },
-            { value: 'AGRICULTURE', label: '🌾 Agriculture' },
-            { value: 'INDUSTRY', label: '🏭 Industrie' },
-            { value: 'SERVICES', label: '💼 Services' },
-            { value: 'ALL', label: '🌐 Tous les secteurs' },
+            { value: 'BANK', label: 'Banque' },
+            { value: 'TELECOM', label: 'Télécommunications' },
+            { value: 'AGRICULTURE', label: 'Agriculture' },
+            { value: 'INDUSTRY', label: 'Industrie' },
+            { value: 'SERVICES', label: 'Services' },
+            { value: 'ALL', label: 'Tous les secteurs' },
         ],
     },
 };
@@ -101,7 +101,7 @@ export function EnrollmentModal({ isOpen, onClose, onSuccess }: EnrollmentModalP
                 </button>
 
                 <div className="modal-header">
-                    <h2>🏆 Inscription Challenge AfriBourse 2026</h2>
+                    <h2>Inscription Challenge AfriBourse 2026</h2>
                     <div className="progress-bar">
                         <div className="progress-fill" style={{ width: `${progress}%` }} />
                     </div>

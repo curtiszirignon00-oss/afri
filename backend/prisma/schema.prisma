@@ -150,6 +150,7 @@ model User {
   profile          UserProfile?
   portfolios       Portfolio[]
   watchlistItems   WatchlistItem[]
+  watchlists       Watchlist[]
   learningProgress LearningProgress[]
 
   // --- Analytics & Tracking ---
@@ -659,6 +660,11 @@ model Stock {
   volume               Float @default(0)
   market_cap           Float @default(0)
 
+  // Cours d'ouverture officiel de la séance open_date (fixing de 09h45 GMT), tel que
+  // publié par la source. null tant qu'aucune séance n'a été relevée.
+  open_price Float?
+  open_date  DateTime?
+
   shares_outstanding Float?  // nombre de titres, requis par le moteur de valorisation
   currency           String? @default("XOF")
 
@@ -694,6 +700,25 @@ model SimbaConversation {
   @@unique([userId, kind, context_key])
   @@index([userId])
   @@map("simba_conversations")
+}
+
+// Journal de chaque appel à un modèle IA (réussi, en limite ou en échec), écrit par
+// la couche de routage (ai/providers.ts). Sert au suivi admin : tokens par jour et par
+// modèle, relais entre fournisseurs, pannes. Purgé au-delà de 90 jours.
+model AIUsageLog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  source      String // analyst, portfolio, tutor, market-analysis, time-machine, allocation…
+  provider    String // groq | gemini
+  model       String
+  ok          Boolean
+  failure     String? // rate-limit | model-gone | auth | transient | request
+  attempt     Int      @default(1) // 1 = premier modèle de la chaîne ; > 1 = réponse obtenue en relais
+  tokens      Int      @default(0)
+  duration_ms Int      @default(0)
+  created_at  DateTime @default(now())
+
+  @@index([created_at])
+  @@map("ai_usage_logs")
 }
 
 // Cache de l'analyse rapide SIMBA (fiche titre) — 1 analyse par titre, régénérée
@@ -737,7 +762,9 @@ model IntradaySnapshot {
   price        Float // lastPrice au moment du snapshot
   volume       Int // volume cumulé du jour à ce moment
 
-  @@index([stock_ticker, timestamp])
+  // Un relevé par titre et par créneau : le second écrivain est rejeté par la base.
+  // (Index à créer avec `npx prisma db push` ; sans lui, seul le contrôle applicatif joue.)
+  @@unique([stock_ticker, timestamp])
   @@index([timestamp])
   @@map("intraday_snapshots")
 }
@@ -808,6 +835,43 @@ model MarketIndexHistory {
   @@index([index_name])
   @@index([date])
   @@map("market_index_history")
+}
+
+/// Classement G : instantané hebdomadaire (vendredi après clôture), jamais réécrit.
+/// Sert au suivi en direct publié (performance des 10 premiers depuis chaque instantané).
+model GScoreSnapshot {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  date         DateTime // séance de référence (minuit UTC)
+  stock_ticker String
+  note         Int // centile 0-100
+  rank         Int
+  level        String
+  price        Float
+  components   Json
+  created_at   DateTime @default(now())
+
+  @@unique([stock_ticker, date])
+  @@index([date])
+  @@map("gscore_snapshots")
+}
+
+/// Indices RECONSTRUITS depuis les cours des titres (scripts/ml/buildReconstructedIndices.ts),
+/// séparés des indices officiels : l'historique officiel ne remonte qu'à février 2026.
+/// Pondération par la capitalisation (cours ajusté x nombre de titres actuel) ou équipondérée ;
+/// niveau recalé sur l'indice officiel au premier jour commun quand il existe.
+model ReconstructedIndexHistory {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  index_code   String // MARKET_CAP | MARKET_EW | SECTOR:<secteur>
+  official     String? // indice officiel correspondant (calage), ex. "BRVM COMPOSITE"
+  date         DateTime // séance (minuit UTC)
+  value        Float
+  daily_return Float
+  constituents Int // titres cotés ce jour-là dans l'indice
+  created_at   DateTime @default(now())
+
+  @@unique([index_code, date])
+  @@index([index_code])
+  @@map("reconstructed_index_history")
 }
 
 model CompanyInfo {
@@ -1016,12 +1080,32 @@ model WatchlistItem {
   entry_price  Float?
   note         String?
   tags         String[]  @default([])
+  // Drapeau de couleur choisi par l'utilisateur (red | orange | green | blue | purple), null = aucun
+  flag         String?
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId String @db.ObjectId
 
   @@index([userId])
   @@map("watchlist_items")
+}
+
+// Listes de suivi nommées (onglets). Un titre suivi (WatchlistItem) peut figurer dans
+// plusieurs listes ; l'ordre et les séparateurs sont dans `entries` :
+// [{ type: "section", id, title } | { type: "stock", ticker }]
+model Watchlist {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  name       String
+  position   Int      @default(0)
+  entries    Json
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.ObjectId
+
+  @@index([userId])
+  @@map("watchlists")
 }
 
 // ================================= //
@@ -1277,6 +1361,16 @@ model PriceAlert {
   notify_email  Boolean @default(true)
   notify_in_app Boolean @default(true)
 
+  // Alerte multicritère (alert_type = "MULTI") : conditions [{ metric, op, value? }],
+  // combine = "all" | "any", repeat = "once" (désactivée après déclenchement) | "session"
+  // (au plus une fois par séance tant que la règle est vraie). Champs absents = alerte simple.
+  conditions        Json?
+  combine           String?
+  repeat            String?
+  label             String?
+  last_triggered_at DateTime?
+  trigger_count     Int?
+
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -1449,6 +1543,12 @@ model Review {
   // Modération
   status  String @default("pending") // pending | published | rejected
 
+  // Origine de l'avis : home (bouton page d'accueil) | quiz_passed | trade
+  source  String?
+  // Accord explicite pour un affichage public (prénom + initiale).
+  // null = avis antérieur au recueil du consentement ; false = avis privé, non publiable.
+  public_consent Boolean?
+
   created_at DateTime @default(now())
 
   @@index([userId])
@@ -1456,6 +1556,20 @@ model Review {
   @@index([rating])
   @@index([created_at])
   @@map("reviews")
+}
+
+// Sollicitations d'avis in-app (anti-harcèlement : cadence, refus, déclencheur)
+model ReviewPrompt {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId         String    @unique @db.ObjectId
+  shown_count    Int       @default(0)
+  dismiss_count  Int       @default(0)
+  last_shown_at  DateTime?
+  last_trigger   String?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+
+  @@map("review_prompts")
 }
 
 // ================================= //
@@ -2541,6 +2655,23 @@ model FinancialStatement {
   cash_liabilities         Float? // Tresorerie passif (decouverts / mobilisations)
   total_liabilities        Float?
 
+  // --- Banques (plan comptable bancaire UMOA). Montants au signe publie : charges negatives,
+  //     sauf impot (income_tax, charge positive comme pour les entreprises).
+  interest_income        Float? // Interets et produits assimiles
+  interest_charges       Float? // Interets et charges assimilees (negatif)
+  commission_income      Float? // Commissions (produits)
+  commission_charges     Float? // Commissions (charges, negatif)
+  general_expenses       Float? // Charges generales d'exploitation (negatif)
+  cost_of_risk           Float? // Cout du risque (negatif = charge nette)
+  pretax_income          Float? // Resultat avant impot
+  central_bank_cash      Float? // Caisse, banque centrale, CCP
+  government_securities  Float? // Effets publics & valeurs assimilees
+  interbank_assets       Float? // Creances interbancaires & assimilees
+  customer_loans         Float? // Creances sur la clientele (credits nets)
+  interbank_liabilities  Float? // Dettes interbancaires & assimilees
+  customer_deposits      Float? // Dettes a l'egard de la clientele (depots)
+  subordinated_debt      Float? // Emprunts & titres emis subordonnes
+
   // --- Distribution & retraitements
   dividend_per_share Float? // DPA
   payout_ratio       Float? // Taux de distribution
@@ -2583,8 +2714,10 @@ model SectorBeta {
 model CountryRiskPremium {
   id         String   @id @default(auto()) @map("_id") @db.ObjectId
   country    String
-  erp        Float // prime de risque action (mature market premium)
-  crp        Float // prime de risque pays
+  erp        Float // prime de risque action d'un marché MATURE (pas la prime totale du pays)
+  crp        Float // prime de risque pays (s'ajoute à erp : prime totale = erp + crp)
+  default_spread Float? // écart de défaut souverain (note de l'État) — à retirer du taux d'emprunt d'État pour un taux sans risque
+  rating     String? // note souveraine Moody's
   as_of      DateTime
   source     String   @default("Damodaran")
   created_at DateTime @default(now())
@@ -2679,6 +2812,29 @@ model ValuationRun {
 // une vingtaine de requêtes existantes (XP, succès, admin, IA, e-mails) lisent
 // ces collections sans filtre de wallet. Rien de réel ne doit y apparaître.
 
+/// Publications de résultats des sociétés cotées (rapports déposés sur brvm.org) :
+/// repères « résultats » du graphique. Une ligne par (titre, exercice, période) = la PREMIÈRE
+/// publication de la période, celle qui fait réagir le cours. Ajouté le 24/11/2026.
+model FinancialPublication {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  stock_ticker    String
+  fiscal_year     Int
+  period          String // ANNUEL | T1 | S1 | T3 | T4 | T2 | S2
+  published_at    DateTime // date de mise en ligne sur brvm.org (préfixe AAAAMMJJ du PDF)
+  doc_type        String // RAPPORT_ACTIVITE | ETATS_FINANCIERS | EF_CERTIFIES | EF_PROVISOIRES | COMMUNIQUE | RAPPORT_ANNUEL | AUTRE
+  title           String
+  url             String
+  other_documents String? // documents publiés ensuite pour la même période (« 2026-03-12 EF_CERTIFIES | … »)
+  note            String? // alerte de date (année recalée, publication tardive)
+  source          String   @default("brvm.org")
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@unique([stock_ticker, fiscal_year, period])
+  @@index([stock_ticker])
+  @@map("financial_publications")
+}
+
 // Opérations sur titres (référentiel). Seules les lignes verified=true sont
 // utilisées pour ajuster quantités et cours.
 model CorporateAction {
@@ -2687,7 +2843,14 @@ model CorporateAction {
   type         String // SPLIT | REVERSE_SPLIT | BONUS | DIVIDEND
   ex_date      DateTime
   ratio        Float? // SPLIT 1:10 → 10 (1 ancienne = 10 nouvelles) ; REVERSE 10:1 → 0.1
-  amount       Float? // DIVIDEND : montant net par action (XOF)
+  amount       Float? // DIVIDEND : montant net par action (XOF), après IRVM — convention du site
+  // DIVIDEND — champs ajoutés le 15/11/2026 (liste « Paiement de dividendes » de brvm.org)
+  gross_amount  Float? // montant avant IRVM, quand il est connu
+  tax_rate      Float? // taux IRVM appliqué pour passer du brut au net (%), personnes physiques
+  fiscal_year   Int? // exercice rémunéré
+  announce_date DateTime? // date de publication de l'avis BRVM (repère « A » du graphique)
+  payment_date  DateTime?
+  avis_url      String?
   source       String?
   verified     Boolean  @default(false)
   // true : StockHistory / IntradaySnapshot antérieurs à ex_date ont déjà été divisés
@@ -2835,4 +2998,18 @@ model ClientError {
   @@index([resolved, lastSeen])
   @@index([codes])
   @@map("client_errors")
+}
+
+// Sondage page Actualités : actions sur lesquelles l'utilisateur veut un article.
+// Notifié (in-app + push) dès qu'un article citant le ticker est publié.
+model NewsInterest {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  user_id     String    @db.ObjectId
+  ticker      String
+  created_at  DateTime  @default(now())
+  notified_at DateTime?
+
+  @@unique([user_id, ticker])
+  @@index([ticker])
+  @@map("news_interests")
 }

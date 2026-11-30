@@ -3,6 +3,8 @@ import { log } from '../config/logger';
 
 import prisma from '../config/prisma';
 import { WatchlistItem } from '@prisma/client';
+import { appendToFirstList, removeFromAllLists } from './watchlistLists.service';
+import { adjustHistoryRows } from './splitAdjust.service';
 
 const WATCHLIST_LIMITS: Record<string, number> = {
   free: Infinity,
@@ -70,6 +72,8 @@ export async function addToWatchlist(
         stock_ticker: stockTicker,
       },
     });
+    // Rangé dans la première liste (onglet) de l'utilisateur
+    await appendToFirstList(userId, stockTicker).catch(err => log.error('appendToFirstList', err));
     return newItem;
   } catch (error) {
     log.error(`❌ Erreur lors de l'ajout de ${stockTicker} à la watchlist pour ${userId}:`, error);
@@ -88,7 +92,7 @@ export async function getWatchlistItem(userId: string, stockTicker: string): Pro
 export async function updateWatchlistItem(
   userId: string,
   stockTicker: string,
-  data: { entry_price?: number | null; note?: string | null; tags?: string[] }
+  data: { entry_price?: number | null; note?: string | null; tags?: string[]; flag?: string | null }
 ): Promise<WatchlistItem> {
   try {
     const item = await prisma.watchlistItem.findFirst({
@@ -107,43 +111,70 @@ export async function updateWatchlistItem(
   }
 }
 
-// Get enriched watchlist with current prices
+// Watchlist enrichie : cours du jour, variation (vs clôture de la veille), plus haut / plus bas
+// de la séance, volume et plus-value depuis le prix d'entrée.
 export async function getWatchlistEnriched(userId: string): Promise<any[]> {
   try {
     const items = await prisma.watchlistItem.findMany({
       where: { userId },
       orderBy: { stock_ticker: 'asc' },
     });
+    const tickers = items.map(i => i.stock_ticker);
+    if (tickers.length === 0) return [];
 
-    // Fetch latest prices for all tickers
-    const tickers = items.map((i: any) => i.stock_ticker);
-    let priceMap: Record<string, { price: number; change_pct: number }> = {};
-
-    if (tickers.length > 0) {
-      const latestPrices = await prisma.stockHistory.findMany({
+    const todayStart = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z');
+    const [stocks, snaps, lastRows] = await Promise.all([
+      prisma.stock.findMany({
+        where: { symbol: { in: tickers } },
+        select: {
+          symbol: true, company_name: true, sector: true, logo_url: true, current_price: true, previous_close: true,
+          daily_change_percent: true, volume: true, open_price: true, open_date: true, shares_outstanding: true,
+        },
+      }),
+      prisma.intradaySnapshot.findMany({
+        where: { stock_ticker: { in: tickers }, timestamp: { gte: todayStart } },
+        select: { stock_ticker: true, price: true },
+      }),
+      prisma.stockHistory.findMany({
         where: { stock_ticker: { in: tickers } },
         orderBy: { date: 'desc' },
         distinct: ['stock_ticker'],
-        select: { stock_ticker: true, close: true, open: true },
-      });
+        select: { stock_ticker: true, date: true, high: true, low: true, close: true, volume: true },
+      }),
+    ]);
+    const stockBy = new Map(stocks.map(s => [s.symbol, s]));
+    const intraday = new Map<string, number[]>();
+    for (const sn of snaps) if (sn.price > 0) intraday.set(sn.stock_ticker, [...(intraday.get(sn.stock_ticker) ?? []), sn.price]);
+    const lastBy = new Map((await adjustHistoryRows(lastRows)).map(r => [r.stock_ticker, r]));
 
-      for (const p of latestPrices) {
-        const changePct = p.open && p.open !== 0 ? ((p.close - p.open) / p.open) * 100 : 0;
-        priceMap[p.stock_ticker] = { price: p.close, change_pct: changePct };
-      }
-    }
-
-    return items.map((item: any) => {
-      const priceData = priceMap[item.stock_ticker];
-      const currentPrice = priceData?.price ?? null;
-      const pnl =
-        item.entry_price && currentPrice
-          ? ((currentPrice - item.entry_price) / item.entry_price) * 100
-          : null;
+    return items.map(item => {
+      const s = stockBy.get(item.stock_ticker);
+      const last = lastBy.get(item.stock_ticker);
+      const currentPrice = s && s.current_price > 0 ? s.current_price : last?.close ?? null;
+      const prev = s && s.previous_close > 0 ? s.previous_close : null;
+      // Plus haut / plus bas : relevés de la séance du jour (+ ouverture et cours actuel),
+      // sinon la dernière séance enregistrée.
+      const pts = [...(intraday.get(item.stock_ticker) ?? [])];
+      if (pts.length && s?.open_price && s.open_date && s.open_date >= todayStart) pts.push(s.open_price);
+      if (pts.length && currentPrice) pts.push(currentPrice);
+      const fromToday = pts.length > 0;
+      const dayHigh = fromToday ? Math.max(...pts) : last && last.high > 0 ? last.high : null;
+      const dayLow = fromToday ? Math.min(...pts) : last && last.low > 0 ? last.low : null;
+      const pnl = item.entry_price && currentPrice ? ((currentPrice - item.entry_price) / item.entry_price) * 100 : null;
       return {
         ...item,
+        company_name: s?.company_name ?? null,
+        sector: s?.sector ?? null,
+        logo_url: s?.logo_url ?? null,
         current_price: currentPrice,
-        change_pct: priceData?.change_pct ?? null,
+        previous_close: prev,
+        change_abs: currentPrice != null && prev != null ? currentPrice - prev : null,
+        change_pct: s && Number.isFinite(s.daily_change_percent) ? s.daily_change_percent : null,
+        volume: s?.volume ?? last?.volume ?? null,
+        day_high: dayHigh,
+        day_low: dayLow,
+        session_date: fromToday ? todayStart.toISOString().slice(0, 10) : last ? last.date.toISOString().slice(0, 10) : null,
+        market_cap: currentPrice && s?.shares_outstanding ? currentPrice * s.shares_outstanding : null,
         pnl_pct: pnl,
       };
     });
@@ -163,6 +194,7 @@ export async function removeFromWatchlist(userId: string, stockTicker: string): 
                 stock_ticker: stockTicker,
             },
         });
+        await removeFromAllLists(userId, stockTicker).catch(err => log.error('removeFromAllLists', err));
         
         if (deleteResult.count === 0) {
            // Optional: You could throw an error if the item wasn't found

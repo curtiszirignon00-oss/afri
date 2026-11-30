@@ -40,9 +40,9 @@ export function getTopRareBadges<T extends { achievement: { rarity: string } }>(
 
 const RARITY_STYLE: Record<AchievementRarity, string> = {
     legendary: 'ring-2 ring-amber-400 bg-amber-50',
-    epic:      'ring-2 ring-purple-400 bg-purple-50',
-    rare:      'ring-2 ring-blue-400 bg-blue-50',
-    common:    'ring-1 ring-gray-300 bg-gray-50',
+    epic:      'ring-2 ring-brand-500 bg-navy-50',
+    rare:      'ring-2 ring-brand-500 bg-navy-50',
+    common:    'ring-1 ring-slate-300 bg-slate-50',
 };
 
 interface Props {

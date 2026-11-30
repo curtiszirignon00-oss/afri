@@ -34,7 +34,7 @@ const providers = [
       </svg>
     ),
     style:
-      'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 shadow-sm',
+      'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm',
   },
   {
     id: 'twitter',
@@ -44,7 +44,7 @@ const providers = [
         <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
       </svg>
     ),
-    style: 'bg-black hover:bg-gray-900 text-white border border-transparent',
+    style: 'bg-black hover:bg-navy-900 text-white border border-transparent',
   },
   {
     id: 'linkedin',
@@ -69,11 +69,11 @@ export default function OAuthButtons({ mode = 'login' }: OAuthButtonsProps) {
     <div className="space-y-3">
       {/* Séparateur */}
       <div className="relative flex items-center py-1">
-        <div className="flex-1 border-t border-gray-200" />
-        <span className="px-3 text-xs text-gray-400 font-medium uppercase tracking-wider">
+        <div className="flex-1 border-t border-slate-200" />
+        <span className="px-3 text-xs text-slate-400 font-medium uppercase tracking-wider">
           ou {mode === 'login' ? 'se connecter' : "s'inscrire"} avec
         </span>
-        <div className="flex-1 border-t border-gray-200" />
+        <div className="flex-1 border-t border-slate-200" />
       </div>
 
       {/* Boutons providers */}

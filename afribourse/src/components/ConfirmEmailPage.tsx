@@ -56,18 +56,18 @@ const ConfirmEmailPage = () => {
   }, [retryCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
       <div className="max-w-md w-full bg-white shadow-2xl rounded-2xl p-8">
         {/* Loading State */}
         {status === 'loading' && (
           <div className="text-center">
-            <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-blue-100 mb-4">
-              <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
+            <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-navy-50 mb-4">
+              <Loader2 className="h-8 w-8 text-navy-700 animate-spin" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            <h2 className="text-2xl font-bold text-navy-900 mb-2">
               Confirmation en cours...
             </h2>
-            <p className="text-gray-600">
+            <p className="text-slate-600">
               Veuillez patienter pendant que nous vérifions votre email.
             </p>
           </div>
@@ -79,17 +79,17 @@ const ConfirmEmailPage = () => {
             <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4 animate-bounce">
               <CheckCircle className="h-10 w-10 text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            <h2 className="text-2xl font-bold text-navy-900 mb-2">
               Email confirmé !
             </h2>
-            <p className="text-gray-700 mb-4">{message}</p>
+            <p className="text-slate-700 mb-4">{message}</p>
             <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
               <p className="text-sm text-green-800 font-medium">
                 Vous êtes connecté — on prépare votre espace en 3 questions...
               </p>
             </div>
             <div className="flex justify-center">
-              <div className="w-48 bg-gray-200 rounded-full h-2 overflow-hidden">
+              <div className="w-48 bg-slate-200 rounded-full h-2 overflow-hidden">
                 <div className="bg-green-600 h-2 rounded-full animate-progress"></div>
               </div>
             </div>
@@ -102,29 +102,29 @@ const ConfirmEmailPage = () => {
             <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4">
               <XCircle className="h-10 w-10 text-red-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            <h2 className="text-2xl font-bold text-navy-900 mb-2">
               Erreur de confirmation
             </h2>
-            <p className="text-gray-700 mb-6">{message}</p>
+            <p className="text-slate-700 mb-6">{message}</p>
 
             <div className="space-y-3">
               <button
                 onClick={() => setRetryCount(c => c + 1)}
-                className="w-full bg-indigo-600 text-white rounded-lg px-6 py-3 hover:bg-indigo-700 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                className="w-full bg-navy-700 text-white rounded-lg px-6 py-3 hover:bg-navy-800 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
               >
                 Réessayer
               </button>
 
               <button
                 onClick={() => navigate('/renvoyer-confirmation')}
-                className="w-full bg-blue-600 text-white rounded-lg px-6 py-3 hover:bg-blue-700 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                className="w-full bg-navy-700 text-white rounded-lg px-6 py-3 hover:bg-navy-800 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
               >
                 Recevoir un nouveau lien par email
               </button>
 
               <button
                 onClick={() => navigate('/login')}
-                className="w-full bg-white text-gray-700 border border-gray-300 rounded-lg px-6 py-3 hover:bg-gray-50 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+                className="w-full bg-white text-slate-700 border border-slate-300 rounded-lg px-6 py-3 hover:bg-slate-50 transition-colors font-semibold focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2"
               >
                 Retour à la connexion
               </button>
@@ -132,7 +132,7 @@ const ConfirmEmailPage = () => {
 
             <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
               <p className="text-sm text-yellow-800">
-                💡 <strong>Raisons possibles :</strong>
+                <strong>Raisons possibles :</strong>
               </p>
               <ul className="text-sm text-yellow-700 mt-2 space-y-1 text-left">
                 <li>• Le lien a expiré (valide 72h)</li>

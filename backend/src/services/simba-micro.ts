@@ -92,7 +92,7 @@ export async function generateWatchlistSummary(
         const pnl = i.pnl_pct != null
           ? `P&L: ${i.pnl_pct >= 0 ? '+' : ''}${i.pnl_pct.toFixed(1)}%`
           : '';
-        const zone = s ? `Score: ${s.score}/100 (${s.zone})` : '';
+        const zone = s ? `Score SIMBA : ${s.score}/100 (${s.zone})` : '';
         return `${i.stock_ticker} — ${[pnl, zone].filter(Boolean).join(', ')}`;
       })
       .join('\n');

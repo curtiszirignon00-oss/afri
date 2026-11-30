@@ -48,3 +48,11 @@ src/scripts/check-names.ts
 src/scripts/check_attack_accounts.ts
 src/scripts/search-hacked-names.ts
 src/scripts/emergency-response.ts
+
+# Rapports du jeu d'évaluation SIMBA (npm run eval:simba)
+eval-reports/
+
+# Données ML générées (table d entraînement, cache des cours)
+ml/data/
+# Sauvegardes des imports de classeurs
+scripts/base_etat_fin/backups/

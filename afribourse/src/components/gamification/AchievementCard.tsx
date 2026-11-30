@@ -4,6 +4,7 @@
 import { Lock, Zap, CheckCircle, Share2, Loader2 } from 'lucide-react';
 import type { Achievement, UserAchievement, AchievementRarity } from '../../types';
 import { RARITY_COLORS } from '../../types';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface AchievementCardProps {
   achievement: Achievement;
@@ -78,7 +79,7 @@ export function AchievementCard({
         relative rounded-xl border-2 transition-all duration-300
         ${isUnlocked
           ? `${rarityColors.bg} ${rarityColors.border} cursor-pointer hover:shadow-lg`
-          : 'bg-gray-50 border-gray-200 opacity-60'}
+          : 'bg-slate-50 border-slate-200 opacity-60'}
         ${onClick ? 'cursor-pointer' : ''}
         ${sizes.container}
         ${className}
@@ -93,23 +94,23 @@ export function AchievementCard({
       {/* Icône du badge */}
       <div className="flex flex-col items-center text-center">
         <div className={`${sizes.icon} mb-2 ${isUnlocked ? '' : 'grayscale'}`}>
-          {achievement.icon || '🏆'}
+          <AchievementGlyph icon={achievement.icon} className="w-[1em] h-[1em] text-brand-500" />
         </div>
 
         {/* Lock overlay si non débloqué */}
         {!isUnlocked && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <Lock className="w-8 h-8 text-gray-400" />
+            <Lock className="w-8 h-8 text-slate-400" />
           </div>
         )}
 
         {/* Titre */}
-        <h3 className={`font-bold ${sizes.title} text-gray-800 ${!isUnlocked ? 'blur-sm' : ''}`}>
+        <h3 className={`font-bold ${sizes.title} text-navy-900 ${!isUnlocked ? 'blur-sm' : ''}`}>
           {isUnlocked || !(achievement.is_hidden || achievement.is_secret) ? achievement.name : '???'}
         </h3>
 
         {/* Description */}
-        <p className={`${sizes.desc} text-gray-600 mt-1 ${!isUnlocked && (achievement.is_hidden || achievement.is_secret) ? 'blur-sm' : ''}`}>
+        <p className={`${sizes.desc} text-slate-600 mt-1 ${!isUnlocked && (achievement.is_hidden || achievement.is_secret) ? 'blur-sm' : ''}`}>
           {isUnlocked || !(achievement.is_hidden || achievement.is_secret) ? achievement.description : 'Badge secret'}
         </p>
 
@@ -135,7 +136,7 @@ export function AchievementCard({
               onShare(achievement);
             }}
             disabled={isSharing}
-            className="mt-2 flex items-center justify-center gap-1.5 w-full px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+            className="mt-2 flex items-center justify-center gap-1.5 w-full px-3 py-1.5 bg-navy-50 text-navy-700 hover:bg-navy-700/[0.06] rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
           >
             {isSharing ? (
               <Loader2 className="w-3 h-3 animate-spin" />

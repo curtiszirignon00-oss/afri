@@ -89,7 +89,7 @@ export default function RealPortfolioPage() {
   }, [data]);
 
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-orange-300" /></div>;
+    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-brand-400" /></div>;
   }
   if (error) {
     return <div className="max-w-3xl mx-auto px-4 py-16 text-center text-red-700">{(error as Error).message}</div>;
@@ -102,7 +102,7 @@ export default function RealPortfolioPage() {
         <div className="max-w-3xl mx-auto px-4 py-6 md:py-12">
           <PortfolioSurfaceSwitch active="real" variant="glass" className="mb-5" />
           <div className="glass-card rounded-3xl p-6 md:p-10 text-center">
-            <span className="inline-flex p-3 rounded-2xl bg-white/15 border border-white/15 text-orange-200"><Wallet className="w-8 h-8" /></span>
+            <span className="inline-flex p-3 rounded-2xl bg-white/15 border border-white/15 text-brand-400"><Wallet className="w-8 h-8" /></span>
             <h1 className="mt-4 text-3xl font-bold">Suivez votre vrai portefeuille BRVM</h1>
             <p className="mt-2 text-white/70">
               Importez vos positions ou votre relevé de transactions. Chaque ligne est vérifiée contre l'historique BRVM, puis valorisée au dernier cours.
@@ -110,17 +110,17 @@ export default function RealPortfolioPage() {
             </p>
             <div className="mt-8 grid sm:grid-cols-2 gap-3 text-left">
               <div className="glass-inset rounded-2xl p-5">
-                <Camera className="w-6 h-6 text-orange-300" />
+                <Camera className="w-6 h-6 text-brand-400" />
                 <p className="mt-2 font-semibold">Snapshot</p>
                 <p className="text-sm text-white/65">Titre, quantité, PRU : en deux minutes.</p>
               </div>
               <div className="glass-inset rounded-2xl p-5">
-                <ListOrdered className="w-6 h-6 text-orange-300" />
+                <ListOrdered className="w-6 h-6 text-brand-400" />
                 <p className="mt-2 font-semibold">Relevé complet</p>
                 <p className="text-sm text-white/65">Transactions datées : historique et performance exacts.</p>
               </div>
             </div>
-            <button onClick={() => navigate('/portefeuille-reel/import')} className="mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-stone-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/25">
+            <button onClick={() => navigate('/portefeuille-reel/import')} className="mt-8 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-navy-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/25">
               <Upload className="w-5 h-5" /> Importer mon portefeuille
             </button>
             <p className="mt-4 text-xs text-white/50">Données privées · aucun classement · reporting factuel, sans recommandation d'investissement.</p>
@@ -160,8 +160,8 @@ export default function RealPortfolioPage() {
     deletePortfolio.mutate(undefined, { onSuccess: () => toast.success('Portefeuille supprimé.') });
   };
 
-  const tone = (n: number) => (n >= 0 ? 'text-emerald-300' : 'text-rose-300');
-  const badge = (n: number) => (n >= 0 ? 'bg-emerald-400/15 text-emerald-200 border-emerald-300/20' : 'bg-rose-400/15 text-rose-200 border-rose-300/20');
+  const tone = (n: number) => (n >= 0 ? 'text-green-300' : 'text-rose-300');
+  const badge = (n: number) => (n >= 0 ? 'bg-green-400/15 text-green-200 border-green-300/20' : 'bg-rose-400/15 text-rose-200 border-rose-300/20');
 
   return (
     <>
@@ -173,14 +173,14 @@ export default function RealPortfolioPage() {
           <section id="rp-overview" className="glass-card relative z-30 rounded-3xl p-5 md:p-7 scroll-mt-24">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-300/90">Portefeuille réel</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-400/90">Portefeuille réel</p>
                 <h1 className="mt-1 text-2xl md:text-3xl font-bold truncate">{data.portfolio.name}</h1>
                 <p className="mt-1 text-sm text-white/60">
                   {data.portfolio.broker ? `${data.portfolio.broker} · ` : ''}{isSnapshot ? 'Snapshot' : 'Relevé de transactions'} · valorisé au cours BRVM du {new Date(data.priceDate).toLocaleDateString('fr-FR')}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 relative">
-                <button onClick={() => openNewTx()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-stone-900 text-sm font-semibold hover:bg-white/90 shadow-lg shadow-black/20">
+                <button onClick={() => openNewTx()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-navy-900 text-sm font-semibold hover:bg-white/90 shadow-lg shadow-black/20">
                   <PlusCircle className="w-4 h-4" /> Transaction
                 </button>
                 <button onClick={() => navigate('/portefeuille-reel/import')} className="glass-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium hover:bg-white/20">
@@ -196,7 +196,7 @@ export default function RealPortfolioPage() {
                   <Settings className="w-4 h-4" />
                 </button>
                 {menuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl py-1 bg-stone-900/90 border border-white/15 backdrop-blur-xl shadow-2xl" onMouseLeave={() => setMenuOpen(false)}>
+                  <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl py-1 bg-navy-900/90 border border-white/15 backdrop-blur-xl shadow-2xl" onMouseLeave={() => setMenuOpen(false)}>
                     <button onClick={rename} className="w-full text-left px-4 py-2 text-sm hover:bg-white/10">Renommer</button>
                     <button onClick={remove} className="w-full text-left px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/15">Supprimer le portefeuille</button>
                   </div>
@@ -235,11 +235,11 @@ export default function RealPortfolioPage() {
               {editingCash ? (
                 <div className="mt-3 flex items-center gap-1">
                   <input autoFocus inputMode="numeric" value={cashInput} onChange={e => setCashInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveCash()} className="glass-input w-full min-w-0 rounded-lg px-2 py-1 text-sm" />
-                  <button onClick={saveCash} disabled={updateCash.isPending} className="p-1 rounded-md bg-emerald-500/80 hover:bg-emerald-500" aria-label="Valider"><Check className="w-4 h-4" /></button>
+                  <button onClick={saveCash} disabled={updateCash.isPending} className="p-1 rounded-md bg-green-500/80 hover:bg-green-500" aria-label="Valider"><Check className="w-4 h-4" /></button>
                   <button onClick={() => setEditingCash(false)} className="p-1 rounded-md bg-white/15 hover:bg-white/25" aria-label="Annuler"><X className="w-4 h-4" /></button>
                 </div>
               ) : (
-                <button onClick={() => { setCashInput(String(Math.round(data.cash.amount))); setEditingCash(true); }} className="mt-3 flex items-center gap-1.5 text-xl md:text-2xl font-bold hover:text-orange-200">
+                <button onClick={() => { setCashInput(String(Math.round(data.cash.amount))); setEditingCash(true); }} className="mt-3 flex items-center gap-1.5 text-xl md:text-2xl font-bold hover:text-brand-400">
                   {fmt(data.cash.amount)} F <Pencil className="w-3.5 h-3.5 opacity-60" />
                 </button>
               )}
@@ -268,7 +268,7 @@ export default function RealPortfolioPage() {
               <RealValueChart points={history.data?.points ?? []} loading={history.isLoading} isSnapshot={isSnapshot} />
             </div>
             <div className="glass-card rounded-3xl p-5 md:p-6 min-w-0">
-              <h3 className="text-lg font-bold mb-2 flex items-center gap-2"><PieIcon className="w-5 h-5 text-orange-300" /> Allocation</h3>
+              <h3 className="text-lg font-bold mb-2 flex items-center gap-2"><PieIcon className="w-5 h-5 text-brand-400" /> Allocation</h3>
               {lineAllocation.length > 0 ? (
                 <>
                   <div className="h-52 relative">
@@ -313,7 +313,7 @@ export default function RealPortfolioPage() {
 
               {/* Latente vs réalisée */}
               <div className="glass-card rounded-3xl p-5 md:p-6">
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Activity className="w-5 h-5 text-orange-300" /> Plus-value latente vs réalisée</h3>
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Activity className="w-5 h-5 text-brand-400" /> Plus-value latente vs réalisée</h3>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div className="glass-inset rounded-2xl p-4">
                     <p className="text-sm text-white/65">Latente (lignes ouvertes)</p>
@@ -340,7 +340,7 @@ export default function RealPortfolioPage() {
                 />
               </section>
 
-              <div className="glass-card glass-adapt rounded-3xl overflow-hidden [&>*]:!bg-transparent [&>*]:!border-0 [&>*]:!shadow-none">
+              <div className="glass-card glass-adapt rounded-3xl p-5 md:p-6">
                 <DashboardPriceAlerts />
               </div>
             </div>
@@ -349,12 +349,12 @@ export default function RealPortfolioPage() {
             <div className="space-y-4 md:space-y-5 min-w-0">
               {/* Exposition sectorielle + concentration (constats, pas de recommandation) */}
               <section id="rp-exposure" className="glass-card rounded-3xl p-5 md:p-6 scroll-mt-24">
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Layers className="w-5 h-5 text-orange-300" /> Exposition</h3>
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Layers className="w-5 h-5 text-brand-400" /> Exposition</h3>
                 <ul className="space-y-3">
                   {data.allocationBySector.map(s => (
                     <li key={s.name}>
                       <div className="flex justify-between text-sm"><span className="text-white/80">{s.name}</span><span className="font-semibold">{s.weight.toFixed(1)} %</span></div>
-                      <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-200" style={{ width: `${Math.min(100, s.weight)}%` }} /></div>
+                      <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-brand-400 to-amber-200" style={{ width: `${Math.min(100, s.weight)}%` }} /></div>
                     </li>
                   ))}
                 </ul>
@@ -366,7 +366,7 @@ export default function RealPortfolioPage() {
               </section>
 
               <section className="glass-card rounded-3xl p-5 md:p-6">
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Activity className="w-5 h-5 text-orange-300" /> Aperçu du marché</h3>
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Activity className="w-5 h-5 text-brand-400" /> Aperçu du marché</h3>
                 {indices.length > 0 ? (
                   <div className="space-y-3">
                     {indices.map(ix => (
@@ -396,11 +396,11 @@ export default function RealPortfolioPage() {
         </div>
 
         {/* Barre de navigation flottante (ancres de la page) */}
-        <nav className="hidden md:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-30 glass-pill !bg-stone-900/40 rounded-full p-1.5 gap-1 shadow-2xl shadow-black/40">
+        <nav className="hidden md:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-30 glass-pill !bg-navy-900/40 rounded-full p-1.5 gap-1 shadow-2xl shadow-black/40">
           {NAV.map(n => (
-            <a key={n.id} href={`#${n.id}`} className="px-4 py-1.5 rounded-full text-sm text-white/75 hover:text-stone-900 hover:bg-white transition-colors">{n.label}</a>
+            <a key={n.id} href={`#${n.id}`} className="px-4 py-1.5 rounded-full text-sm text-white/75 hover:text-navy-900 hover:bg-white transition-colors">{n.label}</a>
           ))}
-          <button onClick={() => openNewTx()} className="ml-1 w-8 h-8 rounded-full bg-white text-stone-900 flex items-center justify-center hover:bg-white/90" aria-label="Ajouter une transaction">
+          <button onClick={() => openNewTx()} className="ml-1 w-8 h-8 rounded-full bg-white text-navy-900 flex items-center justify-center hover:bg-white/90" aria-label="Ajouter une transaction">
             <PlusCircle className="w-4 h-4" />
           </button>
         </nav>
@@ -416,7 +416,7 @@ export default function RealPortfolioPage() {
 function StatHead({ icon, label }: { icon: ReactNode; label: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="w-8 h-8 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-orange-200">{icon}</span>
+      <span className="w-8 h-8 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-brand-400">{icon}</span>
       <span className="text-sm text-white/70">{label}</span>
     </div>
   );

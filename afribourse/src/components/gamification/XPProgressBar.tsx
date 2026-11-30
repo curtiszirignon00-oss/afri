@@ -43,15 +43,15 @@ export function XPProgressBar({
 
   // Couleur du niveau
   const getLevelColor = (level: number): string => {
-    if (level >= 80) return 'from-cyan-500 to-cyan-400';
+    if (level >= 80) return 'from-navy-500 to-navy-400';
     if (level >= 65) return 'from-red-500 to-red-400';
-    if (level >= 50) return 'from-orange-500 to-orange-400';
+    if (level >= 50) return 'from-brand-500 to-brand-400';
     if (level >= 40) return 'from-amber-500 to-amber-400';
-    if (level >= 30) return 'from-purple-500 to-purple-400';
-    if (level >= 20) return 'from-indigo-500 to-indigo-400';
-    if (level >= 10) return 'from-blue-500 to-blue-400';
+    if (level >= 30) return 'from-navy-500 to-navy-400';
+    if (level >= 20) return 'from-navy-500 to-navy-400';
+    if (level >= 10) return 'from-navy-500 to-navy-400';
     if (level >= 5) return 'from-green-500 to-green-400';
-    return 'from-gray-500 to-gray-400';
+    return 'from-slate-500 to-slate-400';
   };
 
   const gradientColor = getLevelColor(stats.level);
@@ -61,11 +61,11 @@ export function XPProgressBar({
       {showDetails && (
         <div className={`flex items-center justify-between mb-1 ${sizes.text}`}>
           <div className="flex items-center gap-1.5">
-            <span className="font-medium text-gray-700">
+            <span className="font-medium text-slate-700">
               {emoji} Niveau {stats.level}
             </span>
-            <span className="text-gray-400">•</span>
-            <span className="text-gray-500">{title}</span>
+            <span className="text-slate-400">•</span>
+            <span className="text-slate-500">{title}</span>
           </div>
           <div className="flex items-center gap-1 text-amber-600">
             <Zap className={sizes.icon} />
@@ -75,7 +75,7 @@ export function XPProgressBar({
       )}
 
       {/* Barre de progression */}
-      <div className={`w-full bg-gray-200 rounded-full overflow-hidden ${sizes.container}`}>
+      <div className={`w-full bg-slate-200 rounded-full overflow-hidden ${sizes.container}`}>
         <div
           className={`h-full bg-gradient-to-r ${gradientColor} rounded-full transition-all duration-500 ease-out`}
           style={{ width: `${Math.min(Math.max(stats.progress_percent, 0), 100)}%` }}
@@ -83,7 +83,7 @@ export function XPProgressBar({
       </div>
 
       {showDetails && (
-        <div className={`flex justify-between mt-1 ${sizes.text} text-gray-400`}>
+        <div className={`flex justify-between mt-1 ${sizes.text} text-slate-400`}>
           <span>{stats.total_xp.toLocaleString()} XP</span>
           <span>{stats.xp_for_next_level.toLocaleString()} XP</span>
         </div>

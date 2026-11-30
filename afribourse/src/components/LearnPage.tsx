@@ -12,7 +12,6 @@ import {
     ArrowLeft,
     CheckCircle,
     Lock,
-    Volume2,
     Brain,
     Target,
     TrendingUp,
@@ -27,10 +26,24 @@ import {
     Share2,
     Crown,
     FileText,
-    ExternalLink
+    ExternalLink,
+    Library,
+    PieChart,
+    CandlestickChart,
+    Layers,
+    Landmark,
+    History,
+    Flame,
+    Lightbulb,
+    ClipboardList,
+    PartyPopper,
+    GraduationCap,
+    Check,
+    RotateCcw,
+    type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
     isFormationPremiumModule, FORMATION_UNLOCK_TIERS, FORMATION_PRICE_LABEL,
     FORMATION_FREE_COUNT, FORMATION_PREMIUM_COUNT, FORMATION_FREE_RANGE, FORMATION_PREMIUM_RANGE,
@@ -43,7 +56,7 @@ import PremiumPaywall from './PremiumPaywall';
 import { AITutor } from './AITutor';
 import SilentErrorBoundary from './SilentErrorBoundary';
 import { toUserMessage } from '../lib/userFacingError';
-import { BlockRenderer } from './BlockRenderer';
+import LessonRenderer from './lesson/LessonRenderer';
 import { ContentBlock } from '../data/brvm2026News';
 import { useAnalytics, ACTION_TYPES } from '../hooks/useAnalytics';
 import CertificateModal from './CertificateModal';
@@ -53,7 +66,12 @@ import ArticleInteractions from './ArticleInteractions';
 import { useGamificationSummary } from '../hooks/useGamification';
 import { showXPGainToast } from './gamification';
 import { useCelebration } from '../contexts/CelebrationContext';
+import { requestReviewPrompt } from '../lib/reviewPrompt';
 import { useOnboardingGuideContext } from '../context/OnboardingGuideContext';
+import { MODULE_ZERO_SLUG, MODULE_ZERO_URL } from '../hooks/useOnboardingGuide';
+import PageTour from '../onboarding/PageTour';
+import JourneyBanner from '../onboarding/JourneyBanner';
+import { LEARN_TOUR } from '../onboarding/tours';
 
 // --- Types ---
 import { LearningModule, LearningProgress } from '../types';
@@ -92,8 +110,8 @@ function ModuleContent({ module, onComplete }: {
 
     if (richBlocks) {
         return (
-            <div className="px-4 sm:px-8 py-6">
-                <BlockRenderer blocks={richBlocks} variant="module" onModuleComplete={onComplete} />
+            <div className="py-2">
+                <LessonRenderer blocks={richBlocks} onModuleComplete={onComplete} />
             </div>
         );
     }
@@ -115,14 +133,14 @@ function ModuleContent({ module, onComplete }: {
     );
 }
 
-const CATEGORIES = [
-    { id: 'all',          label: '📚 Tous' },
-    { id: 'psychologie',  label: '🧠 Psychologie' },
-    { id: 'fondamentale', label: '📊 Analyse Fondamentale' },
-    { id: 'technique',    label: '📈 Analyse Technique' },
-    { id: 'portefeuille', label: '🏗️ Portefeuille' },
-    { id: 'brvm',         label: '🎯 Connaissance BRVM' },
-] as const;
+const CATEGORIES: { id: string; label: string; icon: LucideIcon }[] = [
+    { id: 'all',          label: 'Tous les modules',      icon: Library },
+    { id: 'brvm',         label: 'Connaissance BRVM',     icon: Landmark },
+    { id: 'fondamentale', label: 'Analyse fondamentale',  icon: PieChart },
+    { id: 'technique',    label: 'Analyse technique',     icon: CandlestickChart },
+    { id: 'portefeuille', label: 'Portefeuille',          icon: Layers },
+    { id: 'psychologie',  label: 'Psychologie',           icon: Brain },
+];
 
 const CATEGORY_FILTERS: Record<string, number[]> = {
     psychologie:  [0, 3, 8, 13],
@@ -147,6 +165,8 @@ export default function LearnPage() {
     // (handleMarkAsCompleted et submitQuiz ont des deps fixes, le ref garantit
     //  qu'ils voient toujours la valeur courante sans se recréer)
     const onboardingGuide = useOnboardingGuideContext();
+    // Parcours de démarrage, étape 2 : lire le module 0 et le marquer comme terminé.
+    const moduleZeroStep = onboardingGuide.stage === 'module0';
     const onboardingRef = useRef(onboardingGuide);
     useEffect(() => { onboardingRef.current = onboardingGuide; });
 
@@ -156,7 +176,6 @@ export default function LearnPage() {
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [selectedModule, setSelectedModule] = useState<LearningModule | null>(null);
 
     const [quizState, setQuizState] = useState<QuizState>({
         isActive: false,
@@ -166,13 +185,15 @@ export default function LearnPage() {
         showResults: false
     });
 
-    const [isAudioPlaying, setIsAudioPlaying] = useState(false);
-    const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
+    const [audioElement] = useState<HTMLAudioElement | null>(null);
 
     const [currentSlide, setCurrentSlide] = useState(1);
     const [totalSlides, setTotalSlides] = useState(1);
 
     const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+    /** Module auquel appartiennent les questions chargées (évite d'afficher celles d'un autre module). */
+    const [quizSlug, setQuizSlug] = useState<string | null>(null);
+    const [quizIndex, setQuizIndex] = useState(0);
     const [quizLoading, setQuizLoading] = useState(false);
     const [quizSubmitting, setQuizSubmitting] = useState(false);
     const submittingQuizRef = useRef(false);
@@ -184,6 +205,17 @@ export default function LearnPage() {
     const [showModulePaywall, setShowModulePaywall] = useState(false);
     const [showCertificate, setShowCertificate] = useState(false);
     const [showCertPaywall, setShowCertPaywall] = useState(false);
+
+    // Chaque module a sa page : /learn/:slug, et son quiz : /learn/:slug/quiz
+    const { slug: routeSlug, view: routeView } = useParams<{ slug?: string; view?: string }>();
+    const isQuizRoute = routeView === 'quiz';
+    const selectedModule = useMemo<LearningModule | null>(
+        () => (routeSlug ? allModules.find(m => m.slug === routeSlug) ?? null : null),
+        [routeSlug, allModules],
+    );
+    const setSelectedModule = useCallback((m: LearningModule | null) => {
+        navigate(m ? `/learn/${m.slug}` : '/learn');
+    }, [navigate]);
 
     const isPremiumModule = (orderIndex: number) => isFormationPremiumModule(orderIndex);
     const userHasPremium = FORMATION_UNLOCK_TIERS.includes(userProfile?.subscriptionTier ?? '');
@@ -203,63 +235,7 @@ export default function LearnPage() {
     const [readingProgress, setReadingProgress] = useState(0);
     const contentRef = useRef<HTMLDivElement>(null);
 
-    // Mobile horizontal scroll for module cards
-    const modulesScrollRef = useRef<HTMLDivElement>(null);
-    const [canScrollLeft, setCanScrollLeft] = useState(false);
-    const [canScrollRight, setCanScrollRight] = useState(false);
-    const [activeCardIndex, setActiveCardIndex] = useState(0);
-
-    const updateScrollState = useCallback(() => {
-        const el = modulesScrollRef.current;
-        if (!el) return;
-        setCanScrollLeft(el.scrollLeft > 10);
-        setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
-
-        // Calculate active card index based on scroll position
-        const cardWidth = el.firstElementChild
-            ? (el.firstElementChild as HTMLElement).offsetWidth + 12 // 12 = gap
-            : 1;
-        const idx = Math.round(el.scrollLeft / cardWidth);
-        setActiveCardIndex(idx);
-    }, []);
-
-    useEffect(() => {
-        const el = modulesScrollRef.current;
-        if (!el) return;
-
-        // Initial check
-        updateScrollState();
-
-        el.addEventListener('scroll', updateScrollState, { passive: true });
-        window.addEventListener('resize', updateScrollState);
-        return () => {
-            el.removeEventListener('scroll', updateScrollState);
-            window.removeEventListener('resize', updateScrollState);
-        };
-    }, [modules, loading, updateScrollState]);
-
-    const scrollModules = useCallback((direction: 'left' | 'right') => {
-        const el = modulesScrollRef.current;
-        if (!el) return;
-        const cardWidth = el.firstElementChild
-            ? (el.firstElementChild as HTMLElement).offsetWidth + 12
-            : 300;
-        el.scrollBy({
-            left: direction === 'left' ? -cardWidth : cardWidth,
-            behavior: 'smooth',
-        });
-    }, []);
-
     // --- Fonctions Helper ---
-    const getDifficultyColor = (level: string): string => {
-        switch (level) {
-            case 'debutant': return 'bg-green-100 text-green-700 border-green-200';
-            case 'intermediaire': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
-            case 'avance': return 'bg-red-100 text-red-700 border-red-200';
-            default: return 'bg-gray-100 text-gray-700 border-gray-200';
-        }
-    };
-
     const getDifficultyLabel = (level: string): string => {
         switch (level) {
             case 'debutant': return 'Débutant';
@@ -272,6 +248,14 @@ export default function LearnPage() {
     const isModuleCompleted = useCallback((moduleSlug: string): boolean => {
         return progress.some(p => p.module.slug === moduleSlug && p.is_completed);
     }, [progress]);
+
+    /** Module payant à acheter ? Source de vérité : le marquage `locked` du serveur, qui relit
+     *  l'abonnement réel en base (le profil côté navigateur peut différer : essai, admin…).
+     *  Repli sur le profil si le serveur ne renvoie pas encore ce champ. */
+    const needsPurchase = useCallback((module: LearningModule): boolean => {
+        if (!isPremiumModule(module.order_index ?? 0) || isModuleCompleted(module.slug)) return false;
+        return typeof module.locked === 'boolean' ? module.locked : !userHasPremium;
+    }, [isModuleCompleted, userHasPremium]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const isModuleUnlocked = useCallback((module: LearningModule): boolean => {
         if (!module.order_index || module.order_index <= 1) {
@@ -297,6 +281,7 @@ export default function LearnPage() {
 
     const loadModuleQuiz = useCallback(async (moduleSlug: string) => {
         setQuizLoading(true);
+        setQuizSlug(null);
         try {
             const response = await authFetch(`${API_BASE_URL}/learning-modules/${moduleSlug}/quiz`);
             if (response.status === 403) {
@@ -324,6 +309,7 @@ export default function LearnPage() {
             toast.error('Impossible de charger le quiz');
             setQuizQuestions([]);
         } finally {
+            setQuizSlug(moduleSlug);
             setQuizLoading(false);
         }
     }, []);
@@ -395,7 +381,7 @@ export default function LearnPage() {
     useEffect(() => {
         if (!onboardingGuide.isActive || onboardingGuide.steps.cours) return;
         if (progress.some(p => p.is_completed)) {
-            onboardingGuide.completeStep('cours');
+            onboardingGuide.markStepFromHistory('cours'); // déjà fait : coché sans célébration
         }
     }, [progress, onboardingGuide.isActive, onboardingGuide.steps.cours]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -429,7 +415,7 @@ export default function LearnPage() {
         }, 150);
 
         return () => clearTimeout(timeoutId);
-    }, [selectedModule, currentSlide]);
+    }, [selectedModule?.slug, currentSlide]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
         setCurrentSlide(1);
@@ -468,6 +454,7 @@ export default function LearnPage() {
             });
         }
 
+        setQuizIndex(0);
         setQuizState({
             isActive: true,
             answers: {},
@@ -476,10 +463,7 @@ export default function LearnPage() {
             showResults: false,
             detailedResults: []
         });
-
-        setTimeout(() => {
-            document.getElementById('quiz-container')?.scrollIntoView({ behavior: 'smooth' });
-        }, 100);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [isLoggedIn, selectedModule, trackAction]);
 
     // ── Reprise : on retient le dernier module ouvert, par utilisateur ──
@@ -489,59 +473,24 @@ export default function LearnPage() {
         try { localStorage.setItem(lastModuleKey, selectedModule.slug); } catch { /* stockage indisponible */ }
     }, [selectedModule, lastModuleKey]);
 
-    // ── Lien direct : /learn?module=<slug>[&quiz=1] (ex. après le premier trade guidé) ──
-    const [searchParams, setSearchParams] = useSearchParams();
-    const deepLinkRef = useRef<{ slug: string; quiz: boolean } | null>(null);
+    // ── Anciens liens /learn?module=<slug>[&quiz=1] → /learn/<slug>[/quiz] ──
+    const [searchParams] = useSearchParams();
     useEffect(() => {
-        const slug = searchParams.get('module');
-        if (slug) deepLinkRef.current = { slug, quiz: searchParams.get('quiz') === '1' };
+        const legacy = searchParams.get('module');
+        if (legacy) navigate(`/learn/${encodeURIComponent(legacy)}${searchParams.get('quiz') === '1' ? '/quiz' : ''}`, { replace: true });
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // 1. Ouvrir le module dès que la liste est chargée
+    // En quittant la page quiz (retour au module, autre page), le quiz en cours est abandonné
     useEffect(() => {
-        const dl = deepLinkRef.current;
-        if (!dl || loading || allModules.length === 0 || selectedModule) return;
-        const target = allModules.find((m) => m.slug === dl.slug);
-        if (!target || (isPremiumModule(target.order_index ?? 0) && !userHasPremium && !isModuleCompleted(target.slug))) {
-            deepLinkRef.current = null;
-            setSearchParams({}, { replace: true });
-            if (target) setShowModulePaywall(true);
-            return;
-        }
-        setSelectedModule(target);
-        if (!dl.quiz) {
-            deepLinkRef.current = null;
-            setSearchParams({}, { replace: true });
-        }
-    }, [loading, allModules, selectedModule]); // eslint-disable-line react-hooks/exhaustive-deps
+        if (isQuizRoute) return;
+        setQuizState(prev => (prev.isActive || prev.showResults)
+            ? { isActive: false, answers: {}, score: null, passed: null, showResults: false, detailedResults: [] }
+            : prev);
+    }, [isQuizRoute, routeSlug]);
 
-    // 2. Démarrer le quiz une fois ses questions chargées
-    useEffect(() => {
-        const dl = deepLinkRef.current;
-        if (!dl?.quiz || !selectedModule || selectedModule.slug !== dl.slug) return;
-        if (quizLoading || quizQuestions.length === 0) return;
-        deepLinkRef.current = null;
-        setSearchParams({}, { replace: true });
-        startQuiz();
-    }, [selectedModule, quizLoading, quizQuestions, startQuiz]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const answerQuestion = useCallback((answerIndex: number) => {
-        const currentIndex = Object.keys(quizState.answers).length;
-        const currentQuestionId = quizQuestions[currentIndex]?.id;
-
-        if (!currentQuestionId) {
-            console.error('ID de question manquant');
-            return;
-        }
-
-        setQuizState(prev => ({
-            ...prev,
-            answers: {
-                ...prev.answers,
-                [currentQuestionId]: answerIndex
-            }
-        }));
-    }, [quizQuestions, quizState.answers]);
+    const answerQuestion = useCallback((questionId: string, answerIndex: number) => {
+        setQuizState(prev => ({ ...prev, answers: { ...prev.answers, [questionId]: answerIndex } }));
+    }, []);
 
     const submitQuiz = useCallback(async () => {
         if (!selectedModule) return;
@@ -601,7 +550,9 @@ export default function LearnPage() {
             );
 
             if (result.passed) {
-                toast.success(`🎉 Quiz réussi ! Score: ${result.score}%`, { id: toastId });
+                toast.success(`Quiz réussi ! Score : ${result.score} %`, { id: toastId });
+                // Moment favorable : le serveur vérifie l'éligibilité (≥ 2 modules validés, cadence…)
+                requestReviewPrompt('quiz_passed');
                 confetti({
                     particleCount: 150,
                     spread: 70,
@@ -620,9 +571,14 @@ export default function LearnPage() {
                     });
                 }
 
-                // Célébrations selon contexte
+                // Célébrations selon contexte — aucune si ce quiz termine le parcours de démarrage :
+                // la fenêtre de félicitations du parcours est alors la seule affichée.
+                const journeyEndsHere = onboardingRef.current.isActive && onboardingRef.current.steps.achat && !onboardingRef.current.steps.cours;
                 const completedBefore = progress.filter(p => p.is_completed && p.quiz_score != null).length;
                 const isFirstCompletion = progress.filter(p => p.is_completed).length === 0;
+                if (journeyEndsHere) {
+                    // rien : CelebrationModal prend le relais
+                } else {
                 if (isFirstCompletion) triggerSimbaMotivation();
                 if (completedBefore === 0) {
                     // Tout premier quiz validé de la carrière
@@ -644,6 +600,7 @@ export default function LearnPage() {
 
                 // Vérifier les nouveaux badges débloqués
                 setTimeout(() => checkNewAchievements(), 800);
+                }
 
                 // Refresh gamification data
                 refetchGamification();
@@ -653,20 +610,22 @@ export default function LearnPage() {
 
             // Onboarding : le quiz compte aussi comme "module terminé"
             if (onboardingRef.current.isActive && !onboardingRef.current.steps.cours) {
+                const achatDone = onboardingRef.current.steps.achat;
                 onboardingRef.current.completeStep('cours');
-                setTimeout(() => {
+                // Achat déjà fait : le parcours se termine, la fenêtre de félicitations suffit.
+                if (!achatDone) setTimeout(() => {
                     toast.custom((t) => (
                         <div style={{ opacity: t.visible ? 1 : 0, transition: 'opacity 0.3s', pointerEvents: 'all' }}
-                            className="bg-white rounded-2xl shadow-2xl border border-teal-100 p-4 max-w-xs w-full">
+                            className="bg-white rounded-2xl shadow-2xl border border-navy-100 p-4 max-w-xs w-full">
                             <div className="flex items-start gap-3">
-                                <span className="text-2xl flex-shrink-0">🔥</span>
+                                <Flame className="w-6 h-6 text-brand-500 flex-shrink-0" aria-hidden="true" />
                                 <div className="flex-1 min-w-0">
-                                    <p className="font-bold text-gray-900 text-sm leading-snug">Tu as la finance dans le sang !</p>
-                                    <p className="text-xs text-gray-500 mt-1 leading-relaxed">Le savoir c'est bien, le terrain c'est mieux. Place ton premier ordre simulé et regarde ton portefeuille prendre vie.</p>
+                                    <p className="font-bold text-navy-900 text-sm leading-snug">Tu as la finance dans le sang !</p>
+                                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">Le savoir c'est bien, le terrain c'est mieux. Place ton premier ordre simulé et regarde ton portefeuille prendre vie.</p>
                                     <button
                                         onClick={() => { toast.dismiss(t.id); navigate('/markets'); }}
                                         className="mt-3 px-4 py-1.5 text-xs font-bold text-white rounded-xl transition-opacity hover:opacity-90 w-full"
-                                        style={{ backgroundColor: '#00D4A8' }}>
+                                        style={{ backgroundColor: '#0B375C' }}>
                                         Acheter ma première action →
                                     </button>
                                 </div>
@@ -677,9 +636,7 @@ export default function LearnPage() {
             }
 
             // Scroller vers les résultats pour que l'utilisateur puisse les voir
-            setTimeout(() => {
-                document.getElementById('quiz-results')?.scrollIntoView({ behavior: 'smooth' });
-            }, 100);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
 
             // Recharger les données en arrière-plan SANS perturber l'affichage des résultats
             // Cela met à jour la progression de l'utilisateur
@@ -704,6 +661,7 @@ export default function LearnPage() {
             loadModuleQuiz(selectedModule.slug);
         }
 
+        setQuizIndex(0);
         setQuizState({
             isActive: true,
             answers: {},
@@ -712,29 +670,8 @@ export default function LearnPage() {
             showResults: false,
             detailedResults: []
         });
-
-        setTimeout(() => {
-            document.getElementById('quiz-container')?.scrollIntoView({ behavior: 'smooth' });
-        }, 100);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [selectedModule, loadModuleQuiz, trackAction, quizState.score]);
-
-    const toggleAudio = useCallback(() => {
-        if (!audioElement) {
-            const audio = new Audio('/audio/example-module.mp3');
-            audio.onended = () => setIsAudioPlaying(false);
-            audio.onpause = () => setIsAudioPlaying(false);
-            audio.onplay = () => setIsAudioPlaying(true);
-            setAudioElement(audio);
-            audio.play();
-            setIsAudioPlaying(true);
-        } else {
-            if (isAudioPlaying) {
-                audioElement.pause();
-            } else {
-                audioElement.play();
-            }
-        }
-    }, [audioElement, isAudioPlaying]);
 
     useEffect(() => {
         return () => {
@@ -787,24 +724,34 @@ export default function LearnPage() {
             }];
         });
 
+        // Ce module termine le parcours de démarrage (achat déjà fait) : seule la fenêtre de
+        // félicitations du parcours s'affiche (vers le tableau de bord ou le module 1), sans les
+        // célébrations habituelles (toasts, premier module, SIMBA, badge) par-dessus.
+        const journeyEndsHere = onboardingRef.current.isActive && onboardingRef.current.steps.achat && !onboardingRef.current.steps.cours;
+
         // 2. Feedbacks visuels immédiats (avant l'appel réseau)
-        toast.success('Module terminé avec succès ! 🎉');
-        showXPGainToast({ xpGained: 200, bonusXP: undefined, newAchievements: [], levelUp: undefined });
+        if (!journeyEndsHere) {
+            toast.success('Module terminé avec succès !');
+            showXPGainToast({ xpGained: 200, bonusXP: undefined, newAchievements: [], levelUp: undefined });
+        }
 
         const completedModules = previousProgress.filter(p => p.is_completed).length;
-        if (completedModules === 0) {
+        if (completedModules === 0 && !journeyEndsHere) {
             triggerMilestone('first_module', { xp: 200 });
             triggerSimbaMotivation();
         }
 
         if (onboardingRef.current.isActive && !onboardingRef.current.steps.cours) {
             onboardingRef.current.completeStep('cours');
-            setTimeout(() => {
-                toast('🎯 Bien joué ! Teste maintenant tes connaissances avec le quiz.', { duration: 5000 });
-            }, 800);
+            // Achat déjà fait : la fenêtre de fin de parcours prend le relais. Sinon, on rappelle l'étape restante.
+            if (!onboardingRef.current.steps.achat) {
+                setTimeout(() => {
+                    toast('Bien joué ! Il te reste à choisir et acheter ta première action sur la page Marché.', { duration: 6000, icon: <Target className="w-5 h-5 text-brand-600" aria-hidden="true" /> });
+                }, 800);
+            }
         }
 
-        setTimeout(() => checkNewAchievements(), 800);
+        if (!journeyEndsHere) setTimeout(() => checkNewAchievements(), 800);
         refetchGamification();
 
         // 3. Appel réseau (l'utilisateur a déjà son feedback)
@@ -877,9 +824,48 @@ export default function LearnPage() {
             });
             loadModuleQuiz(selectedModule.slug);
         }
-    }, [selectedModule, loadModuleQuiz]);
+    }, [selectedModule?.slug, loadModuleQuiz]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // --- AFFICHAGE DU MODULE SÉLECTIONNÉ ---
+    // Clavier pendant le quiz : A–D / 1–4 pour répondre, Entrée pour continuer
+    useEffect(() => {
+        if (!isQuizRoute || !quizState.isActive || quizState.showResults) return;
+        const onKey = (e: KeyboardEvent) => {
+            const t = e.target as HTMLElement | null;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+            const q = quizQuestions[quizIndex];
+            if (!q) return;
+            const k = e.key.toLowerCase();
+            const idx = 'abcdef'.indexOf(k) >= 0 ? 'abcdef'.indexOf(k) : '123456'.indexOf(k);
+            if (idx >= 0 && idx < q.options.length) { answerQuestion(q.id, idx); return; }
+            if (e.key === 'Enter' && quizState.answers[q.id] !== undefined && quizIndex < quizQuestions.length - 1) {
+                e.preventDefault();
+                setQuizIndex(i => i + 1);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isQuizRoute, quizState.isActive, quizState.showResults, quizState.answers, quizQuestions, quizIndex, answerQuestion]);
+
+    // --- PAGE D'UN MODULE (/learn/:slug) ET DE SON QUIZ (/learn/:slug/quiz) ---
+    if (routeSlug && !selectedModule) {
+        return loading ? (
+            <div className="flex flex-col items-center justify-center min-h-[60vh]" role="status">
+                <div className="animate-spin rounded-full h-10 w-10 border-[3px] border-navy-100 border-t-brand-500 mb-4" />
+                <p className="text-slate-500 text-sm font-medium">Chargement du module…</p>
+            </div>
+        ) : (
+            <div className="max-w-2xl mx-auto px-4 py-24 text-center">
+                <Helmet><meta name="robots" content="noindex" /></Helmet>
+                <BookOpen className="w-12 h-12 mx-auto text-navy-700/20 mb-5" aria-hidden="true" />
+                <h1 className="text-2xl font-extrabold text-navy-700 mb-2">Module introuvable</h1>
+                <p className="text-slate-600 mb-8">Ce module n'existe pas ou n'est plus publié.</p>
+                <Link to="/learn" className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Toutes les leçons
+                </Link>
+            </div>
+        );
+    }
+
     if (selectedModule) {
         const isCompleted = isModuleCompleted(selectedModule.slug);
         const moduleProgress = progress.find(p => p.module.slug === selectedModule.slug);
@@ -888,678 +874,772 @@ export default function LearnPage() {
         const PROFILE_QUIZ_SLUGS = ['mental-du-gagnant'];
         const hasProfileQuiz = PROFILE_QUIZ_SLUGS.includes(selectedModule.slug);
 
-        return (
-            <div className="min-h-screen bg-slate-50 overflow-x-hidden">
-                {/* Header immersif */}
-                <div className="bg-slate-900 text-white pt-6 sm:pt-8 pb-12 sm:pb-16 px-4 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 -translate-y-1/2 translate-x-1/2" />
-                    <div className="absolute bottom-0 left-0 w-64 h-64 bg-orange-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 translate-y-1/2 -translate-x-1/2" />
+        const pathModules = [...allModules]
+            .filter(m => m.is_published)
+            .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+        const pos = pathModules.findIndex(m => m.slug === selectedModule.slug);
+        const prevModule = pos > 0 ? pathModules[pos - 1] : null;
+        const nextModule = pos >= 0 && pos < pathModules.length - 1 ? pathModules[pos + 1] : null;
 
-                    <div className="max-w-4xl mx-auto relative z-10">
-                        <button
-                            onClick={() => {
-                                setSelectedModule(null);
-                                setQuizState({
-                                    isActive: false,
-                                    answers: {},
-                                    score: null,
-                                    passed: null,
-                                    showResults: false
-                                });
-                                setShowAITutor(false);
-                                if (audioElement) {
-                                    audioElement.pause();
-                                    setIsAudioPlaying(false);
-                                }
-                            }}
-                            className="flex items-center gap-2 text-slate-300 hover:text-white mb-6 transition-colors text-sm font-medium group"
-                        >
-                            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                            Retour aux modules
-                        </button>
+        const mustBuy = needsPurchase(selectedModule);
+        const seqLocked = !mustBuy && !isCompleted && !isModuleUnlocked(selectedModule);
+        const blockingModule = seqLocked ? getPreviousIncompleteModule(selectedModule) : null;
+        const canRead = !mustBuy && !seqLocked;
+        const num = String(selectedModule.order_index ?? 0).padStart(2, '0');
+        const moduleUrl = `${SITE_URL}/learn/${selectedModule.slug}`;
+        const bestScore = moduleProgress?.quiz_score;
 
-                        <div className="flex flex-wrap items-center gap-3 mb-4">
-                            <span className="bg-blue-500/20 text-blue-200 border border-blue-500/30 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide">
-                                Module {selectedModule.order_index ?? 0}
-                            </span>
-                            <span className="text-slate-400 text-sm">•</span>
-                            <span className="text-slate-400 text-sm flex items-center gap-1">
-                                <Clock className="w-4 h-4" />
-                                {selectedModule.duration_minutes || '15'} min
-                            </span>
-                            <span className="text-slate-400 text-sm">•</span>
-                            <span className="text-slate-400 text-sm flex items-center gap-1">
-                                <BarChart3 className="w-4 h-4" />
-                                {getDifficultyLabel(selectedModule.difficulty_level)}
-                            </span>
-                            {hasQuiz && (
-                                <>
-                                    <span className="text-slate-400 text-sm">•</span>
-                                    <span className="text-slate-400 text-sm flex items-center gap-1">
-                                        <Brain className="w-4 h-4" />
-                                        Quiz inclus
-                                    </span>
-                                </>
-                            )}
-                            {isCompleted && (
-                                <>
-                                    <span className="text-slate-400 text-sm">•</span>
-                                    <span className="text-green-400 text-sm flex items-center gap-1">
-                                        <CheckCircle className="w-4 h-4" />
-                                        Terminé
-                                    </span>
-                                </>
-                            )}
+        const eyebrow = (label: string) => (
+            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-brand-700 mb-4">
+                <span className="h-0.5 w-8 bg-brand-500" aria-hidden="true" />
+                {label}
+            </p>
+        );
+
+        // Bloc « accès » réutilisé : achat, ordre du parcours, connexion
+        const accessGate = mustBuy ? (
+            <section className="py-10 border-y border-navy-700/10">
+                <p className="flex items-center gap-2 text-sm font-bold text-brand-700 mb-2">
+                    <Crown className="w-4 h-4" aria-hidden="true" /> Module Premium
+                </p>
+                <h2 className="text-2xl font-extrabold text-navy-700 mb-2">Ce module fait partie de la Formation Complète</h2>
+                <p className="text-slate-600 mb-6 max-w-xl">
+                    {FORMATION_PREMIUM_COUNT} modules avancés ({FORMATION_PREMIUM_RANGE}), tous les quiz inclus — paiement unique de {FORMATION_PRICE_LABEL}, accès à vie.
+                </p>
+                <button
+                    type="button"
+                    onClick={() => setShowModulePaywall(true)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors cursor-pointer"
+                >
+                    <Lock className="w-4 h-4" aria-hidden="true" /> Débloquer · {FORMATION_PRICE_LABEL}
+                </button>
+            </section>
+        ) : seqLocked ? (
+            <section className="py-10 border-y border-navy-700/10">
+                <p className="flex items-center gap-2 text-sm font-bold text-slate-500 mb-2">
+                    <Lock className="w-4 h-4" aria-hidden="true" /> Module verrouillé
+                </p>
+                {!isLoggedIn ? (
+                    <>
+                        <h2 className="text-2xl font-extrabold text-navy-700 mb-2">Créez votre compte pour suivre le parcours</h2>
+                        <p className="text-slate-600 mb-6 max-w-xl">Les modules se débloquent un par un, au rythme de votre progression. C'est gratuit.</p>
+                        <div className="flex flex-wrap gap-3">
+                            <Link to="/signup" className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">Créer mon compte gratuit</Link>
+                            <Link to="/login" className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors">Se connecter</Link>
                         </div>
+                    </>
+                ) : (
+                    <>
+                        <h2 className="text-2xl font-extrabold text-navy-700 mb-2">Terminez d'abord le module précédent</h2>
+                        {blockingModule && (
+                            <p className="text-slate-600 mb-6">
+                                Pour ouvrir ce module, validez « {blockingModule.title} ».
+                            </p>
+                        )}
+                        {blockingModule && (
+                            <Link to={`/learn/${blockingModule.slug}`} className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
+                                Aller au module {blockingModule.order_index ?? ''} <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                            </Link>
+                        )}
+                    </>
+                )}
+            </section>
+        ) : null;
 
-                        <h1 className="text-xl sm:text-3xl md:text-4xl font-bold mb-3 sm:mb-4 leading-tight">
+        // Barre latérale (bureau) : progression + plan du parcours
+        const sidebar = (
+            <aside className="hidden lg:block">
+                <div className="sticky top-24 space-y-8">
+                    <section>
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-3">Votre progression</p>
+                        <dl className="space-y-3 text-sm">
+                            <div className="flex items-center justify-between gap-3">
+                                <dt className="text-slate-500">Statut</dt>
+                                <dd className={`font-semibold ${isCompleted ? 'text-brand-700' : 'text-navy-700'}`}>
+                                    {isCompleted ? 'Terminé' : mustBuy ? 'Premium' : seqLocked ? 'Verrouillé' : 'En cours'}
+                                </dd>
+                            </div>
+                            {hasQuiz && bestScore != null && (
+                                <div>
+                                    <div className="flex items-center justify-between gap-3 mb-1.5">
+                                        <dt className="text-slate-500">Meilleur score</dt>
+                                        <dd className="font-semibold tabular-nums text-navy-700">{bestScore} %</dd>
+                                    </div>
+                                    <div className="h-1.5 rounded-full bg-navy-700/10 overflow-hidden" aria-hidden="true">
+                                        <div className="h-full rounded-full bg-brand-500" style={{ width: `${bestScore}%` }} />
+                                    </div>
+                                </div>
+                            )}
+                            <div className="flex items-center justify-between gap-3">
+                                <dt className="text-slate-500">Durée</dt>
+                                <dd className="font-semibold text-navy-700">{selectedModule.duration_minutes || 15} min</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <nav aria-label="Plan du parcours" className="pt-6 border-t border-navy-700/10">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-3">Le parcours</p>
+                        <ol className="max-h-[52vh] overflow-y-auto pr-1 -mr-1 space-y-0.5">
+                            {pathModules.map(m => {
+                                const current = m.slug === selectedModule.slug;
+                                const done = isModuleCompleted(m.slug);
+                                const premium = needsPurchase(m);
+                                return (
+                                    <li key={m.id}>
+                                        <Link
+                                            to={`/learn/${m.slug}`}
+                                            aria-current={current ? 'page' : undefined}
+                                            className={`relative flex items-start gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] leading-snug transition-colors ${current
+                                                ? 'bg-navy-700/[0.06] font-semibold text-navy-700'
+                                                : 'text-slate-600 hover:text-navy-700 hover:bg-navy-700/[0.04]'
+                                                }`}
+                                        >
+                                            {current && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-brand-500" aria-hidden="true" />}
+                                            <span className={`font-mono text-[11px] tabular-nums pt-px ${done ? 'text-brand-600' : 'text-slate-400'}`}>
+                                                {String(m.order_index ?? 0).padStart(2, '0')}
+                                            </span>
+                                            <span className="flex-1 line-clamp-2">{m.title}</span>
+                                            {done
+                                                ? <CheckCircle className="w-3.5 h-3.5 mt-0.5 text-brand-500 shrink-0" aria-label="Terminé" />
+                                                : premium
+                                                    ? <Crown className="w-3.5 h-3.5 mt-0.5 text-brand-600 shrink-0" aria-label="Premium" />
+                                                    : null}
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </nav>
+
+                    <button
+                        type="button"
+                        onClick={() => setShowAITutor(true)}
+                        className="flex items-center gap-2 pt-6 border-t border-navy-700/10 w-full text-sm font-semibold text-navy-700 hover:text-brand-700 transition-colors cursor-pointer"
+                    >
+                        <HelpCircle className="w-4 h-4 text-brand-600" aria-hidden="true" />
+                        Une question ? Demander au tuteur IA
+                    </button>
+                </div>
+            </aside>
+        );
+
+        const sharedOverlays = (
+            <>
+                {/* Composant AI Tutor — fermé pendant le quiz. Isolé : un crash du tuteur ne doit pas emporter la leçon. */}
+                <SilentErrorBoundary name="AITutor">
+                    <AITutor
+                        userContext={{
+                            currentModule: selectedModule.title,
+                            currentLesson: selectedModule.slug,
+                            level: (selectedModule.difficulty_level as any) ?? 'débutant',
+                            lastQuizScore: moduleProgress?.quiz_score ?? undefined,
+                        }}
+                        motivationMode={isMotivationMode}
+                        isOpen={showAITutor && !quizState.isActive}
+                        onClose={() => { setShowAITutor(false); setIsMotivationMode(false); }}
+                    />
+                </SilentErrorBoundary>
+                <PremiumPaywall
+                    isOpen={showModulePaywall}
+                    onClose={() => setShowModulePaywall(false)}
+                    feature={`Ce module fait partie de la Formation Complète (${FORMATION_PREMIUM_RANGE})`}
+                    plan="premium-modules"
+                />
+                <PremiumPaywall
+                    isOpen={showCertPaywall}
+                    onClose={() => setShowCertPaywall(false)}
+                    feature="Le téléchargement et le partage du certificat officiel AfriBourse sont réservés aux abonnés Premium"
+                    plan="investisseur-plus"
+                />
+            </>
+        );
+
+        // ─────────────────────────── PAGE QUIZ ───────────────────────────
+        if (isQuizRoute) {
+            // Questions valables seulement si elles appartiennent à CE module
+            const ownQuestions = quizSlug === selectedModule.slug;
+            const quizReady = !hasQuiz || (ownQuestions && !quizLoading);
+            const total = hasQuiz && ownQuestions ? quizQuestions.length : 0;
+            const q = quizQuestions[quizIndex];
+            const answeredCount = quizQuestions.filter(qq => quizState.answers[qq.id] !== undefined).length;
+            const allAnswered = total > 0 && answeredCount === total;
+            const results = quizState.detailedResults ?? [];
+            const correctCount = results.filter(r => r.isCorrect).length;
+            const optionText = (questionId: string, idx: number | null | undefined) => {
+                if (idx == null) return null;
+                return quizQuestions.find(qq => qq.id === questionId)?.options?.[idx] ?? null;
+            };
+
+            return (
+                <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
+                    <Helmet>
+                        <title>{`Quiz — ${selectedModule.title} | AfriBourse`}</title>
+                        <meta name="robots" content="noindex" />
+                        <link rel="canonical" href={moduleUrl} />
+                    </Helmet>
+
+                    <Link to={`/learn/${selectedModule.slug}`} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-navy-700 transition-colors mb-8">
+                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Retour au module
+                    </Link>
+
+                    {eyebrow(`Quiz · Module ${num}`)}
+                    <h1 className="text-2xl md:text-4xl font-extrabold text-navy-700 leading-tight tracking-tight mb-8">
+                        {selectedModule.title}
+                    </h1>
+
+                    {!isLoggedIn ? (
+                        <section className="py-10 border-y border-navy-700/10">
+                            <h2 className="text-xl font-extrabold text-navy-700 mb-2">Connectez-vous pour passer le quiz</h2>
+                            <p className="text-slate-600 mb-6">Votre score et votre progression sont enregistrés sur votre compte.</p>
+                            <div className="flex flex-wrap gap-3">
+                                <Link to="/login" className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">Se connecter</Link>
+                                <Link to="/signup" className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors">Créer un compte gratuit</Link>
+                            </div>
+                        </section>
+                    ) : !canRead ? (
+                        accessGate
+                    ) : !quizReady || (quizState.isActive && quizLoading) ? (
+                        <div className="py-16 text-center" role="status">
+                            <div className="animate-spin rounded-full h-10 w-10 border-[3px] border-navy-100 border-t-brand-500 mx-auto mb-4" />
+                            <p className="text-slate-500 text-sm">Chargement des questions…</p>
+                        </div>
+                    ) : total === 0 ? (
+                        <section className="py-10 border-y border-navy-700/10">
+                            <p className="text-slate-600 mb-6">Aucun quiz n'est disponible pour ce module.</p>
+                            <Link to={`/learn/${selectedModule.slug}`} className="inline-flex items-center gap-2 text-sm font-bold text-navy-700 hover:text-brand-700">
+                                <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Revenir au module
+                            </Link>
+                        </section>
+                    ) : quizState.showResults && quizState.score !== null ? (
+                        /* ── Résultats ── */
+                        <section id="quiz-results" aria-labelledby="quiz-result-title">
+                            <div className="py-8 border-y border-navy-700/10 flex flex-col sm:flex-row sm:items-center gap-6">
+                                <p className={`text-6xl md:text-7xl font-extrabold tabular-nums tracking-tight ${quizState.passed ? 'text-brand-600' : 'text-red-600'}`}>
+                                    {quizState.score}<span className="text-3xl align-top ml-1">%</span>
+                                </p>
+                                <div>
+                                    <h2 id="quiz-result-title" className="flex items-center gap-2 text-2xl font-extrabold text-navy-700">
+                                        {quizState.passed
+                                            ? <>Quiz réussi <PartyPopper className="w-6 h-6 text-brand-500" aria-hidden="true" /></>
+                                            : 'Pas encore — vous y êtes presque'}
+                                    </h2>
+                                    <p className="mt-1 text-slate-600">
+                                        {correctCount}/{results.length || total} bonnes réponses · minimum requis {quizPassingScore} %
+                                        {quizState.passed ? ' · module validé' : ''}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex flex-wrap items-center gap-3 py-6">
+                                {quizState.passed ? (
+                                    nextModule ? (
+                                        needsPurchase(nextModule) ? (
+                                            <button type="button" onClick={() => setShowModulePaywall(true)} className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors cursor-pointer">
+                                                <Crown className="w-4 h-4" aria-hidden="true" /> Débloquer le module suivant
+                                            </button>
+                                        ) : (
+                                            <Link to={`/learn/${nextModule.slug}`} className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
+                                                Module suivant <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                            </Link>
+                                        )
+                                    ) : (
+                                        <Link to="/learn" className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
+                                            Voir le parcours
+                                        </Link>
+                                    )
+                                ) : (
+                                    <button type="button" onClick={retryQuiz} className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors cursor-pointer">
+                                        <RotateCcw className="w-4 h-4" aria-hidden="true" /> Réessayer le quiz
+                                    </button>
+                                )}
+                                <Link to={`/learn/${selectedModule.slug}`} className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors">
+                                    Relire le module
+                                </Link>
+                                {!quizState.passed && (
+                                    <button type="button" onClick={() => setShowAITutor(true)} className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors cursor-pointer">
+                                        <HelpCircle className="w-4 h-4 text-brand-600" aria-hidden="true" /> Revoir mes erreurs avec le tuteur
+                                    </button>
+                                )}
+                            </div>
+                            {!quizState.passed && (
+                                <p className="-mt-3 mb-6 text-xs text-slate-500">2 tentatives toutes les 8 heures.</p>
+                            )}
+
+                            {/* Correction */}
+                            <h3 className="flex items-center gap-2 text-lg font-extrabold text-navy-700 mt-4 mb-2">
+                                <ClipboardList className="w-5 h-5 text-brand-600" aria-hidden="true" /> Correction
+                            </h3>
+                            {results.length > 0 ? (
+                                <ol className="border-t border-navy-700/10">
+                                    {results.map((r, i) => {
+                                        const yours = optionText(r.questionId, r.userAnswer);
+                                        const right = optionText(r.questionId, r.correctAnswer);
+                                        return (
+                                            <li key={r.questionId || i} className="py-5 border-b border-navy-700/10 flex items-start gap-4">
+                                                {r.isCorrect
+                                                    ? <CheckCircle className="w-5 h-5 text-green-600 shrink-0 mt-0.5" aria-label="Bonne réponse" />
+                                                    : <XCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-label="Mauvaise réponse" />}
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Question {i + 1}</p>
+                                                    <p className="font-semibold text-navy-700 leading-snug">{r.question}</p>
+                                                    {yours && (
+                                                        <p className={`mt-2 text-sm ${r.isCorrect ? 'text-green-700' : 'text-red-600'}`}>
+                                                            <span className="font-semibold">Votre réponse :</span> {yours}
+                                                        </p>
+                                                    )}
+                                                    {!r.isCorrect && right && (
+                                                        <p className="mt-1 text-sm text-green-700">
+                                                            <span className="font-semibold">Bonne réponse :</span> {right}
+                                                        </p>
+                                                    )}
+                                                    {r.explanation && (
+                                                        <p className="mt-3 flex items-start gap-2 text-sm text-slate-600 leading-relaxed">
+                                                            <Lightbulb className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />
+                                                            <span>{r.explanation}</span>
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
+                            ) : (
+                                <p className="text-sm text-slate-500">La correction détaillée n'est pas disponible pour ce quiz.</p>
+                            )}
+
+                            {/* Partager */}
+                            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-navy-700/10">
+                                <p className="flex items-center gap-2 text-sm text-slate-600">
+                                    <Share2 className="w-4 h-4 text-brand-600" aria-hidden="true" /> Partagez votre score avec la communauté
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const score = quizState.score;
+                                        const passed = quizState.passed;
+                                        const totalCount = results.length || total;
+                                        const emoji = passed ? (score! >= 90 ? '🏆' : '🎉') : '💪';
+                                        const content = passed
+                                            ? `${emoji} J'ai obtenu ${score}% au quiz "${selectedModule.title}" (${correctCount}/${totalCount} bonnes réponses) ! #AfriBourse #Apprentissage`
+                                            : `${emoji} J'ai terminé le quiz "${selectedModule.title}" avec ${score}% (${correctCount}/${totalCount}). Je continue à apprendre ! #AfriBourse #Apprentissage`;
+                                        createPost({
+                                            type: 'ACHIEVEMENT',
+                                            content,
+                                            tags: ['quiz', 'apprentissage', selectedModule.slug],
+                                            metadata: {
+                                                quizScore: score,
+                                                moduleName: selectedModule.title,
+                                                moduleSlug: selectedModule.slug,
+                                                passed,
+                                                correctAnswers: correctCount,
+                                                totalQuestions: totalCount,
+                                            },
+                                        }, {
+                                            onSuccess: () => { toast.success('Score partagé dans la communauté !'); },
+                                            onError: () => { toast.error('Erreur lors du partage. Réessayez.'); },
+                                        });
+                                    }}
+                                    disabled={isSharing}
+                                    className="inline-flex items-center gap-2 text-sm font-bold text-navy-700 border-b-2 border-brand-500 pb-0.5 hover:text-brand-700 transition-colors disabled:opacity-50 cursor-pointer"
+                                >
+                                    {isSharing ? 'Partage…' : 'Partager mon score'}
+                                </button>
+                            </div>
+                        </section>
+                    ) : quizState.isActive && q ? (
+                        /* ── Question en cours ── */
+                        <section aria-live="polite">
+                            {/* Progression : un segment par question (cliquable) */}
+                            <div className="mb-8">
+                                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                                    <span>Question {quizIndex + 1} sur {total}</span>
+                                    <span className="tabular-nums">{answeredCount}/{total} répondue{answeredCount > 1 ? 's' : ''}</span>
+                                </div>
+                                <div className="flex gap-1">
+                                    {quizQuestions.map((qq, i) => {
+                                        const answered = quizState.answers[qq.id] !== undefined;
+                                        return (
+                                            <button
+                                                key={qq.id}
+                                                type="button"
+                                                onClick={() => setQuizIndex(i)}
+                                                aria-label={`Aller à la question ${i + 1}${answered ? ' (répondue)' : ''}`}
+                                                aria-current={i === quizIndex ? 'step' : undefined}
+                                                className={`h-1.5 flex-1 rounded-full transition-colors cursor-pointer ${i === quizIndex ? 'bg-brand-500' : answered ? 'bg-navy-700' : 'bg-navy-700/15 hover:bg-navy-700/30'}`}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <fieldset>
+                                <legend className="text-xl md:text-2xl font-bold text-navy-700 leading-snug mb-6">{q.question}</legend>
+                                <div role="radiogroup" className="space-y-2">
+                                    {q.options.map((option, i) => {
+                                        const selected = quizState.answers[q.id] === i;
+                                        return (
+                                            <button
+                                                key={i}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={selected}
+                                                onClick={() => answerQuestion(q.id, i)}
+                                                className={`w-full flex items-start gap-4 text-left rounded-lg px-4 py-3.5 transition-colors cursor-pointer ${selected
+                                                    ? 'bg-brand-50 ring-1 ring-brand-300'
+                                                    : 'hover:bg-navy-700/[0.04]'
+                                                    }`}
+                                            >
+                                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${selected ? 'bg-navy-700 text-white' : 'border border-navy-700/20 text-navy-700'}`}>
+                                                    {String.fromCharCode(65 + i)}
+                                                </span>
+                                                <span className={`pt-0.5 ${selected ? 'font-semibold text-navy-700' : 'text-slate-700'}`}>{option}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </fieldset>
+
+                            <div className="mt-8 pt-6 border-t border-navy-700/10 flex items-center justify-between gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setQuizIndex(i => Math.max(0, i - 1))}
+                                    disabled={quizIndex === 0}
+                                    className="inline-flex items-center gap-1.5 text-sm font-bold text-navy-700 hover:text-brand-700 disabled:text-slate-300 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                >
+                                    <ChevronLeft className="w-4 h-4" aria-hidden="true" /> Précédente
+                                </button>
+
+                                {quizIndex < total - 1 ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setQuizIndex(i => Math.min(total - 1, i + 1))}
+                                        disabled={quizState.answers[q.id] === undefined}
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 disabled:bg-navy-700/30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                    >
+                                        Suivante <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={submitQuiz}
+                                        disabled={!allAnswered || quizSubmitting}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 disabled:bg-brand-200 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                    >
+                                        <Target className="w-4 h-4" aria-hidden="true" />
+                                        {quizSubmitting ? 'Validation…' : allAnswered ? 'Valider mes réponses' : `Encore ${total - answeredCount} question${total - answeredCount > 1 ? 's' : ''}`}
+                                    </button>
+                                )}
+                            </div>
+                            <p className="mt-4 text-xs text-slate-400 hidden sm:block">Astuce : touches A–D pour répondre, Entrée pour continuer.</p>
+                        </section>
+                    ) : (
+                        /* ── Introduction ── */
+                        <section className="py-8 border-y border-navy-700/10">
+                            <dl className="grid grid-cols-3 gap-4 mb-8">
+                                <div><dt className="text-xs text-slate-500">Questions</dt><dd className="text-2xl font-extrabold text-navy-700 tabular-nums">{total}</dd></div>
+                                <div><dt className="text-xs text-slate-500">Pour valider</dt><dd className="text-2xl font-extrabold text-navy-700 tabular-nums">{quizPassingScore} %</dd></div>
+                                <div><dt className="text-xs text-slate-500">Tentatives</dt><dd className="text-2xl font-extrabold text-navy-700 tabular-nums">2<span className="text-sm font-semibold text-slate-500"> / 8 h</span></dd></div>
+                            </dl>
+                            {bestScore != null && (
+                                <p className="mb-6 text-sm text-slate-600">Votre meilleur score : <strong className="text-navy-700">{bestScore} %</strong>{isCompleted ? ' — module déjà validé.' : '.'}</p>
+                            )}
+                            <ul className="mb-8 space-y-2 text-sm text-slate-600">
+                                <li className="flex items-start gap-2"><Check className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />Vous pouvez revenir sur une question avant de valider.</li>
+                                <li className="flex items-start gap-2"><Check className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />La correction détaillée s'affiche à la fin.</li>
+                            </ul>
+                            <button
+                                type="button"
+                                onClick={startQuiz}
+                                className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-7 py-3.5 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors cursor-pointer"
+                            >
+                                <Brain className="w-4 h-4" aria-hidden="true" /> Commencer le quiz
+                            </button>
+                        </section>
+                    )}
+
+                    {sharedOverlays}
+                </div>
+            );
+        }
+
+        // ─────────────────────────── PAGE MODULE ───────────────────────────
+        return (
+            <div className="module-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
+                <Helmet>
+                    <title>{`${selectedModule.title} — Module ${selectedModule.order_index ?? 0} | Académie AfriBourse`}</title>
+                    {selectedModule.description && <meta name="description" content={selectedModule.description} />}
+                    <link rel="canonical" href={moduleUrl} />
+                    <meta property="og:type" content="article" />
+                    <meta property="og:site_name" content="AfriBourse" />
+                    <meta property="og:title" content={`${selectedModule.title} | Académie AfriBourse`} />
+                    {selectedModule.description && <meta property="og:description" content={selectedModule.description} />}
+                    <meta property="og:image" content={OG_IMAGE} />
+                    <meta property="og:url" content={moduleUrl} />
+                    <meta name="twitter:card" content="summary_large_image" />
+                    <script type="application/ld+json">{JSON.stringify({
+                        '@context': 'https://schema.org',
+                        '@type': 'LearningResource',
+                        name: selectedModule.title,
+                        description: selectedModule.description ?? undefined,
+                        url: moduleUrl,
+                        inLanguage: 'fr',
+                        timeRequired: `PT${selectedModule.duration_minutes || 15}M`,
+                        educationalLevel: getDifficultyLabel(selectedModule.difficulty_level),
+                        isAccessibleForFree: !isPremiumModule(selectedModule.order_index ?? 0),
+                        isPartOf: { '@type': 'Course', '@id': `${SITE_URL}/learn#course`, name: 'Formation Investissement BRVM' },
+                        provider: { '@type': 'EducationalOrganization', name: 'AfriBourse', url: SITE_URL },
+                    })}</script>
+                </Helmet>
+
+                {/* Progression de lecture */}
+                {canRead && (
+                    <div className="fixed top-0 inset-x-0 h-0.5 z-[60] pointer-events-none" aria-hidden="true">
+                        <div className="h-full bg-brand-500 transition-[width] duration-150 ease-out" style={{ width: `${readingProgress}%` }} />
+                    </div>
+                )}
+
+                <Link to="/learn" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-navy-700 transition-colors mb-8">
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Académie
+                </Link>
+
+                {moduleZeroStep && selectedModule.slug === MODULE_ZERO_SLUG && (
+                    <div className="mb-8">
+                        <JourneyBanner
+                            step={2}
+                            title="Lis ce module, puis marque-le comme terminé"
+                            action={
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const btn = document.querySelector<HTMLElement>('[data-tour="mark-complete"]');
+                                        if (!btn) return;
+                                        btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                        btn.classList.add('ring-4', 'ring-brand-400');
+                                        window.setTimeout(() => btn.classList.remove('ring-4', 'ring-brand-400'), 2500);
+                                    }}
+                                    className="h-10 px-4 rounded-lg bg-brand-500 text-sm font-bold text-navy-900 hover:bg-brand-400 cursor-pointer whitespace-nowrap"
+                                >
+                                    Aller au bouton
+                                </button>
+                            }
+                        >
+                            5 minutes de lecture. Le bouton « Marquer comme terminé » se trouve en bas de la page.
+                        </JourneyBanner>
+                    </div>
+                )}
+
+                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
+                    <article className="min-w-0">
+                        {/* En-tête, comme un article d'actualité */}
+                        {eyebrow(`Module ${num}`)}
+                        <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-black text-navy-700 leading-tight tracking-tight mb-5">
                             {selectedModule.title}
                         </h1>
-                        <p className="text-slate-300 text-sm sm:text-lg leading-relaxed max-w-2xl">
-                            {selectedModule.description}
-                        </p>
-                    </div>
-                </div>
-
-                {/* Contenu principal */}
-                <div className="max-w-4xl mx-auto px-2 sm:px-6 lg:px-8 -mt-8 relative z-20 pb-24">
-                    <article className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden max-w-full">
-
-                        {/* Progress bar de lecture */}
-                        <div className="sticky top-0 z-30 bg-white">
-                            <div className="h-1.5 w-full bg-slate-100">
-                                <div
-                                    className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 transition-all duration-300 ease-out"
-                                    style={{ width: `${readingProgress}%` }}
-                                />
-                            </div>
+                        <div className="flex items-center gap-x-5 gap-y-2 text-sm text-slate-500 mb-8 flex-wrap border-b border-navy-700/10 pb-6">
+                            <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" aria-hidden="true" />{selectedModule.duration_minutes || 15} min</span>
+                            <span className="flex items-center gap-1.5"><BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />{getDifficultyLabel(selectedModule.difficulty_level)}</span>
+                            {hasQuiz && <span className="flex items-center gap-1.5"><Brain className="w-3.5 h-3.5" aria-hidden="true" />Quiz inclus</span>}
+                            {mustBuy && <span className="flex items-center gap-1.5 font-semibold text-brand-700"><Crown className="w-3.5 h-3.5" aria-hidden="true" />Premium</span>}
+                            {isCompleted && <span className="flex items-center gap-1.5 font-semibold text-brand-700"><CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />Terminé</span>}
                         </div>
 
-                        {/* Barre de progression quiz */}
-                        {moduleProgress?.quiz_score !== null && moduleProgress?.quiz_score !== undefined && (
-                            <div className="bg-slate-50 px-4 sm:px-8 py-3 sm:py-4 border-b border-slate-100">
-                                <div className="flex items-center justify-between mb-2">
-                                    <span className="text-sm font-medium text-slate-700">Meilleur score au quiz</span>
-                                    <span className={`text-lg font-bold ${moduleProgress.quiz_score >= 70 ? 'text-green-600' : 'text-red-600'}`}>
-                                        {moduleProgress.quiz_score}%
-                                    </span>
-                                </div>
-                                <div className="w-full bg-slate-200 rounded-full h-2">
-                                    <div
-                                        className={`h-2 rounded-full transition-all duration-500 ${moduleProgress.quiz_score >= 70 ? 'bg-green-500' : 'bg-red-500'
-                                            }`}
-                                        style={{ width: `${moduleProgress.quiz_score}%` }}
-                                    />
-                                </div>
-                            </div>
+                        {selectedModule.description && (
+                            <p className="text-lg text-slate-600 leading-relaxed mb-10 font-medium border-l-4 border-brand-500 pl-5 py-1">
+                                {selectedModule.description}
+                            </p>
                         )}
 
-                        {/* Contenu du module - Caché pendant le quiz */}
-                        {!quizState.isActive && !quizState.showResults && (
-                            <div ref={contentRef}>
-                                <ModuleContent
-                                    module={selectedModule}
-                                    onComplete={hasProfileQuiz && !isCompleted
-                                        ? () => handleMarkAsCompleted(selectedModule.slug)
-                                        : undefined}
-                                />
+                        {!canRead ? accessGate : (
+                            <>
+                                <div ref={contentRef}>
+                                    <ModuleContent
+                                        module={selectedModule}
+                                        onComplete={hasProfileQuiz && !isCompleted
+                                            ? () => handleMarkAsCompleted(selectedModule.slug)
+                                            : undefined}
+                                    />
+                                </div>
+
+                                {/* Navigation des diapositives */}
+                                {totalSlides > 1 && (
+                                    <div className="sticky bottom-16 lg:bottom-4 z-20 mt-8 flex items-center justify-between gap-3 rounded-full bg-white/90 backdrop-blur px-2 py-2 shadow-lg shadow-navy-900/10 ring-1 ring-navy-700/10">
+                                        <button
+                                            type="button"
+                                            onClick={() => setCurrentSlide(prev => Math.max(1, prev - 1))}
+                                            disabled={currentSlide === 1}
+                                            className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm font-bold text-navy-700 hover:bg-navy-700/5 disabled:text-slate-300 disabled:hover:bg-transparent transition-colors cursor-pointer"
+                                        >
+                                            <ChevronLeft className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Précédent</span>
+                                        </button>
+                                        <div className="flex items-center gap-1.5" aria-label={`Partie ${currentSlide} sur ${totalSlides}`}>
+                                            {Array.from({ length: totalSlides }, (_, i) => (
+                                                <button
+                                                    key={i}
+                                                    type="button"
+                                                    onClick={() => setCurrentSlide(i + 1)}
+                                                    aria-label={`Partie ${i + 1}`}
+                                                    aria-current={currentSlide === i + 1 ? 'step' : undefined}
+                                                    className={`h-1.5 rounded-full transition-all cursor-pointer ${currentSlide === i + 1 ? 'w-5 bg-brand-500' : 'w-1.5 bg-navy-700/20 hover:bg-navy-700/40'}`}
+                                                />
+                                            ))}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setCurrentSlide(prev => Math.min(totalSlides, prev + 1))}
+                                            disabled={currentSlide === totalSlides}
+                                            className="inline-flex items-center gap-1 rounded-full bg-navy-700 px-4 py-2 text-sm font-bold text-white hover:bg-navy-800 disabled:bg-navy-700/30 transition-colors cursor-pointer"
+                                        >
+                                            <span className="hidden sm:inline">Suivant</span> <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                )}
 
                                 {/* Ressources du module : étude de cas PDF + dashboard */}
                                 {(selectedModule.attachment_url || selectedModule.dashboard_url) && (() => {
                                     const backendBase = API_BASE_URL.replace(/\/api$/, '');
                                     return (
-                                        <div className="mt-8 mx-4 sm:mx-8 mb-4 p-6 bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl">
-                                            <h3 className="text-base font-semibold text-amber-900 mb-4 flex items-center gap-2">
-                                                <Star className="w-5 h-5 text-amber-500" />
-                                                Ressources exclusives – Étude de cas
-                                            </h3>
-                                            <div className="flex flex-col sm:flex-row gap-3">
+                                        <section className="mt-12 pt-8 border-t border-navy-700/10">
+                                            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-700 mb-4">
+                                                <Star className="w-4 h-4 text-brand-500" aria-hidden="true" /> Ressources – étude de cas
+                                            </p>
+                                            <div className="flex flex-wrap gap-x-6 gap-y-3">
                                                 {selectedModule.attachment_url && (
-                                                    <a
-                                                        href={`${backendBase}${selectedModule.attachment_url}`}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-2 px-5 py-3 bg-white border border-amber-300 text-amber-800 rounded-xl font-medium hover:bg-amber-50 transition-all shadow-sm hover:shadow-md"
-                                                    >
-                                                        <FileText className="w-5 h-5 text-amber-600" />
-                                                        Rapport d'analyse UNIWAX 2026
+                                                    <a href={`${backendBase}${selectedModule.attachment_url}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors">
+                                                        <FileText className="w-4 h-4 text-brand-600" aria-hidden="true" /> Rapport d'analyse UNIWAX 2026
                                                     </a>
                                                 )}
                                                 {selectedModule.dashboard_url && (
-                                                    <a
-                                                        href={selectedModule.dashboard_url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-2 px-5 py-3 bg-amber-600 text-white rounded-xl font-medium hover:bg-amber-700 transition-all shadow-sm hover:shadow-md"
-                                                    >
-                                                        <ExternalLink className="w-5 h-5" />
-                                                        Dashboard Analytique
+                                                    <a href={selectedModule.dashboard_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors">
+                                                        <ExternalLink className="w-4 h-4 text-brand-600" aria-hidden="true" /> Dashboard analytique
                                                     </a>
                                                 )}
                                             </div>
-                                        </div>
+                                        </section>
                                     );
                                 })()}
-                            </div>
-                        )}
 
-                        {/* Navigation Slides - Cachée pendant le quiz */}
-                        {totalSlides > 1 && !quizState.isActive && !quizState.showResults && (
-                            <div className="sticky bottom-0 bg-white border-t border-slate-200 px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between shadow-lg">
-                                <button
-                                    onClick={() => setCurrentSlide(prev => Math.max(1, prev - 1))}
-                                    disabled={currentSlide === 1}
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all ${currentSlide === 1
-                                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                                        }`}
-                                >
-                                    <ChevronLeft className="w-5 h-5" />
-                                    <span className="hidden sm:inline">Précédent</span>
-                                </button>
-
-                                <div className="flex items-center gap-3">
-                                    <span className="text-sm font-medium text-slate-600">
-                                        {currentSlide} / {totalSlides}
-                                    </span>
-                                    <div className="hidden sm:flex items-center gap-1">
-                                        {Array.from({ length: totalSlides }, (_, i) => (
-                                            <button
-                                                key={i}
-                                                onClick={() => setCurrentSlide(i + 1)}
-                                                className={`w-2.5 h-2.5 rounded-full transition-all ${currentSlide === i + 1
-                                                    ? 'bg-blue-600 w-6'
-                                                    : 'bg-slate-300 hover:bg-slate-400'
-                                                    }`}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <button
-                                    onClick={() => setCurrentSlide(prev => Math.min(totalSlides, prev + 1))}
-                                    disabled={currentSlide === totalSlides}
-                                    className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all ${currentSlide === totalSlides
-                                        ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                                        }`}
-                                >
-                                    <span className="hidden sm:inline">Suivant</span>
-                                    <ChevronRight className="w-5 h-5" />
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Section Quiz */}
-                        {hasQuiz && (!isCompleted || quizState.showResults) && (
-                            <div className="px-4 sm:px-8 py-6 sm:py-10 bg-gradient-to-br from-indigo-50 to-purple-50 border-t-4 border-indigo-500">
-                                <div className="max-w-3xl mx-auto">
-                                    {!quizState.isActive && !quizState.showResults && (
-                                        <div className="text-center">
-                                            {quizLoading ? (
-                                                <div className="py-12">
-                                                    <div className="animate-spin rounded-full h-16 w-16 border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
-                                                    <p className="text-gray-600">Chargement du quiz...</p>
-                                                </div>
-                                            ) : quizQuestions.length > 0 ? (
-                                                <>
-                                                    <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full mb-6 shadow-lg">
-                                                        <Brain className="w-10 h-10 text-white" />
-                                                    </div>
-                                                    <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                                                        Testez vos connaissances
-                                                    </h3>
-                                                    <p className="text-gray-600 mb-6">
-                                                        Répondez à {quizQuestions.length} questions pour valider ce module. Score minimum requis: <strong>{quizPassingScore}%</strong>
-                                                    </p>
-                                                    <button
-                                                        onClick={startQuiz}
-                                                        className="inline-flex items-center space-x-3 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                                                    >
-                                                        <Brain className="w-6 h-6" />
-                                                        <span>Commencer le quiz</span>
-                                                    </button>
-                                                    <p className="text-sm text-gray-500 mt-4">
-                                                        Vous avez 2 tentatives toutes les 8 heures
-                                                    </p>
-                                                </>
-                                            ) : (
-                                                <p className="text-gray-500">Aucun quiz disponible pour ce module.</p>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {/* Nouvelle série de questions en cours de chargement (« Réessayer ») :
-                                        on n'affiche pas l'ancienne série, sinon les réponses mélangent les deux */}
-                                    {quizState.isActive && quizLoading && (
-                                        <div className="py-12 text-center">
-                                            <div className="animate-spin rounded-full h-16 w-16 border-4 border-indigo-600 border-t-transparent mx-auto mb-4"></div>
-                                            <p className="text-gray-600">Chargement des questions...</p>
-                                        </div>
-                                    )}
-
-                                    {/* Quiz en cours */}
-                                    {(() => {
-                                        const currentIndex = Object.keys(quizState.answers).length;
-                                        return quizState.isActive && !quizLoading && currentIndex < quizQuestions.length && (
-                                            <div id="quiz-container" className="bg-white rounded-2xl shadow-xl p-4 sm:p-8 border-2 border-indigo-200">
-                                                <div className="mb-6">
-                                                    <div className="flex items-center justify-between mb-4">
-                                                        <span className="text-sm font-medium text-gray-600">
-                                                            Question {currentIndex + 1} sur {quizQuestions.length}
-                                                        </span>
-                                                        <span className="text-sm font-medium text-indigo-600">
-                                                            {Math.round((currentIndex / quizQuestions.length) * 100)}% complété
-                                                        </span>
-                                                    </div>
-                                                    <div className="w-full bg-gray-200 rounded-full h-2">
-                                                        <div
-                                                            className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-300"
-                                                            style={{ width: `${(currentIndex / quizQuestions.length) * 100}%` }}
-                                                        />
-                                                    </div>
-                                                </div>
-
-                                                <h4 className="text-xl font-bold text-gray-900 mb-6 leading-relaxed">
-                                                    {quizQuestions[currentIndex].question}
-                                                </h4>
-
-                                                <div className="space-y-3">
-                                                    {quizQuestions[currentIndex].options.map((option, index) => (
-                                                        <button
-                                                            key={index}
-                                                            onClick={() => answerQuestion(index)}
-                                                            className="w-full text-left p-5 rounded-xl border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all group"
-                                                        >
-                                                            <div className="flex items-center space-x-4">
-                                                                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-100 group-hover:bg-indigo-100 flex items-center justify-center font-bold text-gray-600 group-hover:text-indigo-600 transition-colors">
-                                                                    {String.fromCharCode(65 + index)}
-                                                                </div>
-                                                                <span className="text-gray-700 group-hover:text-gray-900 font-medium">
-                                                                    {option}
-                                                                </span>
-                                                            </div>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        );
-                                    })()}
-
-                                    {/* Bouton soumettre */}
-                                    {quizState.isActive && !quizLoading && quizQuestions.length > 0 && Object.keys(quizState.answers).length === quizQuestions.length && (
-                                        <div className="bg-white rounded-2xl shadow-xl p-8 text-center border-2 border-green-200">
-                                            <CheckCircle className="w-16 h-16 mx-auto text-green-500 mb-4" />
-                                            <h4 className="text-2xl font-bold text-gray-900 mb-3">
-                                                Quiz terminé !
-                                            </h4>
-                                            <p className="text-gray-600 mb-6">
-                                                Vous avez répondu à toutes les questions. Cliquez ci-dessous pour voir votre score.
+                                {/* Valider le module */}
+                                <section className="mt-12 py-8 border-y border-navy-700/10 flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
+                                    {isCompleted ? (
+                                        <div>
+                                            <p className="flex items-center gap-2 text-lg font-extrabold text-navy-700">
+                                                <CheckCircle className="w-5 h-5 text-brand-500" aria-hidden="true" /> Module validé
                                             </p>
-                                            <button
-                                                onClick={submitQuiz}
-                                                disabled={quizSubmitting}
-                                                className="inline-flex items-center space-x-3 px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all font-semibold text-lg shadow-lg disabled:opacity-60 disabled:cursor-wait"
+                                            {hasQuiz && bestScore != null && <p className="text-sm text-slate-500 mt-1">Meilleur score au quiz : {bestScore} %</p>}
+                                        </div>
+                                    ) : hasQuiz ? (
+                                        <div>
+                                            <p className="text-lg font-extrabold text-navy-700">Testez vos connaissances</p>
+                                            <p className="text-sm text-slate-500 mt-1">Réussissez le quiz ({quizPassingScore} % minimum) pour valider ce module.</p>
+                                        </div>
+                                    ) : hasProfileQuiz ? (
+                                        <div>
+                                            <p className="text-lg font-extrabold text-navy-700">Définissez votre profil d'investisseur</p>
+                                            <p className="text-sm text-slate-500 mt-1">Répondez au questionnaire ci-dessus pour valider ce module.</p>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <p className="text-lg font-extrabold text-navy-700">Vous avez terminé la lecture ?</p>
+                                            <p className="text-sm text-slate-500 mt-1">Marquez le module comme terminé pour avancer dans le parcours.</p>
+                                        </div>
+                                    )}
+
+                                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                                        {hasQuiz && (
+                                            <Link
+                                                to={`/learn/${selectedModule.slug}/quiz`}
+                                                className={`inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-bold transition-colors ${isCompleted ? 'text-navy-700 hover:text-brand-700' : 'bg-brand-500 text-navy-900 hover:bg-brand-400'}`}
                                             >
-                                                <Target className="w-6 h-6" />
-                                                <span>{quizSubmitting ? 'Validation…' : 'Voir mon score'}</span>
+                                                <Brain className="w-4 h-4" aria-hidden="true" /> {isCompleted ? 'Refaire le quiz' : 'Passer le quiz'}
+                                            </Link>
+                                        )}
+                                        {!hasQuiz && !hasProfileQuiz && !isCompleted && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleMarkAsCompleted(selectedModule.slug)}
+                                                data-tour="mark-complete"
+                                                className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors cursor-pointer"
+                                            >
+                                                <Award className="w-4 h-4" aria-hidden="true" /> Marquer comme terminé
                                             </button>
-                                        </div>
-                                    )}
-
-                                    {/* Résultats du quiz */}
-                                    {quizState.showResults && quizState.score !== null && (
-                                        <div id="quiz-results" className={`bg-white rounded-2xl shadow-xl p-8 border-4 ${quizState.passed ? 'border-green-500' : 'border-red-500'}`}>
-                                            <div className="text-center mb-8">
-                                                {quizState.passed ? (
-                                                    <>
-                                                        <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full mb-6 shadow-xl">
-                                                            <Star className="w-12 h-12 text-white" />
-                                                        </div>
-                                                        <h3 className="text-3xl font-bold text-green-600 mb-3">
-                                                            Félicitations ! 🎉
-                                                        </h3>
-                                                        <p className="text-gray-700 text-lg mb-4">
-                                                            Vous avez réussi le quiz avec un score de
-                                                        </p>
-                                                        <div className="text-6xl font-extrabold text-green-600 mb-6">
-                                                            {quizState.score}%
-                                                        </div>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-red-400 to-pink-500 rounded-full mb-6 shadow-xl">
-                                                            <XCircle className="w-12 h-12 text-white" />
-                                                        </div>
-                                                        <h3 className="text-3xl font-bold text-red-600 mb-3">
-                                                            Score insuffisant
-                                                        </h3>
-                                                        <p className="text-gray-700 text-lg mb-4">
-                                                            Votre score :
-                                                        </p>
-                                                        <div className="text-6xl font-extrabold text-red-600 mb-2">
-                                                            {quizState.score}%
-                                                        </div>
-                                                        <p className="text-gray-600">
-                                                            Minimum requis: <strong>{quizPassingScore}%</strong>
-                                                        </p>
-                                                    </>
-                                                )}
-                                            </div>
-
-                                            {/* Détails des réponses */}
-                                            <div className="mb-6">
-                                                <div className="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-r-lg">
-                                                    <div className="flex items-center">
-                                                        <div className="flex-shrink-0">
-                                                            <svg className="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                            </svg>
-                                                        </div>
-                                                        <div className="ml-3">
-                                                            <p className="text-sm font-medium text-blue-800">
-                                                                📚 Consultez vos réponses ci-dessous pour apprendre de vos erreurs !
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <h4 className="text-xl font-bold text-gray-900 mb-4">📝 Détails de vos réponses</h4>
-
-                                                {quizState.detailedResults && quizState.detailedResults.length > 0 ? (
-                                                    <div className="space-y-4">
-                                                        {quizState.detailedResults.map((result, index) => {
-                                                            const isCorrect = result.isCorrect;
-
-                                                            return (
-                                                                <div key={result.questionId || index} className={`p-5 rounded-xl border-2 ${isCorrect ? 'border-green-300 bg-green-50' : 'border-red-300 bg-red-50'}`}>
-                                                                    <div className="flex items-start space-x-3">
-                                                                        {isCorrect ? (
-                                                                            <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0 mt-0.5" />
-                                                                        ) : (
-                                                                            <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
-                                                                        )}
-                                                                        <div className="flex-1">
-                                                                            <div className="flex items-center justify-between mb-2">
-                                                                                <p className="font-semibold text-gray-900">
-                                                                                    Question {index + 1}
-                                                                                </p>
-                                                                                <span className={`px-3 py-1 rounded-full text-xs font-bold ${isCorrect ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'}`}>
-                                                                                    {isCorrect ? '✓ Correct' : '✗ Incorrect'}
-                                                                                </span>
-                                                                            </div>
-                                                                            <p className="text-gray-900 mb-3">
-                                                                                {result.question}
-                                                                            </p>
-                                                                            {result.explanation && (
-                                                                                <div className="mt-3 pt-3 border-t border-gray-300">
-                                                                                    <p className="text-sm font-semibold text-gray-700 mb-1">💡 Explication :</p>
-                                                                                    <p className="text-sm text-gray-600">
-                                                                                        {result.explanation}
-                                                                                    </p>
-                                                                                </div>
-                                                                            )}
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                ) : (
-                                                    <div className="bg-gray-50 p-6 rounded-xl text-center">
-                                                        <p className="text-gray-600">
-                                                            Les détails des réponses ne sont pas disponibles pour ce quiz.
-                                                        </p>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            {/* Partager dans la communauté */}
-                                            {isLoggedIn && (
-                                                <div className="mb-6 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border border-indigo-200">
-                                                    <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
-                                                        <div className="flex items-center gap-2 text-indigo-700">
-                                                            <Share2 className="w-5 h-5" />
-                                                            <span className="font-medium text-sm">Partagez votre score avec la communauté !</span>
-                                                        </div>
-                                                        <button
-                                                            onClick={() => {
-                                                                const score = quizState.score;
-                                                                const moduleTitle = selectedModule.title;
-                                                                const passed = quizState.passed;
-                                                                const correctCount = quizState.detailedResults?.filter(r => r.isCorrect).length ?? 0;
-                                                                const totalCount = quizState.detailedResults?.length ?? quizQuestions.length;
-
-                                                                const emoji = passed ? (score! >= 90 ? '🏆' : '🎉') : '💪';
-                                                                const content = passed
-                                                                    ? `${emoji} J'ai obtenu ${score}% au quiz "${moduleTitle}" (${correctCount}/${totalCount} bonnes réponses) ! #AfriBourse #Apprentissage`
-                                                                    : `${emoji} J'ai terminé le quiz "${moduleTitle}" avec ${score}% (${correctCount}/${totalCount}). Je continue à apprendre ! #AfriBourse #Apprentissage`;
-
-                                                                createPost({
-                                                                    type: 'ACHIEVEMENT',
-                                                                    content,
-                                                                    tags: ['quiz', 'apprentissage', selectedModule.slug],
-                                                                    metadata: {
-                                                                        quizScore: score,
-                                                                        moduleName: moduleTitle,
-                                                                        moduleSlug: selectedModule.slug,
-                                                                        passed,
-                                                                        correctAnswers: correctCount,
-                                                                        totalQuestions: totalCount,
-                                                                    },
-                                                                }, {
-                                                                    onSuccess: () => {
-                                                                        toast.success('Score partagé dans la communauté !');
-                                                                    },
-                                                                    onError: () => {
-                                                                        toast.error('Erreur lors du partage. Réessayez.');
-                                                                    },
-                                                                });
-                                                            }}
-                                                            disabled={isSharing}
-                                                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all font-semibold text-sm shadow-md hover:shadow-lg disabled:opacity-50 whitespace-nowrap"
-                                                        >
-                                                            <Share2 className="w-4 h-4" />
-                                                            {isSharing ? 'Partage...' : 'Partager mon score'}
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {/* Boutons d'action */}
-                                            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                                                {!quizState.passed && (
-                                                    <button
-                                                        onClick={retryQuiz}
-                                                        className="inline-flex items-center space-x-2 px-8 py-4 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all font-semibold shadow-lg hover:shadow-xl"
-                                                    >
-                                                        <Brain className="w-5 h-5" />
-                                                        <span>Réessayer le quiz</span>
-                                                    </button>
-                                                )}
-
-                                                {quizState.passed && (() => {
-                                                    const currentOrder = selectedModule.order_index ?? 0;
-                                                    const nextModule = modules.find(m => (m.order_index ?? 0) === currentOrder + 1);
-
-                                                    return nextModule ? (
-                                                        <button
-                                                            onClick={() => {
-                                                                const nextCompleted = isModuleCompleted(nextModule.slug);
-                                                                if (isPremiumModule(nextModule.order_index ?? 0) && !userHasPremium && !nextCompleted) {
-                                                                    setShowModulePaywall(true);
-                                                                    return;
-                                                                }
-                                                                setSelectedModule(nextModule);
-                                                                setQuizState({
-                                                                    isActive: false,
-                                                                    answers: {},
-                                                                    score: null,
-                                                                    passed: null,
-                                                                    showResults: false
-                                                                });
-                                                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                                                            }}
-                                                            className="inline-flex items-center space-x-2 px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
-                                                        >
-                                                            <span>Passer au Module suivant</span>
-                                                            <ArrowLeft className="w-5 h-5 rotate-180" />
-                                                        </button>
-                                                    ) : null;
-                                                })()}
-
-                                                <button
-                                                    onClick={() => {
-                                                        // Réinitialiser le quiz seulement après que l'utilisateur a décidé de retourner
-                                                        setSelectedModule(null);
-                                                        setQuizState({
-                                                            isActive: false,
-                                                            answers: {},
-                                                            score: null,
-                                                            passed: null,
-                                                            showResults: false
-                                                        });
-                                                    }}
-                                                    className="inline-flex items-center space-x-2 px-8 py-4 bg-gray-600 text-white rounded-xl hover:bg-gray-700 transition-all font-semibold shadow-lg hover:shadow-xl"
-                                                >
-                                                    <ArrowLeft className="w-5 h-5" />
-                                                    <span>Retour aux modules</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Bouton d'aide IA - Caché pendant le quiz et les résultats */}
-                        {!quizState.isActive && !quizState.showResults && (
-                        <div className="px-4 sm:px-8 py-3 sm:py-4 bg-blue-50 border-t border-blue-100">
-                            <button
-                                onClick={() => setShowAITutor(true)}
-                                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 transition-colors text-sm font-medium"
-                            >
-                                <HelpCircle className="w-5 h-5" />
-                                Je ne comprends pas quelque chose - Demander au tuteur IA
-                            </button>
-                        </div>
-                        )}
-
-                        {/* Commentaires du module - Cachés pendant le quiz et les résultats */}
-                        {!quizState.isActive && !quizState.showResults && (
-                        <div className="px-4 sm:px-8 py-4">
-                            {/* key : repartir de zéro à chaque module (sinon les commentaires du module précédent restent affichés) */}
-                            <ArticleInteractions key={selectedModule.id} articleId={selectedModule.id} />
-                        </div>
-                        )}
-
-                        {/* Footer du module - Caché pendant le quiz et les résultats */}
-                        {!quizState.isActive && !quizState.showResults && (
-                        <div className="px-4 sm:px-8 py-4 sm:py-6 bg-gray-50 border-t border-gray-200">
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                                {!hasQuiz && !hasProfileQuiz && !isCompleted && (
-                                    <button
-                                        onClick={() => handleMarkAsCompleted(selectedModule.slug)}
-                                        className="px-6 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors font-medium w-full sm:w-auto flex items-center justify-center space-x-2 shadow-md hover:shadow-lg"
-                                    >
-                                        <Award className="w-5 h-5" />
-                                        <span>Marquer comme complété</span>
-                                    </button>
-                                )}
-
-                                {hasProfileQuiz && !isCompleted && (
-                                    <button
-                                        onClick={() => {
-                                            const el = document.querySelector('[data-profile-quiz]');
-                                            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                        }}
-                                        className="px-6 py-3 bg-[#00D4A8] text-white rounded-xl hover:bg-[#00bfa0] transition-colors font-medium w-full sm:w-auto flex items-center justify-center space-x-2 shadow-md hover:shadow-lg"
-                                    >
-                                        <Target className="w-5 h-5" />
-                                        <span>Définir mon profil</span>
-                                    </button>
-                                )}
-
-                                {isCompleted && (
-                                    <div className="flex items-center space-x-2 text-green-600">
-                                        <CheckCircle className="w-5 h-5" />
-                                        <span className="font-medium">Module validé !</span>
+                                        )}
+                                        {hasProfileQuiz && !isCompleted && (
+                                            <button
+                                                type="button"
+                                                onClick={() => document.querySelector('[data-profile-quiz]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                                                className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors cursor-pointer"
+                                            >
+                                                <Target className="w-4 h-4" aria-hidden="true" /> Définir mon profil
+                                            </button>
+                                        )}
+                                        {isCompleted && nextModule && (
+                                            <Link to={`/learn/${nextModule.slug}`} className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
+                                                Module suivant <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                            </Link>
+                                        )}
                                     </div>
-                                )}
+                                </section>
 
+                                {/* Tuteur (mobile) */}
                                 <button
-                                    onClick={() => {
-                                        // Trouver le module suivant
-                                        const currentOrder = selectedModule.order_index ?? 0;
-                                        const nextModule = allModules.find(m => (m.order_index ?? 0) === currentOrder + 1);
-
-                                        if (nextModule && isModuleUnlocked(nextModule)) {
-                                            const nextCompleted = isModuleCompleted(nextModule.slug);
-                                            if (isPremiumModule(nextModule.order_index ?? 0) && !userHasPremium && !nextCompleted) {
-                                                setShowModulePaywall(true);
-                                            } else {
-                                                setSelectedModule(nextModule);
-                                                setQuizState({
-                                                    isActive: false,
-                                                    answers: {},
-                                                    score: null,
-                                                    passed: null,
-                                                    showResults: false
-                                                });
-                                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                                            }
-                                        } else {
-                                            // Retour à la liste si pas de module suivant
-                                            setSelectedModule(null);
-                                        }
-                                    }}
-                                    className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-medium w-full sm:w-auto shadow-md hover:shadow-lg"
+                                    type="button"
+                                    onClick={() => setShowAITutor(true)}
+                                    className="lg:hidden mt-6 flex items-center gap-2 text-sm font-semibold text-navy-700 hover:text-brand-700 transition-colors cursor-pointer"
                                 >
-                                    Continuer l'apprentissage
+                                    <HelpCircle className="w-4 h-4 text-brand-600" aria-hidden="true" />
+                                    Je ne comprends pas quelque chose — demander au tuteur IA
                                 </button>
-                            </div>
-                        </div>
+
+                                {/* Commentaires — key : repartir de zéro à chaque module */}
+                                <div className="mt-12">
+                                    <ArticleInteractions key={selectedModule.id} articleId={selectedModule.id} />
+                                </div>
+                            </>
                         )}
+
+                        {/* Module précédent / suivant */}
+                        <nav aria-label="Modules voisins" className="mt-12 pt-8 border-t border-navy-700/10 grid sm:grid-cols-2 gap-6">
+                            {prevModule ? (
+                                <Link to={`/learn/${prevModule.slug}`} className="group">
+                                    <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-slate-400"><ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Précédent</span>
+                                    <span className="mt-1 block font-bold text-navy-700 group-hover:text-brand-700 transition-colors leading-snug">
+                                        <span className="font-mono text-brand-600 mr-2">{String(prevModule.order_index ?? 0).padStart(2, '0')}</span>{prevModule.title}
+                                    </span>
+                                </Link>
+                            ) : <span />}
+                            {nextModule && (
+                                <Link to={`/learn/${nextModule.slug}`} className="group sm:text-right">
+                                    <span className="flex items-center gap-1 sm:justify-end text-xs font-bold uppercase tracking-wide text-slate-400">Suivant <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" /></span>
+                                    <span className="mt-1 block font-bold text-navy-700 group-hover:text-brand-700 transition-colors leading-snug">
+                                        <span className="font-mono text-brand-600 mr-2">{String(nextModule.order_index ?? 0).padStart(2, '0')}</span>{nextModule.title}
+                                        {needsPurchase(nextModule) && <Crown className="inline w-3.5 h-3.5 ml-1.5 text-brand-600 -mt-0.5" aria-label="Premium" />}
+                                    </span>
+                                </Link>
+                            )}
+                        </nav>
+
+                        <p className="text-[11px] text-slate-400 italic border-t border-navy-700/10 pt-6 mt-10">
+                            Académie AfriBourse · Module {selectedModule.order_index ?? 0} · Informations éducatives uniquement, pas un conseil en investissement.
+                        </p>
                     </article>
 
-                    {/* Bouton flottant AI Tutor — masqué pendant le quiz */}
-                    {!showAITutor && !quizState.isActive && !quizState.showResults && (
-                        <button
-                            onClick={() => setShowAITutor(true)}
-                            aria-label="Ouvrir le Tuteur IA"
-                            className="fixed bottom-4 right-4 sm:bottom-8 sm:right-8 bg-white p-3 sm:p-4 rounded-full shadow-xl border border-slate-100 text-blue-600 hover:text-blue-700 transition-transform hover:scale-110 z-40 group"
-                        >
-                            <MessageSquarePlus className="w-6 h-6" />
-                            <span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-slate-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                                Tuteur IA
-                            </span>
-                        </button>
-                    )}
-
-                    {/* Composant AI Tutor — fermé automatiquement pendant le quiz.
-                        Isolé : un crash du tuteur ne doit pas emporter la leçon. */}
-                    <SilentErrorBoundary name="AITutor">
-                    <AITutor
-                        userContext={{
-                            currentModule: selectedModule?.title,
-                            currentLesson: selectedModule?.slug,
-                            level: (selectedModule?.difficulty_level as any) ?? 'débutant',
-                            lastQuizScore: moduleProgress?.quiz_score ?? undefined,
-                        }}
-                        motivationMode={isMotivationMode}
-                        isOpen={showAITutor && !quizState.isActive && !quizState.showResults}
-                        onClose={() => { setShowAITutor(false); setIsMotivationMode(false); }}
-                    />
-                    </SilentErrorBoundary>
-
-                    {/* Paywall Premium pour modules avancés */}
-                    <PremiumPaywall
-                        isOpen={showModulePaywall}
-                        onClose={() => setShowModulePaywall(false)}
-                        feature={`Ce module fait partie de la Formation Complète (${FORMATION_PREMIUM_RANGE})`}
-                        plan="premium-modules"
-                    />
+                    {sidebar}
                 </div>
+
+                {/* Tuteur IA flottant (mobile) */}
+                {canRead && !showAITutor && (
+                    <button
+                        type="button"
+                        onClick={() => setShowAITutor(true)}
+                        aria-label="Ouvrir le tuteur IA"
+                        className="lg:hidden fixed bottom-20 right-4 z-40 rounded-full bg-navy-700 p-3.5 text-white shadow-xl shadow-navy-900/30 hover:bg-navy-800 transition-colors"
+                    >
+                        <MessageSquarePlus className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                )}
+
+                {sharedOverlays}
             </div>
         );
     }
@@ -1590,7 +1670,7 @@ export default function LearnPage() {
     })();
     const hasStarted = completedCount > 0 || progress.length > 0;
     const resumeIsPaywalled = !!resumeModule
-        && isPremiumModule(resumeModule.order_index ?? 0) && !userHasPremium && !isModuleCompleted(resumeModule.slug);
+        && needsPurchase(resumeModule);
 
     const openResumeModule = () => {
         if (!resumeModule) return;
@@ -1637,7 +1717,7 @@ export default function LearnPage() {
     })();
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+        <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
             <Helmet>
                 <title>Formation Investissement BRVM — 20 Modules, 9 Gratuits | AfriBourse</title>
                 <meta name="description" content="Apprenez à investir sur la BRVM avec 20 modules structurés, des quiz, un tuteur IA et des certificats. 9 modules gratuits pour démarrer, puis la Formation Complète en accès à vie." />
@@ -1714,436 +1794,394 @@ export default function LearnPage() {
                 plan="premium-modules"
             />
 
-            {/* En-tête compact */}
-            <div className="max-w-4xl mx-auto mb-6">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">Académie de l'Investissement</h1>
-                <p className="mt-1 text-sm sm:text-base text-gray-500">
-                    {totalModules || 20} modules courts, des quiz et un certificat — à votre rythme.
-                </p>
-            </div>
+            <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-12 xl:gap-16">
 
-            {/* Reprendre là où l'on s'est arrêté */}
-            {!allModulesCompleted && resumeModule && (
-                <div className="max-w-4xl mx-auto mb-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 p-5 text-white shadow-lg">
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-blue-100">
-                                {!isLoggedIn ? 'Commencer le parcours' : hasStarted ? 'Reprendre là où vous vous êtes arrêté' : 'Commencer le parcours'}
-                            </p>
-                            <p className="mt-1 text-lg font-bold leading-snug line-clamp-2">
-                                Module {resumeModule.order_index ?? 0} · {resumeModule.title}
-                            </p>
-                            {isLoggedIn && (
-                                <div className="mt-3 flex items-center gap-3">
-                                    <div className="h-2 flex-1 rounded-full bg-white/25 overflow-hidden">
-                                        <div className="h-2 rounded-full bg-white transition-all duration-700" style={{ width: `${progressPercentage}%` }} />
-                                    </div>
-                                    <span className="text-xs font-semibold tabular-nums text-blue-50 whitespace-nowrap">
-                                        {completedCount}/{totalModules} · {progressPercentage} %
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-                        <button
-                            onClick={openResumeModule}
-                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-md hover:bg-blue-50 active:scale-95 transition"
-                        >
-                            {!isLoggedIn
-                                ? 'Créer mon compte gratuit'
-                                : resumeIsPaywalled
-                                    ? <><Crown className="w-4 h-4 text-amber-500" /> Débloquer la suite</>
-                                    : hasStarted ? 'Continuer' : 'Commencer'}
-                            <ChevronRight className="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
-            )}
+                {/* ── Barre latérale : thèmes (défilement horizontal sur mobile) ── */}
+                <aside className="mb-8 lg:mb-0 lg:border-r lg:border-navy-700/10 lg:pr-6">
+                    <nav aria-label="Thèmes de formation" className="lg:sticky lg:top-24">
+                        <p className="hidden lg:block text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 mb-3 px-3">
+                            Thèmes
+                        </p>
+                        <ul className="flex lg:flex-col gap-1 overflow-x-auto scrollbar-hide -mx-4 px-4 lg:mx-0 lg:px-0 pb-1 lg:pb-0">
+                            {CATEGORIES.map(({ id, label, icon: Icon }) => {
+                                const active = selectedCategory === id;
+                                const count = id === 'all'
+                                    ? publishedModules.length
+                                    : publishedModules.filter(m => CATEGORY_FILTERS[id]?.includes(m.order_index ?? -1)).length;
+                                return (
+                                    <li key={id} className="shrink-0">
+                                        <button
+                                            type="button"
+                                            aria-pressed={active}
+                                            onClick={() => setSelectedCategory(id)}
+                                            className={`group relative flex items-center gap-3 w-full whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${active
+                                                ? 'bg-navy-700/[0.06] text-navy-700'
+                                                : 'text-slate-600 hover:bg-navy-700/[0.04] hover:text-navy-700'
+                                                }`}
+                                        >
+                                            {active && (
+                                                <span className="absolute left-3 right-3 -bottom-px h-0.5 rounded-full bg-brand-500 lg:left-0 lg:right-auto lg:top-2 lg:bottom-2 lg:h-auto lg:w-0.5" aria-hidden="true" />
+                                            )}
+                                            <Icon className={`w-[18px] h-[18px] shrink-0 transition-colors ${active ? 'text-brand-600' : 'text-slate-400 group-hover:text-brand-600'}`} aria-hidden="true" />
+                                            <span className="flex-1 text-left">{label}</span>
+                                            {count > 0 && (
+                                                <span className="hidden lg:inline text-xs font-medium tabular-nums text-slate-400">{count}</span>
+                                            )}
+                                        </button>
+                                    </li>
+                                );
+                            })}
 
-            {/* Statistiques en une ligne (au lieu de 3 cartes + carte progression + teaser certificat) */}
-            {isLoggedIn && gamificationSummary && (
-                <div className="max-w-4xl mx-auto mb-6 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-gray-200 px-3 py-1.5 text-gray-700">
-                        <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
-                        Niveau {gamificationSummary.xp.level} · {gamificationSummary.xp.title}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-gray-200 px-3 py-1.5 text-gray-700">
-                        🔥 {gamificationSummary.streak.current_streak} jour{gamificationSummary.streak.current_streak > 1 ? 's' : ''}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-gray-200 px-3 py-1.5 text-gray-700">
-                        <Zap className="w-3.5 h-3.5 text-amber-500" />
-                        {gamificationSummary.xp.total_xp.toLocaleString('fr-FR')} XP
-                    </span>
-                    {!allModulesCompleted && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-gray-200 px-3 py-1.5 text-gray-500">
-                            <Award className="w-3.5 h-3.5 text-indigo-500" />
-                            Certificat : encore {Math.max(0, totalModules - completedCount)} module{totalModules - completedCount > 1 ? 's' : ''}
-                        </span>
-                    )}
-                </div>
-            )}
+                            <li className="shrink-0 lg:mt-4 lg:pt-4 lg:border-t lg:border-navy-700/10 flex items-center">
+                                <span className="lg:hidden w-px h-5 bg-navy-700/15 mx-1" aria-hidden="true" />
+                                <Link
+                                    to="/time-machine"
+                                    className="group flex items-center gap-3 w-full whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-navy-700/[0.04] hover:text-navy-700 transition-colors"
+                                >
+                                    <History className="w-[18px] h-[18px] shrink-0 text-slate-400 group-hover:text-brand-600 transition-colors" aria-hidden="true" />
+                                    <span className="flex-1 text-left">Time Machine</span>
+                                    <span className="text-[9px] font-bold uppercase tracking-wide bg-brand-500 text-navy-900 px-1.5 py-0.5 rounded-full leading-none">Nouveau</span>
+                                </Link>
+                            </li>
+                        </ul>
 
-                {/* Bandeau certificat débloqué */}
-                {allModulesCompleted && (
-                    <div className="max-w-4xl mx-auto mb-6">
-                        {userHasInvestisseurPlus ? (
-                            /* Abonné Investisseur+ → certificat disponible */
-                            <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-5 sm:p-6 shadow-xl">
-                                <div className="flex flex-col sm:flex-row items-center gap-4">
-                                    <div className="w-14 h-14 flex-shrink-0 bg-white/20 rounded-full flex items-center justify-center">
-                                        <Award className="w-8 h-8 text-yellow-300" />
-                                    </div>
-                                    <div className="flex-1 text-center sm:text-left">
-                                        <div className="text-white font-extrabold text-lg sm:text-xl mb-1">
-                                            Félicitations ! Parcours complété
-                                        </div>
-                                        <div className="text-indigo-200 text-sm">
-                                            Vous avez terminé tous les modules du Parcours Investisseur BRVM. Votre certificat est disponible.
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={() => setShowCertificate(true)}
-                                        className="flex-shrink-0 flex items-center gap-2 bg-white text-indigo-700 font-bold text-sm px-5 py-2.5 rounded-xl shadow-md hover:bg-indigo-50 transition-colors active:scale-95"
-                                    >
-                                        <Award className="w-4 h-4" />
-                                        Voir mon certificat
-                                    </button>
+                        {/* Progression (bureau) */}
+                        {isLoggedIn && gamificationSummary && (
+                            <dl className="hidden lg:block mt-8 pt-6 border-t border-navy-700/10 space-y-3 px-3 text-sm">
+                                <div className="flex items-center gap-3 text-slate-600">
+                                    <TrendingUp className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
+                                    <dt className="sr-only">Niveau</dt>
+                                    <dd>Niveau {gamificationSummary.xp.level} · <span className="font-semibold text-navy-700">{gamificationSummary.xp.title}</span></dd>
                                 </div>
-                            </div>
-                        ) : (
-                            /* Non abonné → incitation à passer Investisseur+ */
-                            <div className="bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl p-5 sm:p-6 shadow-xl">
-                                <div className="flex flex-col sm:flex-row items-center gap-4">
-                                    <div className="w-14 h-14 flex-shrink-0 bg-white/20 rounded-full flex items-center justify-center">
-                                        <Crown className="w-8 h-8 text-white" />
-                                    </div>
-                                    <div className="flex-1 text-center sm:text-left">
-                                        <div className="text-white font-extrabold text-lg sm:text-xl mb-1">
-                                            Parcours complété — Certificat verrouillé
-                                        </div>
-                                        <div className="text-amber-100 text-sm">
-                                            Passez à Investisseur+ pour débloquer et télécharger votre certificat officiel AfriBourse.
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={() => setShowCertPaywall(true)}
-                                        className="flex-shrink-0 flex items-center gap-2 bg-white text-amber-700 font-bold text-sm px-5 py-2.5 rounded-xl shadow-md hover:bg-amber-50 transition-colors active:scale-95"
-                                    >
-                                        <Crown className="w-4 h-4" />
-                                        Débloquer le certificat
-                                    </button>
+                                <div className="flex items-center gap-3 text-slate-600">
+                                    <Flame className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
+                                    <dt className="sr-only">Série</dt>
+                                    <dd>{gamificationSummary.streak.current_streak} jour{gamificationSummary.streak.current_streak > 1 ? 's' : ''} de suite</dd>
                                 </div>
-                            </div>
+                                <div className="flex items-center gap-3 text-slate-600">
+                                    <Zap className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
+                                    <dt className="sr-only">Expérience</dt>
+                                    <dd className="tabular-nums">{gamificationSummary.xp.total_xp.toLocaleString('fr-FR')} XP</dd>
+                                </div>
+                                {!allModulesCompleted && (
+                                    <div className="flex items-center gap-3 text-slate-600">
+                                        <Award className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
+                                        <dt className="sr-only">Certificat</dt>
+                                        <dd>Certificat : encore {Math.max(0, totalModules - completedCount)} module{totalModules - completedCount > 1 ? 's' : ''}</dd>
+                                    </div>
+                                )}
+                            </dl>
                         )}
+                    </nav>
+                </aside>
+
+                {/* ── Colonne principale ── */}
+                <div className="min-w-0">
+                {/* En-tête, posé sur la page */}
+                <header className="mb-10 md:mb-14">
+                    <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-brand-700 mb-4">
+                        <span className="h-0.5 w-8 bg-brand-500" aria-hidden="true" />
+                        Académie AfriBourse
+                    </p>
+                    <h1 className="text-3xl md:text-5xl font-extrabold text-navy-700 leading-[1.1] tracking-tight">
+                        Académie de l'<span className="text-brand-600">Investissement</span>
+                    </h1>
+                    <p className="mt-3 text-base md:text-lg text-slate-600 max-w-2xl">
+                        {totalModules || 20} modules courts, des quiz et un certificat — à votre rythme.
+                    </p>
+                </header>
+
+                {moduleZeroStep && (
+                    <div className="mb-10">
+                        <JourneyBanner
+                            step={2}
+                            title="Termine le module 0 « Prêt pour le décollage ? »"
+                            action={
+                                <Link to={MODULE_ZERO_URL} className="inline-flex h-10 items-center px-4 rounded-lg bg-brand-500 text-sm font-bold text-navy-900 hover:bg-brand-400 whitespace-nowrap">
+                                    Ouvrir le module
+                                </Link>
+                            }
+                        >
+                            5 minutes de lecture, puis clique sur « Marquer comme terminé » en bas du module.
+                        </JourneyBanner>
                     </div>
                 )}
+                <PageTour id="learn" steps={LEARN_TOUR} enabled={!loading && !moduleZeroStep} />
 
 
-            {/* Filtres thématiques */}
-            <div className="max-w-4xl mx-auto mb-6">
-                <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-1 px-1 snap-x snap-mandatory">
-                    {CATEGORIES.map((cat) => (
-                        <button
-                            key={cat.id}
-                            onClick={() => setSelectedCategory(cat.id)}
-                            className={`px-3.5 py-1.5 rounded-full font-medium text-sm transition-colors whitespace-nowrap flex-shrink-0 snap-start border ${selectedCategory === cat.id
-                                ? 'bg-gray-900 border-gray-900 text-white'
-                                : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-900'
-                                }`}
-                        >
-                            {cat.label}
-                        </button>
-                    ))}
-
-                    {/* Séparateur */}
-                    <div className="flex-shrink-0 w-px bg-gray-200 self-stretch mx-1" />
-
-                    {/* Time Machine */}
-                    <button
-                        onClick={() => navigate('/time-machine')}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium text-sm transition-colors whitespace-nowrap flex-shrink-0 snap-start bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200"
-                    >
-                        <Clock className="w-4 h-4" />
-                        Time Machine
-                        <span className="text-[9px] font-bold bg-indigo-600 text-white px-1.5 py-0.5 rounded-full leading-none">NEW</span>
-                    </button>
-                </div>
-            </div>
-
-            {loading && (
-                <div className="flex flex-col items-center justify-center min-h-[50vh]">
-                    <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-600 border-t-transparent mb-4"></div>
-                    <p className="text-gray-600 font-medium">Chargement des modules...</p>
-                </div>
-            )}
-
-            {!loading && error && (
-                <div className="text-center py-16 px-4">
-                    <div className="inline-flex items-center justify-center w-20 h-20 bg-red-100 rounded-full mb-6">
-                        <AlertTriangle className="w-10 h-10 text-red-500" />
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-2">Erreur de chargement</h3>
-                    <p className="text-red-600 mb-6">{error}</p>
-                    <button
-                        onClick={() => loadData()}
-                        className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors font-medium"
-                    >
-                        Réessayer
-                    </button>
-                </div>
-            )}
-
-            {!loading && !error && !userHasPremium && (
-                <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-white px-4 py-3 sm:px-5">
-                    <p className="text-sm text-gray-700">
-                        <strong className="text-gray-900">{FORMATION_FREE_COUNT} modules gratuits</strong> ({FORMATION_FREE_RANGE}) pour bien démarrer ·{' '}
-                        <strong className="text-amber-700">{FORMATION_PREMIUM_COUNT} modules avancés</strong> ({FORMATION_PREMIUM_RANGE}) dans la Formation Complète.
-                    </p>
-                    <button
-                        onClick={() => navigate('/formation')}
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 transition-colors"
-                    >
-                        <Crown className="w-4 h-4" /> {FORMATION_PRICE_LABEL} · accès à vie
-                    </button>
-                </div>
-            )}
-
-            {!loading && !error && (
-                <div className="relative">
-                    {/* Fleche gauche - visible seulement sur mobile quand on peut scroller */}
-                    {canScrollLeft && (
-                        <button
-                            onClick={() => scrollModules('left')}
-                            className="md:hidden absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white/90 backdrop-blur-sm shadow-lg rounded-full flex items-center justify-center border border-gray-200 text-gray-700 active:scale-95 transition-transform"
-                            aria-label="Défiler vers la gauche"
-                        >
-                            <ChevronLeft className="w-5 h-5" />
-                        </button>
-                    )}
-
-                    {/* Fleche droite - visible seulement sur mobile quand on peut scroller */}
-                    {canScrollRight && (
-                        <button
-                            onClick={() => scrollModules('right')}
-                            className="md:hidden absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white/90 backdrop-blur-sm shadow-lg rounded-full flex items-center justify-center border border-gray-200 text-gray-700 active:scale-95 transition-transform"
-                            aria-label="Défiler vers la droite"
-                        >
-                            <ChevronRight className="w-5 h-5" />
-                        </button>
-                    )}
-
-                    {/* Gradient de fondu gauche sur mobile */}
-                    {canScrollLeft && (
-                        <div className="md:hidden absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-slate-50 to-transparent z-[5] pointer-events-none" />
-                    )}
-
-                    {/* Gradient de fondu droite sur mobile */}
-                    {canScrollRight && (
-                        <div className="md:hidden absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-50 to-transparent z-[5] pointer-events-none" />
-                    )}
-
-                    {/* Module cards - horizontal scroll on mobile, grid on desktop */}
-                    <div
-                        ref={modulesScrollRef}
-                        className="flex md:grid md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-hide pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0"
-                    >
-                        {modules.map((module, index) => {
-                            const isCompleted = isModuleCompleted(module.slug);
-                            const isUnlocked = isModuleUnlocked(module);
-                            const previousModule = getPreviousIncompleteModule(module);
-                            const hasQuiz = module.has_quiz;
-                            // Module payant non débloqué : le paywall prime sur le verrou de progression,
-                            // pour que l'offre soit visible là où l'intention d'achat est la plus forte.
-                            const isPaywalled = isPremiumModule(module.order_index ?? 0) && !userHasPremium && !isCompleted;
-                            const isSequenceLocked = !isUnlocked && !isPaywalled;
-
-                            return (
+                    {/* Reprendre là où l'on s'est arrêté */}
+                    {!allModulesCompleted && resumeModule && (
+                        <section className="pb-8 mb-8 border-b border-navy-700/10" aria-label="Reprise du parcours" data-tour="learn-resume">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700 mb-2">
+                                {!isLoggedIn ? 'Commencer le parcours' : hasStarted ? 'Reprendre là où vous vous êtes arrêté' : 'Commencer le parcours'}
+                            </p>
+                            <div className="flex flex-col sm:flex-row sm:items-end gap-5 sm:gap-8">
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xl md:text-2xl font-extrabold text-navy-700 leading-snug">
+                                        <span className="font-mono text-brand-600 mr-2 tabular-nums">{String(resumeModule.order_index ?? 0).padStart(2, '0')}</span>
+                                        {resumeModule.title}
+                                    </p>
+                                    {isLoggedIn && (
+                                        <div className="mt-4 flex items-center gap-3">
+                                            <div className="h-1.5 flex-1 rounded-full bg-navy-700/10 overflow-hidden" role="progressbar" aria-valuenow={progressPercentage} aria-valuemin={0} aria-valuemax={100} aria-label="Progression du parcours">
+                                                <div className="h-full rounded-full bg-brand-500 transition-all duration-700" style={{ width: `${progressPercentage}%` }} />
+                                            </div>
+                                            <span className="text-xs font-semibold tabular-nums text-slate-500 whitespace-nowrap">
+                                                {completedCount}/{totalModules} · {progressPercentage} %
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
                                 <button
-                                    key={module.id}
-                                    onClick={() => {
-                                        if (isPaywalled) {
-                                            setShowModulePaywall(true);
-                                            return;
-                                        }
-
-                                        if (!isUnlocked) {
-                                            toast.error(`Veuillez d'abord compléter "${previousModule?.title}"`);
-                                            return;
-                                        }
-
-                                        // Track l'ouverture du module
-                                        trackAction(ACTION_TYPES.START_MODULE, 'Ouverture de module', {
-                                            moduleSlug: module.slug,
-                                            moduleTitle: module.title,
-                                            moduleLevel: module.difficulty_level
-                                        });
-
-                                        setSelectedModule(module);
-                                    }}
-                                    disabled={isSequenceLocked}
-                                    className={`bg-white rounded-2xl shadow-lg border-2 p-5 sm:p-6 transition-all text-left flex flex-col h-full group relative overflow-hidden w-[280px] sm:w-[320px] md:w-auto flex-shrink-0 md:flex-shrink snap-start ${isCompleted
-                                        ? 'border-green-400 bg-gradient-to-br from-green-50 to-emerald-50 hover:shadow-xl hover:-translate-y-1'
-                                        : isPaywalled
-                                        ? 'border-amber-300 bg-gradient-to-br from-amber-50/60 to-white hover:border-amber-400 hover:shadow-xl hover:-translate-y-1'
-                                        : isUnlocked
-                                            ? 'border-gray-200 hover:border-blue-400 hover:shadow-xl hover:-translate-y-1'
-                                            : 'border-gray-200 opacity-60 cursor-not-allowed'
+                                    type="button"
+                                    onClick={openResumeModule}
+                                    className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold transition-colors active:scale-95 cursor-pointer ${resumeIsPaywalled
+                                        ? 'bg-brand-500 text-navy-900 hover:bg-brand-400'
+                                        : 'bg-navy-700 text-white hover:bg-navy-800'
                                         }`}
                                 >
-                                    {isSequenceLocked && (
-                                        <div className="absolute inset-0 bg-gray-900/10 backdrop-blur-[2px] flex items-center justify-center z-10">
-                                            <div className="bg-white rounded-full p-4 shadow-xl">
-                                                <Lock className="w-8 h-8 text-gray-600" />
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-start justify-between mb-4">
-                                        <div className="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-xl font-bold text-base sm:text-lg shadow-md">
-                                            {module.order_index ?? index + 1}
-                                        </div>
-
-                                        <div className="flex flex-col items-end space-y-2">
-                                            <span className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs font-semibold border-2 ${getDifficultyColor(module.difficulty_level)}`}>
-                                                {getDifficultyLabel(module.difficulty_level)}
-                                            </span>
-
-                                            {isCompleted && (
-                                                <div className="flex items-center space-x-1 bg-green-500 text-white px-2.5 py-1 rounded-full text-xs font-semibold shadow-md">
-                                                    <CheckCircle className="w-3.5 h-3.5" />
-                                                    <span>Terminé</span>
-                                                </div>
-                                            )}
-
-                                            {isSequenceLocked && (
-                                                <div className="flex items-center space-x-1 bg-gray-500 text-white px-2.5 py-1 rounded-full text-xs font-semibold">
-                                                    <Lock className="w-3.5 h-3.5" />
-                                                    <span>Verrouillé</span>
-                                                </div>
-                                            )}
-
-                                            {isPaywalled && (
-                                                <div className="flex items-center space-x-1 bg-amber-500 text-white px-2.5 py-1 rounded-full text-xs font-semibold">
-                                                    <Crown className="w-3.5 h-3.5" />
-                                                    <span>Premium</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="flex flex-col flex-grow mb-4">
-                                        <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors leading-tight">
-                                            {module.title}
-                                        </h3>
-                                        {module.description && (
-                                            <p className="text-sm text-gray-600 line-clamp-3 flex-grow leading-relaxed">
-                                                {module.description}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div className="pt-4 border-t-2 border-gray-100 space-y-3">
-                                        <div className="flex items-center justify-between text-xs text-gray-600">
-                                            <div className="flex items-center space-x-1.5">
-                                                <Clock className="w-4 h-4" />
-                                                <span className="font-medium">{module.duration_minutes || '15'} min</span>
-                                            </div>
-                                            <div className="flex items-center space-x-1.5">
-                                                <BookOpen className="w-4 h-4" />
-                                                <span className="font-medium">
-                                                    {module.content_type === 'video' ? 'Vidéo' : 'Article'}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            {hasQuiz && (
-                                                <div className="flex items-center space-x-1 bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs font-semibold">
-                                                    <Brain className="w-3.5 h-3.5" />
-                                                    <span>Quiz</span>
-                                                </div>
-                                            )}
-
-                                            <div className="flex items-center space-x-1 bg-gray-100 text-gray-500 px-2 py-1 rounded-full text-xs font-medium opacity-50">
-                                                <Volume2 className="w-3.5 h-3.5" />
-                                                <span>Audio</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {isPaywalled ? (
-                                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-amber-500 px-3 py-2.5 text-white shadow-sm group-hover:bg-amber-600 transition-colors">
-                                            <span className="flex items-center gap-1.5 text-xs font-semibold">
-                                                <Lock className="w-3.5 h-3.5" /> Formation Complète
-                                            </span>
-                                            <span className="text-xs font-extrabold whitespace-nowrap">
-                                                {FORMATION_PRICE_LABEL} · Débloquer →
-                                            </span>
-                                        </div>
-                                    ) : isSequenceLocked && previousModule && (
-                                        <div className="mt-3 pt-3 border-t-2 border-gray-200">
-                                            <p className="text-xs text-gray-600 font-medium">
-                                                🔒 Complétez d'abord "{previousModule.title}"
-                                            </p>
-                                        </div>
-                                    )}
+                                    {!isLoggedIn
+                                        ? 'Créer mon compte gratuit'
+                                        : resumeIsPaywalled
+                                            ? <><Crown className="w-4 h-4" aria-hidden="true" /> Débloquer la suite</>
+                                            : hasStarted ? 'Continuer' : 'Commencer'}
+                                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
                                 </button>
-                            );
-                        })}
-                    </div>
+                            </div>
 
-                    {/* Indicateurs de position (dots) - mobile seulement */}
-                    {modules.length > 1 && (
-                        <div className="flex md:hidden items-center justify-center gap-1.5 mt-4">
-                            {modules.map((_, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => {
-                                        const el = modulesScrollRef.current;
-                                        if (!el || !el.firstElementChild) return;
-                                        const cardWidth = (el.firstElementChild as HTMLElement).offsetWidth + 12;
-                                        el.scrollTo({ left: cardWidth * idx, behavior: 'smooth' });
-                                    }}
-                                    className={`rounded-full transition-all duration-300 ${
-                                        activeCardIndex === idx
-                                            ? 'w-6 h-2 bg-blue-600'
-                                            : 'w-2 h-2 bg-gray-300'
+                            {/* Progression (mobile / tablette) */}
+                            {isLoggedIn && gamificationSummary && (
+                                <p className="lg:hidden mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+                                    <span className="inline-flex items-center gap-1.5"><TrendingUp className="w-4 h-4 text-brand-600" aria-hidden="true" />Niveau {gamificationSummary.xp.level}</span>
+                                    <span className="inline-flex items-center gap-1.5"><Flame className="w-4 h-4 text-brand-600" aria-hidden="true" />{gamificationSummary.streak.current_streak} j</span>
+                                    <span className="inline-flex items-center gap-1.5 tabular-nums"><Zap className="w-4 h-4 text-brand-600" aria-hidden="true" />{gamificationSummary.xp.total_xp.toLocaleString('fr-FR')} XP</span>
+                                </p>
+                            )}
+                        </section>
+                    )}
+
+                    {/* Parcours terminé : certificat */}
+                    {allModulesCompleted && (
+                        <section className="pb-8 mb-8 border-b border-navy-700/10 flex flex-col sm:flex-row sm:items-center gap-5">
+                            {userHasInvestisseurPlus
+                                ? <Award className="w-10 h-10 text-brand-500 shrink-0" aria-hidden="true" />
+                                : <Crown className="w-10 h-10 text-brand-500 shrink-0" aria-hidden="true" />}
+                            <div className="flex-1">
+                                <p className="text-xl font-extrabold text-navy-700">
+                                    {userHasInvestisseurPlus ? 'Félicitations ! Parcours complété' : 'Parcours complété — Certificat verrouillé'}
+                                </p>
+                                <p className="mt-1 text-sm text-slate-600">
+                                    {userHasInvestisseurPlus
+                                        ? 'Vous avez terminé tous les modules du Parcours Investisseur BRVM. Votre certificat est disponible.'
+                                        : 'Passez à Investisseur+ pour débloquer et télécharger votre certificat officiel AfriBourse.'}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => userHasInvestisseurPlus ? setShowCertificate(true) : setShowCertPaywall(true)}
+                                className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition-colors active:scale-95 cursor-pointer ${userHasInvestisseurPlus
+                                    ? 'bg-navy-700 text-white hover:bg-navy-800'
+                                    : 'bg-brand-500 text-navy-900 hover:bg-brand-400'
                                     }`}
-                                    aria-label={`Aller au module ${idx + 1}`}
-                                />
-                            ))}
+                            >
+                                {userHasInvestisseurPlus
+                                    ? <><Award className="w-4 h-4" aria-hidden="true" /> Voir mon certificat</>
+                                    : <><Crown className="w-4 h-4" aria-hidden="true" /> Débloquer le certificat</>}
+                            </button>
+                        </section>
+                    )}
+
+                    {/* Gratuit / Formation Complète */}
+                    {!loading && !error && allModules.some(needsPurchase) && (
+                        <p className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                            <GraduationCap className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
+                            <span><strong className="text-navy-700">{FORMATION_FREE_COUNT} modules gratuits</strong> ({FORMATION_FREE_RANGE}) ·</span>
+                            <span><strong className="text-navy-700">{FORMATION_PREMIUM_COUNT} modules avancés</strong> ({FORMATION_PREMIUM_RANGE}) dans la</span>
+                            <Link to="/formation?src=learn_banner" className="inline-flex items-center gap-1 font-bold text-brand-700 hover:text-brand-800 underline decoration-brand-300 underline-offset-4">
+                                Formation Complète · {FORMATION_PRICE_LABEL}
+                                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </Link>
+                        </p>
+                    )}
+
+                    {loading && (
+                        <div className="flex flex-col items-center justify-center min-h-[40vh]" role="status">
+                            <div className="animate-spin rounded-full h-10 w-10 border-[3px] border-navy-100 border-t-brand-500 mb-4" />
+                            <p className="text-slate-500 text-sm font-medium">Chargement des modules…</p>
                         </div>
                     )}
-                </div>
-            )}
 
-            {!loading && !error && modules.length === 0 && (
-                <div className="text-center py-20">
-                    <BookOpen className="w-20 h-20 mx-auto text-gray-300 mb-6" />
-                    <h3 className="text-xl font-bold text-gray-900 mb-2">
-                        Aucun module trouvé
-                    </h3>
-                    <p className="text-gray-500">
-                        {selectedCategory === 'all'
-                            ? "Aucun module disponible pour le moment."
-                            : `Aucun module trouvé dans cette catégorie.`
-                        }
-                    </p>
-                </div>
-            )}
+                    {!loading && error && (
+                        <div className="py-16 text-center">
+                            <AlertTriangle className="w-10 h-10 mx-auto text-brand-600 mb-4" aria-hidden="true" />
+                            <h3 className="text-xl font-bold text-navy-700 mb-2">Erreur de chargement</h3>
+                            <p className="text-slate-600 mb-6">{error}</p>
+                            <button
+                                type="button"
+                                onClick={() => loadData()}
+                                className="px-6 py-3 bg-navy-700 text-white rounded-lg hover:bg-navy-800 transition-colors font-semibold cursor-pointer"
+                            >
+                                Réessayer
+                            </button>
+                        </div>
+                    )}
 
-            {/* Bandeau Webinaires */}
-            <div className="mt-12 mb-4 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
-                <div className="text-white text-center sm:text-left">
-                    <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-1">Formation Live</p>
-                    <h3 className="text-lg font-extrabold">Rejoignez nos webinaires de formation</h3>
-                    <p className="text-blue-200 text-sm mt-1">3 sessions avec nos experts — tarif early bird disponible</p>
+                    {/* ── Modules : grille éditoriale (numéro + filet, titre, infos, résumé, liens) ── */}
+                    {!loading && !error && modules.length > 0 && (
+                        <>
+                            {/* Légende des filets */}
+                            <p className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500" aria-hidden="true">
+                                <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-brand-500" />Terminé</span>
+                                <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-navy-700" />Disponible</span>
+                                <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-[repeating-linear-gradient(90deg,#F48418_0_4px,transparent_4px_7px)]" />Premium</span>
+                                <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-navy-700/15" />Verrouillé</span>
+                            </p>
+
+                            <ol className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-x-12 gap-y-14" data-tour="learn-modules">
+                                {modules.map((module, index) => {
+                                    const isCompleted = isModuleCompleted(module.slug);
+                                    const isUnlocked = isModuleUnlocked(module);
+                                    const previousModule = getPreviousIncompleteModule(module);
+                                    // Module payant non débloqué : le paywall prime sur le verrou de progression,
+                                    // pour que l'offre soit visible là où l'intention d'achat est la plus forte.
+                                    const isPaywalled = needsPurchase(module);
+                                    const isPremiumIncluded = isPremiumModule(module.order_index ?? 0) && !isPaywalled;
+                                    const isSequenceLocked = !isUnlocked && !isPaywalled;
+                                    const num = module.order_index ?? index + 1;
+                                    const started = progress.some(p => p.module.slug === module.slug && !p.is_completed);
+
+                                    const track = (source: string) => trackAction(ACTION_TYPES.START_MODULE, 'Ouverture de module', {
+                                        moduleSlug: module.slug,
+                                        moduleTitle: module.title,
+                                        moduleLevel: module.difficulty_level,
+                                        source,
+                                    });
+
+                                    const rule = isCompleted
+                                        ? 'bg-brand-500'
+                                        : isPaywalled
+                                            ? 'bg-[repeating-linear-gradient(90deg,#F48418_0_6px,transparent_6px_10px)]'
+                                            : isSequenceLocked
+                                                ? 'bg-navy-700/15'
+                                                : 'bg-navy-700';
+
+                                    const linkCls = 'inline-flex items-center gap-1 text-sm font-semibold text-navy-700 hover:text-brand-700 underline-offset-4 hover:underline transition-colors cursor-pointer';
+
+                                    return (
+                                        <li key={module.id} className={`flex flex-col ${isSequenceLocked ? 'opacity-60' : ''}`}>
+                                            {/* Numéro + filet */}
+                                            <div className="flex items-center gap-3 mb-3" aria-hidden="true">
+                                                <span className={`text-4xl font-extrabold tabular-nums leading-none tracking-tight ${isCompleted ? 'text-brand-600' : 'text-navy-700'}`}>
+                                                    {num}
+                                                </span>
+                                                <span className={`h-1 flex-1 rounded-full ${rule}`} />
+                                            </div>
+
+                                            <h3 className="text-xl font-bold text-navy-700 leading-snug">
+                                                <Link
+                                                    to={`/learn/${module.slug}`}
+                                                    onClick={() => track('learn_grid_title')}
+                                                    className="hover:text-brand-700 transition-colors"
+                                                >
+                                                    <span className="sr-only">Module {num} : </span>
+                                                    {module.title}
+                                                </Link>
+                                            </h3>
+
+                                            {/* Infos */}
+                                            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+                                                <span>{module.duration_minutes || 15} min</span>
+                                                <span aria-hidden="true">·</span>
+                                                <span>{module.content_type === 'video' ? 'Vidéo' : 'Article'}{module.has_quiz ? ' + quiz' : ''}</span>
+                                                <span aria-hidden="true">·</span>
+                                                <span>{getDifficultyLabel(module.difficulty_level)}</span>
+                                                {isCompleted && (
+                                                    <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
+                                                        <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Terminé
+                                                    </span>
+                                                )}
+                                                {isPaywalled && (
+                                                    <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
+                                                        <Crown className="w-3.5 h-3.5" aria-hidden="true" /> Premium · {FORMATION_PRICE_LABEL}
+                                                    </span>
+                                                )}
+                                                {isPremiumIncluded && !isCompleted && (
+                                                    <span className="inline-flex items-center gap-1 font-semibold text-navy-700">
+                                                        <Crown className="w-3.5 h-3.5 text-brand-500" aria-hidden="true" /> Premium · inclus
+                                                    </span>
+                                                )}
+                                            </p>
+
+                                            {module.description && (
+                                                <p className="mt-3 text-[15px] text-slate-600 leading-relaxed line-clamp-4 flex-1">
+                                                    {module.description}
+                                                </p>
+                                            )}
+
+                                            {/* Liens d'action */}
+                                            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+                                                {isPaywalled ? (
+                                                    <button type="button" onClick={() => setShowModulePaywall(true)} className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:text-brand-800 hover:underline underline-offset-4 cursor-pointer">
+                                                        <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                                                        Débloquer · {FORMATION_PRICE_LABEL}
+                                                    </button>
+                                                ) : isSequenceLocked ? (
+                                                    <span className="inline-flex items-center gap-1.5 text-sm text-slate-500">
+                                                        <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                                                        {previousModule ? <>Après « {previousModule.title} »</> : 'Verrouillé'}
+                                                    </span>
+                                                ) : (
+                                                    <>
+                                                        <Link to={`/learn/${module.slug}`} onClick={() => track('learn_grid')} className={linkCls}>
+                                                            {isCompleted ? 'Revoir le module' : started ? 'Continuer' : 'Voir le module'}
+                                                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                                        </Link>
+                                                        {module.has_quiz && (
+                                                            <Link to={`/learn/${module.slug}/quiz`} onClick={() => track('learn_grid_quiz')} className={linkCls}>
+                                                                {isCompleted ? 'Refaire le quiz' : 'Faire le quiz'}
+                                                            </Link>
+                                                        )}
+                                                    </>
+                                                )}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        </>
+                    )}
+
+                    {!loading && !error && modules.length === 0 && (
+                        <div className="py-20 text-center">
+                            <BookOpen className="w-12 h-12 mx-auto text-navy-700/20 mb-5" aria-hidden="true" />
+                            <h3 className="text-xl font-bold text-navy-700 mb-2">Aucun module trouvé</h3>
+                            <p className="text-slate-500">
+                                {selectedCategory === 'all'
+                                    ? 'Aucun module disponible pour le moment.'
+                                    : 'Aucun module trouvé dans cette catégorie.'}
+                            </p>
+                        </div>
+                    )}
+
+                    {/* Webinaires */}
+                    <section className="mt-16 pt-10 border-t border-navy-700/10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                        <div>
+                            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-brand-700 mb-3">
+                                <span className="h-0.5 w-8 bg-brand-500" aria-hidden="true" />
+                                Formation live
+                            </p>
+                            <h3 className="text-2xl font-extrabold text-navy-700">Rejoignez nos webinaires de formation</h3>
+                            <p className="mt-1 text-slate-600">Des sessions en direct avec nos experts, pour aller plus loin.</p>
+                        </div>
+                        <Link
+                            to="/webinaires-eco"
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors"
+                        >
+                            Voir les webinaires
+                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                    </section>
                 </div>
-                <a
-                    href="/webinaires-eco"
-                    className="flex-shrink-0 bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm px-6 py-3 rounded-xl transition-colors shadow-sm whitespace-nowrap"
-                >
-                    Voir les webinaires →
-                </a>
             </div>
         </div>
     );

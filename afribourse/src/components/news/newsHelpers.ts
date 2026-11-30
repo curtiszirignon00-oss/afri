@@ -43,6 +43,8 @@ export function formatTimeAgo(dateString: string | null): string {
 }
 
 export function calcReadTime(content: string | null): number {
+  const m = content?.match(/<meta\s+name=["']reading-time["']\s+content=["'](\d+)["']/i);
+  if (m) return +m[1];
   return Math.ceil((content ? content.split(/\s+/).length : 0) / 200) || 3;
 }
 

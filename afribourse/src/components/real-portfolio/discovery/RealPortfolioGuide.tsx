@@ -22,9 +22,9 @@ const ACCENT = '#00D4A8';
 
 function Tile({ icon, title, lines, highlight }: { icon: ReactNode; title: string; lines: string[]; highlight?: boolean }) {
   return (
-    <div className={`rounded-xl border p-3 text-left ${highlight ? 'border-emerald-300 bg-emerald-50/70' : 'border-gray-200 bg-white'}`}>
-      <div className="flex items-center gap-2 font-semibold text-gray-900 text-sm">{icon}{title}</div>
-      <ul className="mt-1.5 space-y-0.5 text-xs text-gray-600">
+    <div className={`rounded-xl border p-3 text-left ${highlight ? 'border-green-300 bg-green-50/70' : 'border-slate-200 bg-white'}`}>
+      <div className="flex items-center gap-2 font-semibold text-navy-900 text-sm">{icon}{title}</div>
+      <ul className="mt-1.5 space-y-0.5 text-xs text-slate-600">
         {lines.map(l => <li key={l}>· {l}</li>)}
       </ul>
     </div>
@@ -38,8 +38,8 @@ const STEPS: Step[] = [
     text: "En plus du simulateur, vous pouvez désormais suivre les actions que vous détenez réellement via votre SGI. Les deux espaces sont séparés : votre simulation ne change pas.",
     visual: (
       <div className="grid grid-cols-2 gap-2">
-        <Tile icon={<GraduationCap className="w-4 h-4 text-blue-600" />} title="Simulateur" lines={["S'entraîner sans risque", 'XP, défis, classement']} />
-        <Tile icon={<Wallet className="w-4 h-4 text-emerald-600" />} title="Portefeuille réel" lines={['Vos vraies lignes', 'Privé, hors classement']} highlight />
+        <Tile icon={<GraduationCap className="w-4 h-4 text-navy-700" />} title="Simulateur" lines={["S'entraîner sans risque", 'XP, défis, classement']} />
+        <Tile icon={<Wallet className="w-4 h-4 text-green-600" />} title="Portefeuille réel" lines={['Vos vraies lignes', 'Privé, hors classement']} highlight />
       </div>
     ),
   },
@@ -50,10 +50,10 @@ const STEPS: Step[] = [
     visual: (
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
-          <Tile icon={<Camera className="w-4 h-4 text-indigo-600" />} title="Snapshot" lines={['Titre, quantité, PRU', 'Prêt en 2 minutes']} />
-          <Tile icon={<ListOrdered className="w-4 h-4 text-indigo-600" />} title="Relevé complet" lines={['Achats et ventes datés', 'Historique exact']} />
+          <Tile icon={<Camera className="w-4 h-4 text-navy-700" />} title="Snapshot" lines={['Titre, quantité, PRU', 'Prêt en 2 minutes']} />
+          <Tile icon={<ListOrdered className="w-4 h-4 text-navy-700" />} title="Relevé complet" lines={['Achats et ventes datés', 'Historique exact']} />
         </div>
-        <div className="flex items-center justify-center gap-4 text-xs text-gray-600">
+        <div className="flex items-center justify-center gap-4 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> CSV / Excel de votre SGI</span>
           <span className="inline-flex items-center gap-1"><PencilLine className="w-3.5 h-3.5" /> ou saisie manuelle</span>
         </div>
@@ -65,11 +65,11 @@ const STEPS: Step[] = [
     title: 'Chaque ligne est contrôlée',
     text: "Titre coté à la date indiquée, cours plausible ce jour-là, splits détectés avec correction en un clic. Rien n'est enregistré tant qu'une ligne bloquante subsiste.",
     visual: (
-      <div className="rounded-xl border border-gray-200 bg-white divide-y divide-gray-100 text-xs text-left">
-        <p className="px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /><span><b>SNTS</b> · 10 titres · cours dans la fourchette du jour</span></p>
-        <p className="px-3 py-2 flex items-center gap-2 bg-amber-50/60"><AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" /><span><b>Ligne ajustée</b> · cours saisi après un split → <span className="text-indigo-700 font-medium">Ajuster</span></span></p>
+      <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100 text-xs text-left">
+        <p className="px-3 py-2 flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" /><span><b>SNTS</b> · 10 titres · cours dans la fourchette du jour</span></p>
+        <p className="px-3 py-2 flex items-center gap-2 bg-amber-50/60"><AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" /><span><b>Ligne ajustée</b> · cours saisi après un split → <span className="text-navy-700 font-medium">Ajuster</span></span></p>
         <p className="px-3 py-2 flex items-center gap-2 bg-red-50/60"><XOctagon className="w-4 h-4 text-red-600 shrink-0" /><span><b>ORAC</b> en 2020 · titre pas encore coté à cette date</span></p>
-        <p className="px-3 py-1.5 text-[11px] text-gray-400">Exemple illustratif</p>
+        <p className="px-3 py-1.5 text-[11px] text-slate-400">Exemple illustratif</p>
       </div>
     ),
   },
@@ -79,18 +79,18 @@ const STEPS: Step[] = [
     text: "Valorisation au dernier cours BRVM, plus-value latente et réalisée, allocation par titre et par secteur, reporting SIMBA.",
     visual: (
       <div className="space-y-2">
-        <div className="rounded-xl bg-gradient-to-br from-slate-900 to-indigo-800 text-white p-3 text-left">
-          <p className="text-[11px] text-indigo-200">Valeur totale</p>
+        <div className="rounded-xl bg-navy-700 text-white p-3 text-left">
+          <p className="text-[11px] text-white/75">Valeur totale</p>
           <div className="mt-1.5 flex h-2 rounded-full overflow-hidden">
-            <span className="bg-indigo-400" style={{ width: '42%' }} />
-            <span className="bg-emerald-400" style={{ width: '26%' }} />
+            <span className="bg-navy-400" style={{ width: '42%' }} />
+            <span className="bg-green-400" style={{ width: '26%' }} />
             <span className="bg-amber-400" style={{ width: '18%' }} />
             <span className="bg-slate-400" style={{ width: '14%' }} />
           </div>
-          <p className="mt-1.5 text-[11px] text-indigo-200 flex items-center gap-1"><PieChart className="w-3 h-3" /> Allocation par secteur</p>
+          <p className="mt-1.5 text-[11px] text-white/75 flex items-center gap-1"><PieChart className="w-3 h-3" /> Allocation par secteur</p>
         </div>
-        <p className="flex items-start gap-2 text-xs text-gray-600 text-left">
-          <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-gray-500" />
+        <p className="flex items-start gap-2 text-xs text-slate-600 text-left">
+          <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-slate-500" />
           Données visibles par vous seul, aucun classement, aucune XP. AfriBourse fournit un reporting factuel, sans recommandation d'achat ou de vente.
         </p>
       </div>
@@ -172,10 +172,10 @@ export default function RealPortfolioGuide({ open, onStep, onImport, onClose }: 
 
         {/* Contenu */}
         <div className="px-6 pt-5 pb-4">
-          <p className="text-sm text-gray-600 text-center">{s.text}</p>
+          <p className="text-sm text-slate-600 text-center">{s.text}</p>
           <div className="mt-4">{s.visual}</div>
           {last && (
-            <p className="mt-4 text-xs text-gray-500 text-center">
+            <p className="mt-4 text-xs text-slate-500 text-center">
               Accessible à tout moment depuis le menu de votre compte → <b>Portefeuille réel</b>.
             </p>
           )}
@@ -204,18 +204,18 @@ export default function RealPortfolioGuide({ open, onStep, onImport, onClose }: 
               >
                 <Upload className="w-4 h-4" /> Importer mon portefeuille
               </button>
-              <button onClick={() => onClose('later')} className="w-full py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50">
+              <button onClick={() => onClose('later')} className="w-full py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50">
                 Plus tard
               </button>
             </div>
           ) : (
             <div className="flex items-center gap-2">
               {step > 0 ? (
-                <button onClick={() => setStep(step - 1)} className="p-3 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50" aria-label="Étape précédente">
+                <button onClick={() => setStep(step - 1)} className="p-3 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Étape précédente">
                   <ArrowLeft className="w-4 h-4" />
                 </button>
               ) : (
-                <button onClick={() => onClose('later')} className="px-4 py-3 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-50">
+                <button onClick={() => onClose('later')} className="px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50">
                   Passer
                 </button>
               )}

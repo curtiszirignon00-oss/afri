@@ -7,6 +7,7 @@ import { prisma } from '../config/database';
 import { calculateLevelFromXP } from './xp.service';
 import { getPortfolioSummary } from './portfolio.service.prisma';
 import { getWatchlistByUserId } from './watchlist.service.prisma';
+import { sanitizeSocialLinks } from '../utils/safeUrl';
 
 // Liste des noms d'utilisateur réservés pour la plateforme
 const RESERVED_USERNAMES = [
@@ -368,7 +369,7 @@ export async function updateProfileSocial(userId: string, data: any) {
     if (data.banner_url !== undefined) profileUpdateData.banner_url = data.banner_url;
     if (data.banner_color !== undefined) profileUpdateData.banner_color = data.banner_color;
     if (data.banner_type !== undefined) profileUpdateData.banner_type = data.banner_type;
-    if (data.social_links !== undefined) profileUpdateData.social_links = data.social_links;
+    if (data.social_links !== undefined) profileUpdateData.social_links = sanitizeSocialLinks(data.social_links);
     if (data.specialty_tags !== undefined) {
       // Limiter à 8 tags non vides, dédupliqués
       profileUpdateData.specialty_tags = Array.from(

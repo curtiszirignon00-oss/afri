@@ -17,11 +17,11 @@ export default function ErrorMessage({
 }: ErrorMessageProps) {
   const content = (
     <div className="flex flex-col items-center justify-center text-center">
-      <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
-        <AlertTriangle className="w-8 h-8 text-red-600" />
+      <div className="w-14 h-14 bg-red-50 rounded-2xl flex items-center justify-center mb-4">
+        <AlertTriangle className="w-7 h-7 text-red-600" aria-hidden="true" />
       </div>
-      <h3 className="text-xl font-bold text-gray-900 mb-2">{title}</h3>
-      <p className="text-gray-600 mb-6 max-w-md">{message}</p>
+      <h3 className="text-xl font-extrabold text-navy-700 mb-2">{title}</h3>
+      <p className="text-slate-600 mb-6 max-w-md">{message}</p>
       {onRetry && (
         <Button variant="primary" onClick={onRetry}>
           <RefreshCw className="w-4 h-4 mr-2" />
@@ -33,14 +33,14 @@ export default function ErrorMessage({
 
   if (fullScreen) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50 p-4">
+      <div className="flex items-center justify-center min-h-[70vh] bg-white p-4" role="alert">
         {content}
       </div>
     );
   }
 
   return (
-    <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+    <div className="border-l-2 border-red-500 bg-red-50 p-6" role="alert">
       {content}
     </div>
   );

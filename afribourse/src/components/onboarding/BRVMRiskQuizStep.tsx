@@ -89,13 +89,13 @@ export default function BRVMRiskQuizStep({ onNext, onBack }: Props) {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Votre profil de risque</h2>
-          <p className="text-gray-600 mt-1">Basé sur vos réponses aux scénarios BRVM</p>
+          <h2 className="text-2xl font-bold text-navy-900">Votre profil de risque</h2>
+          <p className="text-slate-600 mt-1">Basé sur vos réponses aux scénarios BRVM</p>
         </div>
 
-        <div className="bg-emerald-50 rounded-xl p-6 text-center space-y-2">
-          <div className="text-4xl font-bold text-emerald-700">{info.label}</div>
-          <p className="text-emerald-600 text-sm">{info.desc}</p>
+        <div className="bg-green-50 rounded-xl p-6 text-center space-y-2">
+          <div className="text-4xl font-bold text-green-700">{info.label}</div>
+          <p className="text-green-600 text-sm">{info.desc}</p>
           <div className="mt-3 flex justify-center gap-1">
             {Array.from({ length: 5 }).map((_, i) => {
               const levels: RiskProfile[] = ['CONSERVATIVE', 'MODERATE', 'BALANCED', 'GROWTH', 'AGGRESSIVE'];
@@ -103,7 +103,7 @@ export default function BRVMRiskQuizStep({ onNext, onBack }: Props) {
               return (
                 <div
                   key={i}
-                  className={`h-2 w-8 rounded-full ${i <= activeIdx ? 'bg-emerald-500' : 'bg-gray-200'}`}
+                  className={`h-2 w-8 rounded-full ${i <= activeIdx ? 'bg-green-500' : 'bg-slate-200'}`}
                 />
               );
             })}
@@ -117,13 +117,13 @@ export default function BRVMRiskQuizStep({ onNext, onBack }: Props) {
               setCurrentQ(0);
               setShowResult(false);
             }}
-            className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50"
+            className="flex-1 py-3 border border-slate-300 text-slate-700 rounded-xl font-medium hover:bg-slate-50"
           >
             Recommencer
           </button>
           <button
             onClick={() => onNext(riskProfile, quizScore)}
-            className="flex-1 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
+            className="flex-1 py-3 bg-green-600 text-white rounded-xl font-medium hover:bg-green-700"
           >
             Continuer
           </button>
@@ -138,31 +138,31 @@ export default function BRVMRiskQuizStep({ onNext, onBack }: Props) {
     <div className="space-y-6">
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-2xl font-bold text-gray-900">Profil de risque</h2>
-          <span className="text-sm text-gray-500">
+          <h2 className="text-2xl font-bold text-navy-900">Profil de risque</h2>
+          <span className="text-sm text-slate-500">
             Question {currentQ + 1} / {totalQuestions}
           </span>
         </div>
-        <div className="w-full bg-gray-200 rounded-full h-1.5">
+        <div className="w-full bg-slate-200 rounded-full h-1.5">
           <div
-            className="bg-emerald-500 h-1.5 rounded-full transition-all"
+            className="bg-green-500 h-1.5 rounded-full transition-all"
             style={{ width: `${((currentQ) / totalQuestions) * 100}%` }}
           />
         </div>
       </div>
 
       {/* Bulle Simba */}
-      <div className="bg-emerald-50 rounded-xl p-4 flex gap-3 items-start">
-        <div className="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+      <div className="bg-green-50 rounded-xl p-4 flex gap-3 items-start">
+        <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
           AI
         </div>
-        <p className="text-sm text-emerald-800">
+        <p className="text-sm text-green-800">
           Scénario réel BRVM — choisissez votre réaction instinctive.
         </p>
       </div>
 
-      <div className="bg-gray-50 rounded-xl p-4">
-        <p className="text-gray-900 font-medium">{question.q}</p>
+      <div className="bg-slate-50 rounded-xl p-4">
+        <p className="text-navy-900 font-medium">{question.q}</p>
       </div>
 
       <div className="space-y-3">
@@ -170,12 +170,12 @@ export default function BRVMRiskQuizStep({ onNext, onBack }: Props) {
           <button
             key={idx}
             onClick={() => handleAnswer(ans.score)}
-            className="w-full flex items-start gap-3 p-4 rounded-xl border-2 border-gray-200 text-left hover:border-emerald-400 hover:bg-emerald-50 transition-all"
+            className="w-full flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 text-left hover:border-green-400 hover:bg-green-50 transition-all"
           >
-            <span className="w-6 h-6 rounded-full bg-gray-200 text-gray-600 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
+            <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
               {String.fromCharCode(65 + idx)}
             </span>
-            <span className="text-gray-800 text-sm">{ans.text}</span>
+            <span className="text-navy-900 text-sm">{ans.text}</span>
           </button>
         ))}
       </div>
@@ -183,7 +183,7 @@ export default function BRVMRiskQuizStep({ onNext, onBack }: Props) {
       {onBack && currentQ === 0 && (
         <button
           onClick={onBack}
-          className="w-full py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50"
+          className="w-full py-3 border border-slate-300 text-slate-700 rounded-xl font-medium hover:bg-slate-50"
         >
           Retour
         </button>

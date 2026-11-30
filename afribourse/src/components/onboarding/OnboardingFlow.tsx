@@ -12,6 +12,7 @@ import AIScoreStep from './AIScoreStep';
 import type { ScoreBreakdown } from './AIScoreStep';
 import AllocationResultStep from './AllocationResultStep';
 import toast from 'react-hot-toast';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 // ─── Écran de bifurcation après étape 4 ──────────────────────────────────────
 function ForkScreen({
@@ -25,15 +26,15 @@ function ForkScreen({
 }) {
     return (
         <div className="space-y-6 text-center">
-            <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
-                <svg className="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
             </div>
 
             <div>
-                <h2 className="text-2xl font-bold text-gray-900">Votre profil de base est prêt !</h2>
-                <p className="text-gray-500 mt-2 text-sm">
+                <h2 className="text-2xl font-bold text-navy-900">Votre profil de base est prêt !</h2>
+                <p className="text-slate-500 mt-2 text-sm">
                     Votre profil de risque a été déterminé. Vous pouvez accéder à votre dashboard
                     maintenant ou continuer pour obtenir votre score investisseur Simba.
                 </p>
@@ -43,7 +44,7 @@ function ForkScreen({
             <button
                 onClick={onDashboard}
                 disabled={isLoading}
-                className="w-full py-4 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-4 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
                 {isLoading ? (
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -61,14 +62,14 @@ function ForkScreen({
             <button
                 onClick={onContinue}
                 disabled={isLoading}
-                className="w-full py-4 border-2 border-emerald-500 text-emerald-700 rounded-xl font-semibold hover:bg-emerald-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-4 border-2 border-green-500 text-green-700 rounded-xl font-semibold hover:bg-green-50 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
-                <span className="text-lg">🎯</span>
+                <span className="text-lg"><AchievementGlyph icon="🎯" className="w-[1em] h-[1em] inline-block" /></span>
                 Continuer — Déterminer mon score investisseur
-                <span className="text-xs bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded-full font-medium">3 étapes</span>
+                <span className="text-xs bg-green-100 text-green-600 px-2 py-0.5 rounded-full font-medium">3 étapes</span>
             </button>
 
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-slate-400">
                 Vous pourrez compléter votre score investisseur plus tard depuis votre profil.
             </p>
         </div>
@@ -246,24 +247,24 @@ export default function OnboardingFlow({ isModal = false, startStep = 1, onDone 
             {/* Progress Bar */}
             <div className="mb-8">
                 <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-gray-700">{progressLabel}</span>
-                    <span className="text-sm text-gray-500">{progressPct}% complété</span>
+                    <span className="text-sm font-medium text-slate-700">{progressLabel}</span>
+                    <span className="text-sm text-slate-500">{progressPct}% complété</span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
+                <div className="w-full bg-slate-200 rounded-full h-2">
                     <div
-                        className="bg-gradient-to-r from-emerald-500 to-blue-500 h-2 rounded-full transition-all duration-300"
+                        className="bg-navy-700 h-2 rounded-full transition-all duration-300"
                         style={{ width: `${progressPct}%` }}
                     />
                 </div>
             </div>
 
             {/* Step Content */}
-            <div className={isModal ? '' : 'bg-white rounded-2xl shadow-xl p-8'}>
+            <div className={isModal ? '' : 'bg-white rounded-2xl p-8 border border-navy-700/10'}>
                 {renderStep()}
             </div>
 
             {!isModal && (
-                <div className="mt-6 text-center text-sm text-gray-500">
+                <div className="mt-6 text-center text-sm text-slate-500">
                     <p>Vos données sont sécurisées et ne seront jamais partagées sans votre consentement</p>
                 </div>
             )}
@@ -275,7 +276,7 @@ export default function OnboardingFlow({ isModal = false, startStep = 1, onDone 
 
     // Mode page complète
     return (
-        <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-blue-50 py-12 px-4">
+        <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-navy-50 py-12 px-4">
             <div className="max-w-3xl mx-auto">{inner}</div>
         </div>
     );

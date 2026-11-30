@@ -9,7 +9,7 @@ import { useDeleteRealTransaction } from '../../hooks/useRealPortfolio';
 const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR');
 const SIDE: Record<RealTransaction['side'], { label: string; cls: string }> = {
   OPENING: { label: 'Ouverture', cls: 'bg-white/10 text-white/80 border border-white/15' },
-  BUY: { label: 'Achat', cls: 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/20' },
+  BUY: { label: 'Achat', cls: 'bg-green-400/15 text-green-200 border border-green-300/20' },
   SELL: { label: 'Vente', cls: 'bg-rose-400/15 text-rose-200 border border-rose-300/20' },
 };
 interface Props {
@@ -34,7 +34,7 @@ export default function RealTransactionsList({ transactions, loading, onEdit }: 
 
   return (
     <div className="glass-card rounded-3xl p-5 md:p-6">
-      <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><History className="w-5 h-5 text-orange-300" /> Historique des transactions</h3>
+      <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><History className="w-5 h-5 text-brand-400" /> Historique des transactions</h3>
       {loading ? (
         <div className="h-32 animate-pulse bg-white/5 rounded-2xl" />
       ) : transactions.length === 0 ? (
@@ -64,7 +64,7 @@ export default function RealTransactionsList({ transactions, loading, onEdit }: 
             ))}
           </ul>
           {transactions.length > 8 && (
-            <button onClick={() => setShowAll(v => !v)} className="mt-3 text-sm font-medium text-orange-300 hover:text-orange-200">
+            <button onClick={() => setShowAll(v => !v)} className="mt-3 text-sm font-medium text-brand-400 hover:text-brand-400">
               {showAll ? 'Réduire' : `Voir les ${transactions.length} transactions`}
             </button>
           )}

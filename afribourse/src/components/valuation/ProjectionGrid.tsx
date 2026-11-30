@@ -98,13 +98,13 @@ export default function ProjectionGrid({
   };
 
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-6">
+    <section className="bg-white rounded-xl border border-slate-200 p-6">
       <header className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-bold" style={{ color: NAVY }}>
             Projection
           </h3>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-500">
             Montants en millions de FCFA, valeurs par action en FCFA. Cliquez une cellule
             grasse pour la forcer.
           </p>
@@ -113,7 +113,7 @@ export default function ProjectionGrid({
           <button
             type="button"
             onClick={onClearAll}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {forcedCount} valeur{forcedCount > 1 ? 's' : ''} forcée{forcedCount > 1 ? 's' : ''}
@@ -124,14 +124,14 @@ export default function ProjectionGrid({
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
-            <tr className="border-b border-gray-200">
-              <th className="py-2 pr-4 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+            <tr className="border-b border-slate-200">
+              <th className="py-2 pr-4 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
                 Poste
               </th>
               {years.map((y) => (
                 <th
                   key={y.year}
-                  className="py-2 px-2 text-right text-xs font-bold uppercase tracking-wide text-gray-500"
+                  className="py-2 px-2 text-right text-xs font-bold uppercase tracking-wide text-slate-500"
                 >
                   {y.year}
                 </th>
@@ -140,10 +140,10 @@ export default function ProjectionGrid({
           </thead>
           <tbody>
             {LINES.map((line) => (
-              <tr key={line.key} className="border-b border-gray-50 last:border-0">
+              <tr key={line.key} className="border-b border-slate-50 last:border-0">
                 <td
                   className={`py-1.5 pr-4 whitespace-nowrap ${
-                    line.emphasis ? 'font-bold' : line.indent ? 'pl-4 text-gray-500' : 'text-gray-700'
+                    line.emphasis ? 'font-bold' : line.indent ? 'pl-4 text-slate-500' : 'text-slate-700'
                   }`}
                   style={line.emphasis ? { color: NAVY } : undefined}
                 >
@@ -168,7 +168,7 @@ export default function ProjectionGrid({
                             if (e.key === 'Enter') commit(line.key as OverridableLine, y.year);
                             if (e.key === 'Escape') setEditing(null);
                           }}
-                          className="w-full rounded border border-orange-500 px-1.5 py-1 text-right text-sm tabular-nums focus:outline-none"
+                          className="w-full rounded border border-brand-500 px-1.5 py-1 text-right text-sm tabular-nums focus:outline-none"
                         />
                       </td>
                     );
@@ -188,8 +188,8 @@ export default function ProjectionGrid({
                       }
                       title={forced ? `Calcul automatique : ${format(rawValue(y, line.key), line.format)}` : undefined}
                       className={`py-1.5 px-2 text-right tabular-nums ${
-                        line.emphasis ? 'font-bold' : line.indent ? 'text-gray-500' : 'text-gray-800'
-                      } ${clickable ? 'cursor-pointer rounded hover:bg-orange-50' : ''} ${
+                        line.emphasis ? 'font-bold' : line.indent ? 'text-slate-500' : 'text-navy-900'
+                      } ${clickable ? 'cursor-pointer rounded hover:bg-brand-50' : ''} ${
                         line.key === 'fcff' && value < 0 ? 'text-red-600' : ''
                       }`}
                       style={line.emphasis && !(line.key === 'fcff' && value < 0) ? { color: NAVY } : undefined}
@@ -209,7 +209,7 @@ export default function ProjectionGrid({
                                 e.stopPropagation();
                                 onOverride(line.key as OverridableLine, y.year, null);
                               }}
-                              className="ml-1 text-[10px] text-gray-400 hover:text-gray-700"
+                              className="ml-1 text-[10px] text-slate-400 hover:text-slate-700"
                               title="Revenir au calcul automatique"
                             >
                               ↺
@@ -226,7 +226,7 @@ export default function ProjectionGrid({
         </table>
       </div>
 
-      <p className="mt-3 text-[11px] text-gray-400">
+      <p className="mt-3 text-[11px] text-slate-400">
         Une valeur forcée est marquée d'un point orange ; les exercices suivants se
         recalculent à partir d'elle.
       </p>

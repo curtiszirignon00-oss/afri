@@ -69,39 +69,39 @@ export default function RealPortfolioDiscovery() {
   return (
     <>
       {showBanner && (
-        <div className="mb-6 relative overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-indigo-50 p-4 sm:p-5">
+        <div className="mb-6 relative overflow-hidden rounded-2xl border border-green-200 bg-gradient-to-r from-green-50 via-white to-navy-50 p-4 sm:p-5">
           <button
             onClick={() => { record.mutate('banner_dismissed'); trackRealPortfolioBanner('dismissed'); }}
-            className="absolute top-2.5 right-2.5 p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-white"
+            className="absolute top-2.5 right-2.5 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white"
             aria-label="Masquer"
           >
             <X className="w-4 h-4" />
           </button>
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 pr-6">
-            <span className="shrink-0 inline-flex w-11 h-11 items-center justify-center rounded-xl bg-emerald-600 text-white">
+            <span className="shrink-0 inline-flex w-11 h-11 items-center justify-center rounded-xl bg-green-600 text-white">
               <Wallet className="w-6 h-6" />
             </span>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold uppercase tracking-wide">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-600 text-white text-[11px] font-bold uppercase tracking-wide">
                   <Sparkles className="w-3 h-3" /> Nouveau
                 </span>
-                <h3 className="font-bold text-gray-900">Suivez votre vrai portefeuille BRVM</h3>
+                <h3 className="font-bold text-navy-900">Suivez votre vrai portefeuille BRVM</h3>
               </div>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-slate-600">
                 Importez les lignes détenues chez votre SGI : contrôle automatique, valorisation au dernier cours, performance et allocation. Votre simulateur reste inchangé.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
               <button
                 onClick={() => { setTrigger('banner'); setOpen(true); trackRealPortfolioBanner('discover_clicked'); trackRealPortfolioGuide('shown', { audience, trigger: 'banner' }); }}
-                className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-800 hover:bg-gray-50"
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-navy-900 hover:bg-slate-50"
               >
                 Découvrir
               </button>
               <button
                 onClick={() => { trackRealPortfolioBanner('import_clicked'); navigate('/portefeuille-reel/import'); }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-700"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-600 text-sm font-semibold text-white hover:bg-green-700"
               >
                 <Upload className="w-4 h-4" /> Importer
               </button>

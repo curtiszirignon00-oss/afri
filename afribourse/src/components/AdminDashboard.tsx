@@ -17,10 +17,6 @@ import {
   Eye,
   MousePointerClick,
   Shield,
-  Flag,
-  AlertTriangle,
-  Ban,
-  FileText,
   Download,
   Pencil,
   Trash,
@@ -40,12 +36,14 @@ import {
   AlertCircle,
   X,
 } from 'lucide-react';
-import { useModerationStats, useReports } from '../hooks/useModeration';
 import ModerationSection from './moderation/ModerationSection';
 import AdminArticleEditor from './AdminArticleEditor';
 import AdminCertificates from './admin/AdminCertificates';
 import AdminAmbassadors from './admin/AdminAmbassadors';
 import AdminClientErrors from './admin/AdminClientErrors';
+import AdminAIUsage from './admin/AdminAIUsage';
+import AdminFormationFunnel from './admin/AdminFormationFunnel';
+import AdminReviews from './admin/AdminReviews';
 
 interface UserStats {
   total: number;
@@ -1174,6 +1172,12 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {/* Avis utilisateurs — modération (sollicitation in-app + page d'accueil) */}
+        <AdminReviews />
+
+        {/* Entonnoir /formation + prospects à relancer (visites, étapes, paiements) */}
+        <AdminFormationFunnel />
+
         {/* Prospects Formation — clics sur « Payer » + numéro (page /formation) */}
         <div className="bg-white rounded-xl shadow-md overflow-hidden mb-8">
           <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between flex-wrap gap-3">
@@ -1454,6 +1458,8 @@ export default function AdminDashboard() {
                           coach: '💬 Coach SIMBA',
                           'market-analysis': '📈 Analyse de marché',
                           'stock-analysis': '🔍 Analyse action',
+                          portfolio: '💼 Conseiller portefeuille',
+                          'real-portfolio': '📑 Reporting portefeuille réel',
                         };
                         return (
                           <div key={endpoint}>
@@ -1487,6 +1493,9 @@ export default function AdminDashboard() {
             <div className="bg-white rounded-xl p-8 text-center text-gray-400">Chargement des stats feedback…</div>
           )}
         </div>
+
+        {/* Consommation IA : tokens par modèle / fonction, relais, quotas */}
+        <AdminAIUsage />
 
         {/* ═══════════════════════════════════════════ */}
         {/* WEBINAIRES — INSCRIPTIONS & PAIEMENTS      */}
@@ -1813,7 +1822,7 @@ export default function AdminDashboard() {
 
           {/* Editor modal */}
           {editorMode !== 'none' && (
-            <div className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center overflow-y-auto py-4 px-4">
+            <div className="fixed inset-0 z-[60] bg-black/50 flex items-start justify-center overflow-y-auto py-4 px-4">
               <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl min-h-[80vh] flex flex-col">
                 <AdminArticleEditor
                   articleId={editorMode === 'edit' ? editingArticle?.id : undefined}

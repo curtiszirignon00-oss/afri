@@ -1,4 +1,5 @@
-import cron from 'node-cron';
+import { runDailyMarketDataCheck } from '../services/marketDataQuality.service';
+import cron from './scheduler';
 import { scrapeStock, scrapeIndex } from '../services/scraping.service';
 import { saveIndices, saveCurrentDayIndexHistory } from '../services/index.service.prisma';
 import { saveStocks } from '../services/stock.service.prisma';
@@ -12,9 +13,10 @@ import {
 import { sendPriceAlertEmail } from '../services/email.service';
 import { notifyPriceAlert } from '../services/notification.service';
 import { updateROIRankStreaks } from '../services/gamification-leaderboard.service';
-import { checkWatchlistSignals } from '../services/watchlist-signal.service';
+import { checkMultiCriteriaAlerts } from '../services/alertRules.service';
 import { sendWeeklyWatchlistSummaries } from '../services/watchlist-summary.service';
 import { precomputeStockAnalyses } from '../services/stock-ai-analysis.service';
+import { purgeOldUsageLogs } from '../ai/usageLog';
 import prisma from '../config/prisma';
 
 // Tous les crons sont exprimés en UTC : la BRVM siège à Abidjan (GMT+0), donc
@@ -63,16 +65,19 @@ cron.schedule('0 18 * * 1-5', async () => {
         await saveCurrentDayHistory();
         await saveCurrentDayIndexHistory();
 
+        // Contrôle des données du jour : signale, ne corrige rien
+        try {
+            await runDailyMarketDataCheck();
+        } catch (err) {
+            console.error('❌ Erreur contrôle qualité des données de marché:', err);
+        }
+
         // Mettre à jour les streaks de position ROI sandbox (1x/jour après clôture)
         await updateROIRankStreaks();
 
-        // 👁️ Vérifier les signaux watchlist et notifier les utilisateurs
-        try {
-            const result = await checkWatchlistSignals();
-            console.log(`👁️ Signaux watchlist: ${result.notificationsSent} notif(s) envoyée(s) à ${result.usersProcessed} utilisateur(s)`);
-        } catch (err) {
-            console.error('❌ Erreur checkWatchlistSignals:', err);
-        }
+        // Les notifications « Signal Achat fort / Vente forte » de la watchlist sont arrêtées
+        // (nov. 2026) : la watchlist affiche le Score SIMBA et chaque utilisateur définit
+        // ses propres alertes multicritères (services/alertRules.service.ts).
     } catch (error) {
         console.error('❌ Erreur lors des tâches de clôture:', error);
     }
@@ -94,6 +99,8 @@ cron.schedule('0 3 * * *', async () => {
     try {
         const deleted = await purgeOldIntradaySnapshots(400);
         console.log(`🧹 Purge snapshots intraday: ${deleted} supprimés`);
+        // Journal d'usage IA : 90 jours suffisent pour le suivi
+        await purgeOldUsageLogs(90).catch((err) => console.error('❌ Erreur purge journal IA:', err));
     } catch (error) {
         console.error('❌ Erreur purge snapshots intraday:', error);
     }
@@ -104,7 +111,19 @@ async function checkPriceAlerts() {
     try {
         console.log('🔔 Vérification des alertes de prix...');
 
-        const activeAlerts = await getActiveAlerts();
+        const allActive = await getActiveAlerts();
+
+        // Alertes multicritères de la watchlist : contrôlées ensemble (un seul chargement des données)
+        const multi = allActive.filter(a => a.alert_type === 'MULTI');
+        if (multi.length > 0) {
+            try {
+                const fired = await checkMultiCriteriaAlerts(multi);
+                console.log(`🔔 Alertes multicritères : ${fired} déclenchée(s) sur ${multi.length}`);
+            } catch (err) {
+                console.error('❌ Erreur alertes multicritères:', err);
+            }
+        }
+        const activeAlerts = allActive.filter(a => a.alert_type !== 'MULTI');
 
         if (activeAlerts.length === 0) {
             console.log('ℹ️  Aucune alerte active à vérifier');

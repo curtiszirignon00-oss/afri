@@ -18,16 +18,16 @@ export default function PeriodSelector({ selected, onChange }: PeriodSelectorPro
     ];
 
     return (
-        <div className="inline-flex rounded-lg border border-gray-300 bg-white overflow-hidden">
-            {periods.map((p, index) => (
+        <div className="inline-flex gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label="Période">
+            {periods.map((p) => (
                 <button
                     key={p.value}
+                    type="button"
+                    aria-pressed={selected === p.value}
                     onClick={() => onChange(p.value)}
-                    className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                        selected === p.value
-                            ? 'bg-blue-600 text-white'
-                            : 'text-gray-700 hover:bg-gray-50'
-                    } ${index > 0 ? 'border-l border-gray-300' : ''}`}
+                    className={`min-w-[40px] h-8 px-2.5 rounded-md text-xs font-bold transition cursor-pointer ${
+                        selected === p.value ? 'bg-white text-navy-700 shadow-sm' : 'text-slate-500 hover:text-navy-700'
+                    }`}
                 >
                     {p.label}
                 </button>

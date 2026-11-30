@@ -160,12 +160,12 @@ export default function LightweightChart({ data, symbol }: LightweightChartProps
 
   if (error) {
     return (
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <h3 className="text-xl font-bold text-gray-900 mb-4">{symbol} - Erreur</h3>
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 className="text-xl font-bold text-navy-900 mb-4">{symbol} - Erreur</h3>
         <div className="flex items-center justify-center h-96">
           <div className="text-center">
             <p className="text-red-600 font-semibold mb-2">Erreur lors du chargement du graphique</p>
-            <p className="text-gray-500 text-sm">{error}</p>
+            <p className="text-slate-500 text-sm">{error}</p>
           </div>
         </div>
       </div>
@@ -174,9 +174,9 @@ export default function LightweightChart({ data, symbol }: LightweightChartProps
 
   if (!data || data.length === 0) {
     return (
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <h3 className="text-xl font-bold text-gray-900 mb-4">{symbol}</h3>
-        <div className="flex items-center justify-center h-96 text-gray-500">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 className="text-xl font-bold text-navy-900 mb-4">{symbol}</h3>
+        <div className="flex items-center justify-center h-96 text-slate-500">
           <p>Aucune donnée disponible</p>
         </div>
       </div>
@@ -184,8 +184,8 @@ export default function LightweightChart({ data, symbol }: LightweightChartProps
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-      <h3 className="text-xl font-bold text-gray-900 mb-4">
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h3 className="text-xl font-bold text-navy-900 mb-4">
         {symbol} - Graphique TradingView
       </h3>
       <div

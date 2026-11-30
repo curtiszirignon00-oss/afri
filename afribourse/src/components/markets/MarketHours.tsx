@@ -26,7 +26,7 @@ function formatCountdown(ms: number): string {
 }
 
 const TONE_STYLES: Record<Tone, { dot: string; text: string; pulse: boolean }> = {
-  live:    { dot: 'bg-emerald-400', text: 'text-emerald-300', pulse: true },
+  live:    { dot: 'bg-green-400', text: 'text-green-300', pulse: true },
   auction: { dot: 'bg-amber-400',   text: 'text-amber-300',   pulse: true },
   closed:  { dot: 'bg-slate-500',   text: 'text-slate-400',   pulse: false },
 };
@@ -45,7 +45,7 @@ export default function MarketHours() {
   const remaining = state.target.getTime() - now.getTime();
 
   return (
-    <div className="bg-slate-900 text-white">
+    <div className="bg-navy-900 text-white border-b-2 border-brand-500">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm">
         {/* État actuel */}
         <span className="flex items-center gap-2 min-w-0">

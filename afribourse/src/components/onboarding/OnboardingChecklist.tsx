@@ -2,19 +2,21 @@ import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Check, ArrowRight, Trophy, ChevronUp } from 'lucide-react';
 import { useOnboardingGuideContext } from '../../context/OnboardingGuideContext';
+import { MODULE_ZERO_URL } from '../../hooks/useOnboardingGuide';
 
+// Ordre du parcours : d'abord choisir et acheter sa première action, puis le module 0.
 const ITEMS = [
   {
-    key: 'cours' as const,
-    label: 'Terminer un module',
-    xp: '+50 XP',
-    route: '/learn',
-  },
-  {
     key: 'achat' as const,
-    label: 'Acheter une action',
+    label: 'Choisir et acheter ta 1re action',
     xp: null,
     route: '/markets',
+  },
+  {
+    key: 'cours' as const,
+    label: 'Terminer le module 0',
+    xp: '+200 XP',
+    route: MODULE_ZERO_URL,
   },
 ];
 
@@ -23,12 +25,16 @@ const MS_48H = 48 * 60 * 60 * 1000;
 export default function OnboardingChecklist() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { isActive, steps, completedCount, isComplete, isChecklistVisible, startedAt } =
+  const { isActive, steps, completedCount, isComplete, isChecklistVisible, startedAt, skipJourney } =
     useOnboardingGuideContext();
-  const [collapsed, setCollapsed] = useState(false);
+  // Sur téléphone, la liste démarre repliée (pastille) pour ne pas recouvrir la page.
+  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
 
   if (!isActive || !isChecklistVisible) return null;
-  if (pathname.startsWith('/onboarding') || pathname.startsWith('/survey') || pathname.startsWith('/premier-trade')) return null;
+  if (pathname.startsWith('/onboarding') || pathname.startsWith('/survey') || pathname.startsWith('/premier-trade') || pathname.startsWith('/bienvenue')) return null;
+  // Fiche action : le coin inférieur droit est occupé par les boutons « Acheter / vendre » et SIMBA,
+  // et le bandeau d'étape y donne déjà la consigne.
+  if (pathname.startsWith('/stock/')) return null;
 
   const progress = (completedCount / 2) * 100;
   const past48h = startedAt > 0 && Date.now() - startedAt >= MS_48H;
@@ -61,7 +67,7 @@ export default function OnboardingChecklist() {
   return (
     <>
       <div
-        className="fixed z-40 rounded-xl shadow-xl border border-gray-200 bg-white overflow-hidden"
+        className="fixed z-40 rounded-xl shadow-xl border border-slate-200 bg-white overflow-hidden"
         style={{
           bottom: '24px',
           right: '24px',
@@ -83,7 +89,7 @@ export default function OnboardingChecklist() {
         </button>
 
         {/* Progress bar */}
-        <div className="h-1 bg-gray-100">
+        <div className="h-1 bg-slate-100">
           <div
             className="h-1 transition-all duration-500"
             style={{ width: `${progress}%`, backgroundColor: '#00D4A8' }}
@@ -95,8 +101,8 @@ export default function OnboardingChecklist() {
           {isComplete ? (
             <div className="flex flex-col items-center gap-2 py-3 text-center">
               <Trophy className="w-8 h-8" style={{ color: '#00D4A8' }} />
-              <p className="text-xs font-semibold text-gray-800">Parcours terminé !</p>
-              <p className="text-xs text-gray-500">Bravo, tu es prêt(e) à investir</p>
+              <p className="text-xs font-semibold text-navy-900">Parcours terminé !</p>
+              <p className="text-xs text-slate-500">Bravo, tu es prêt(e) à investir</p>
             </div>
           ) : (
             <>
@@ -109,12 +115,12 @@ export default function OnboardingChecklist() {
                         disabled={done}
                         onClick={() => navigate(route)}
                         className={`w-full flex items-center gap-2 px-2 py-2 rounded-lg text-left text-xs transition-colors ${
-                          done ? 'text-gray-400 cursor-default' : 'text-gray-700 hover:bg-gray-50'
+                          done ? 'text-slate-400 cursor-default' : 'text-slate-700 hover:bg-slate-50'
                         }`}
                       >
                         <span
                           className={`flex-shrink-0 w-4 h-4 rounded-full border flex items-center justify-center ${
-                            done ? 'border-transparent' : 'border-gray-300'
+                            done ? 'border-transparent' : 'border-slate-300'
                           }`}
                           style={done ? { backgroundColor: '#00D4A8' } : {}}
                         >
@@ -127,7 +133,7 @@ export default function OnboardingChecklist() {
                           </span>
                         )}
                         {!done && !xp && (
-                          <ArrowRight className="w-3 h-3 ml-auto text-gray-400 flex-shrink-0" />
+                          <ArrowRight className="w-3 h-3 ml-auto text-slate-400 flex-shrink-0" />
                         )}
                       </button>
                     </li>
@@ -140,8 +146,16 @@ export default function OnboardingChecklist() {
                 className="mt-2 mx-1 px-2 py-1.5 rounded-lg text-xs text-center"
                 style={{ backgroundColor: 'rgba(0,212,168,0.08)', color: '#00b894' }}
               >
-                🎁 Badge <strong>Éveillé</strong> débloqué à 2/2
+                Badge <strong>Éveillé</strong> débloqué à 2/2
               </div>
+
+              <button
+                type="button"
+                onClick={skipJourney}
+                className="mt-1.5 w-full py-1.5 text-[11px] text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              >
+                Passer le parcours
+              </button>
 
               {/* 48h urgency */}
               {past48h && (

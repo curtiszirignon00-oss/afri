@@ -15,6 +15,7 @@ export * from './cost-of-debt';
 export * from './projection';
 export * from './methods';
 export * from './scenarios';
+export * from './auto';
 
 import { computeCostOfCapital } from './cost-of-capital';
 import {

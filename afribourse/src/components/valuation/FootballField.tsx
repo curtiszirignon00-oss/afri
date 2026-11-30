@@ -32,12 +32,12 @@ export default function FootballField({ result }: { result: ValuationEngineResul
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
 
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-6">
+    <section className="bg-white rounded-xl border border-slate-200 p-6">
       <header className="mb-1">
         <h3 className="text-lg font-bold" style={{ color: NAVY }}>
           Fourchettes de valorisation
         </h3>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-slate-500">
           Amplitude sur les trois scénarios. Le trait vertical marque le cas de base.
         </p>
       </header>
@@ -51,17 +51,17 @@ export default function FootballField({ result }: { result: ValuationEngineResul
           return (
             <div key={row.key}>
               <div className="flex items-baseline justify-between mb-1.5">
-                <span className="text-sm font-medium text-gray-700">{row.label}</span>
+                <span className="text-sm font-medium text-slate-700">{row.label}</span>
                 <span className="text-sm font-bold tabular-nums" style={{ color: NAVY }}>
                   {flat ? formatPerShare(base) : `${formatPerShare(lo)} — ${formatPerShare(hi)}`}
                 </span>
               </div>
 
-              <div className="relative h-7 rounded bg-gray-100">
+              <div className="relative h-7 rounded bg-slate-100">
                 {/* Repère du zéro, utile dès qu'une méthode ressort négative. */}
                 {min < 0 && max > 0 && (
                   <div
-                    className="absolute top-0 bottom-0 w-px bg-gray-400"
+                    className="absolute top-0 bottom-0 w-px bg-slate-400"
                     style={{ left: `${pct(0)}%` }}
                     aria-hidden
                   />
@@ -76,7 +76,7 @@ export default function FootballField({ result }: { result: ValuationEngineResul
                   }}
                 />
                 <div
-                  className="absolute top-0 bottom-0 w-0.5 bg-gray-900"
+                  className="absolute top-0 bottom-0 w-0.5 bg-navy-900"
                   style={{ left: `${pct(base)}%` }}
                   title={`Cas de base : ${formatPerShare(base)}`}
                 />
@@ -94,9 +94,9 @@ export default function FootballField({ result }: { result: ValuationEngineResul
       </div>
 
       {price !== null && (
-        <footer className="mt-6 pt-4 border-t border-gray-100 flex flex-wrap items-baseline gap-x-8 gap-y-2">
+        <footer className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-baseline gap-x-8 gap-y-2">
           <div>
-            <span className="text-xs uppercase tracking-wide text-gray-500">Cours</span>
+            <span className="text-xs uppercase tracking-wide text-slate-500">Cours</span>
             <p className="text-lg font-bold" style={{ color: ORANGE }}>
               {formatPerShare(price)}
             </p>
@@ -105,7 +105,7 @@ export default function FootballField({ result }: { result: ValuationEngineResul
             const up = formatUpside(result.upside[id]);
             return (
               <div key={id}>
-                <span className="text-xs uppercase tracking-wide text-gray-500">
+                <span className="text-xs uppercase tracking-wide text-slate-500">
                   {id === 'pessimistic' ? 'Pessimiste' : id === 'base' ? 'Base' : 'Optimiste'}
                 </span>
                 <p className={`text-lg font-bold ${up.className}`}>{up.text}</p>

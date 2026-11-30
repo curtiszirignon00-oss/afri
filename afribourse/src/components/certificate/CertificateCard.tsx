@@ -55,7 +55,7 @@ export default function CertificateCard({ cert }: Props) {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
       {/* Miniature */}
       <div
         className="relative cursor-pointer"
@@ -65,7 +65,7 @@ export default function CertificateCard({ cert }: Props) {
           <img
             src={ogImageUrl}
             alt={`Certificat ${cert.module.name}`}
-            className="w-full aspect-video object-cover bg-gray-100"
+            className="w-full aspect-video object-cover bg-slate-100"
             onError={() => setImgError(true)}
           />
         ) : (
@@ -94,12 +94,12 @@ export default function CertificateCard({ cert }: Props) {
             <Award size={18} className="text-amber-600" />
           </div>
           <div>
-            <h3 className="font-semibold text-gray-900 text-sm leading-tight">{cert.module.name}</h3>
-            <p className="text-xs text-gray-500 mt-0.5">{cert.module.subtitle}</p>
+            <h3 className="font-semibold text-navy-900 text-sm leading-tight">{cert.module.name}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">{cert.module.subtitle}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-4">
+        <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-4">
           <Calendar size={12} />
           {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(cert.webinarDate))}
         </div>
@@ -107,7 +107,7 @@ export default function CertificateCard({ cert }: Props) {
         {/* Actions */}
         <button
           onClick={handleDownload}
-          className="w-full flex items-center justify-center gap-2 bg-gray-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-gray-700 transition-colors mb-3 cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 bg-navy-900 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-700 transition-colors mb-3 cursor-pointer"
         >
           <Download size={15} />
           Télécharger PNG

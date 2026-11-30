@@ -23,10 +23,10 @@ export default function ShareCardModal({ isOpen, onClose, username, dnaType }: S
 
     if (!username) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-navy-900/60 p-4" onClick={onClose}>
                 <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 text-center" onClick={(e) => e.stopPropagation()}>
-                    <p className="text-gray-700">Définis d'abord un nom d'utilisateur pour générer ta carte.</p>
-                    <button onClick={onClose} className="mt-4 px-4 py-2 bg-gray-100 rounded-lg text-sm font-medium">Fermer</button>
+                    <p className="text-slate-700">Définis d'abord un nom d'utilisateur pour générer ta carte.</p>
+                    <button onClick={onClose} className="mt-4 px-4 py-2 bg-navy-700 text-white rounded-lg text-sm font-medium">Fermer</button>
                 </div>
             </div>
         );
@@ -81,12 +81,12 @@ export default function ShareCardModal({ isOpen, onClose, username, dnaType }: S
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-navy-900/60 p-4" onClick={onClose}>
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between p-5 border-b">
-                    <h3 className="text-lg font-semibold text-gray-900">Partager ma carte</h3>
-                    <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg">
-                        <X className="w-5 h-5 text-gray-500" />
+                    <h3 className="text-lg font-extrabold text-navy-700">Partager ma carte</h3>
+                    <button onClick={onClose} className="p-1 hover:bg-slate-100 rounded-lg">
+                        <X className="w-5 h-5 text-slate-500" />
                     </button>
                 </div>
 
@@ -97,7 +97,7 @@ export default function ShareCardModal({ isOpen, onClose, username, dnaType }: S
                             <button
                                 key={f}
                                 onClick={() => setFormat(f)}
-                                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-1 ${format === f ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 ${format === f ? 'bg-navy-700 text-white' : 'border border-navy-700/15 text-navy-700 hover:border-brand-500'}`}
                             >
                                 {f === 'square' ? 'Carré (1:1)' : 'Story (9:16)'}
                             </button>
@@ -105,7 +105,7 @@ export default function ShareCardModal({ isOpen, onClose, username, dnaType }: S
                     </div>
 
                     {/* Aperçu */}
-                    <div className="bg-gray-50 rounded-xl p-3 flex items-center justify-center">
+                    <div className="bg-navy-700/[0.04] rounded-xl p-3 flex items-center justify-center">
                         <img
                             src={imageUrl}
                             alt="Carte ADN Investisseur"
@@ -119,20 +119,20 @@ export default function ShareCardModal({ isOpen, onClose, username, dnaType }: S
                         <button
                             onClick={handleDownload}
                             disabled={downloading}
-                            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 text-white rounded-xl font-medium hover:bg-gray-800 transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-navy-700 text-white rounded-xl font-semibold hover:bg-navy-800 transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-700 focus-visible:ring-offset-2"
                         >
                             {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                             Télécharger
                         </button>
                         <button
                             onClick={handleNativeShare}
-                            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-500 text-navy-900 rounded-xl font-bold hover:bg-brand-600 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                         >
                             <Share2 className="w-4 h-4" />
                             Partager
                         </button>
                     </div>
-                    <p className="mt-3 text-[11px] text-gray-400 text-center">
+                    <p className="mt-3 text-[11px] text-slate-400 text-center">
                         Portefeuille virtuel — simulation pédagogique.
                     </p>
                 </div>

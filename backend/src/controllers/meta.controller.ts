@@ -19,6 +19,11 @@ function getClientIp(req: Request): string | undefined {
   return req.ip || req.socket?.remoteAddress || undefined;
 }
 
+const RELAYED_EVENTS = new Set([
+  'PageView', 'ViewContent', 'Search', 'Lead', 'Contact', 'CompleteRegistration',
+  'InitiateCheckout', 'AddPaymentInfo', 'AddToWishlist', 'StartTrial', 'Subscribe',
+]);
+
 export async function trackMetaEvent(req: Request, res: Response) {
   try {
     const {
@@ -34,6 +39,15 @@ export async function trackMetaEvent(req: Request, res: Response) {
 
     if (!eventName || typeof eventName !== 'string') {
       return res.status(400).json({ error: 'eventName requis' });
+    }
+    // Seuls les évènements que le site émet réellement sont relayés. « Purchase » n'en fait pas
+    // partie : un achat n'est déclaré à Meta que par le serveur, après vérification du paiement
+    // chez PawaPay (webhook) — jamais sur simple déclaration du navigateur.
+    if (!RELAYED_EVENTS.has(eventName)) {
+      return res.status(202).json({ received: false });
+    }
+    if (userData === null || typeof userData !== 'object' || Array.isArray(userData)) {
+      return res.status(400).json({ error: 'userData invalide' });
     }
 
     const ud = buildUserData({

@@ -17,7 +17,11 @@ export async function getRecentArticles(req: Request, res: Response, next: NextF
     const limit    = Math.min(parseInt(String(req.query.limit ?? '8'), 10) || 8, 50);
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
     const ticker   = typeof req.query.ticker === 'string' ? req.query.ticker : undefined;
-    const articles = await newsService.getRecentNews(limit, category, ticker);
+    // ?light=1 : version liste (sans texte intégral), mise en cache
+    const light = req.query.light === '1' || req.query.light === 'true';
+    const articles = light
+      ? await newsService.getRecentNewsLight(limit, category, ticker)
+      : await newsService.getRecentNews(limit, category, ticker);
     return res.status(200).json(articles);
   } catch (error) {
     return next(error);

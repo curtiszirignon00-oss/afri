@@ -37,10 +37,10 @@ export default function SectorsStep({ value, onNext, onBack }: SectorsStepProps)
     return (
         <div className="space-y-6">
             <div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                <h2 className="text-2xl font-bold text-navy-900 mb-2">
                     Quels secteurs vous intéressent ?
                 </h2>
-                <p className="text-gray-600">
+                <p className="text-slate-600">
                     Sélectionnez au moins 2 secteurs (vous pourrez modifier plus tard)
                 </p>
             </div>
@@ -55,15 +55,15 @@ export default function SectorsStep({ value, onNext, onBack }: SectorsStepProps)
                             key={sector.value}
                             onClick={() => toggleSector(sector.value)}
                             className={`p-6 rounded-xl border-2 transition-all ${isSelected
-                                    ? 'border-blue-500 bg-blue-50 shadow-lg'
-                                    : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
+                                    ? 'border-navy-700 bg-navy-50 shadow-lg'
+                                    : 'border-slate-200 hover:border-slate-300 hover:shadow-md'
                                 }`}
                         >
                             <div className="flex flex-col items-center gap-3">
-                                <div className={`p-3 rounded-lg ${isSelected ? 'bg-blue-100' : 'bg-gray-100'}`}>
-                                    <Icon className={`w-6 h-6 ${isSelected ? 'text-blue-600' : 'text-gray-600'}`} />
+                                <div className={`p-3 rounded-lg ${isSelected ? 'bg-navy-50' : 'bg-slate-100'}`}>
+                                    <Icon className={`w-6 h-6 ${isSelected ? 'text-navy-700' : 'text-slate-600'}`} />
                                 </div>
-                                <span className={`text-sm font-medium ${isSelected ? 'text-blue-900' : 'text-gray-700'}`}>
+                                <span className={`text-sm font-medium ${isSelected ? 'text-navy-700' : 'text-slate-700'}`}>
                                     {sector.value}
                                 </span>
                             </div>
@@ -72,8 +72,8 @@ export default function SectorsStep({ value, onNext, onBack }: SectorsStepProps)
                 })}
             </div>
 
-            <div className="bg-blue-50 rounded-lg p-4">
-                <p className="text-sm text-blue-800">
+            <div className="bg-navy-50 rounded-lg p-4">
+                <p className="text-sm text-navy-700">
                     <strong>{selected.length}</strong> secteur{selected.length > 1 ? 's' : ''} sélectionné{selected.length > 1 ? 's' : ''}
                     {selected.length < 2 && ' (minimum 2 requis)'}
                 </p>
@@ -82,14 +82,14 @@ export default function SectorsStep({ value, onNext, onBack }: SectorsStepProps)
             <div className="flex justify-between pt-6">
                 <button
                     onClick={onBack}
-                    className="px-6 py-3 text-gray-700 hover:text-gray-900 font-medium"
+                    className="px-6 py-3 text-slate-700 hover:text-navy-900 font-medium"
                 >
                     ← Retour
                 </button>
                 <button
                     onClick={handleSubmit}
                     disabled={selected.length < 2}
-                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                    className="px-6 py-3 bg-navy-700 text-white rounded-lg hover:bg-navy-800 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
                 >
                     Continuer →
                 </button>

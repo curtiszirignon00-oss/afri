@@ -1,12 +1,13 @@
 // src/components/profile/ProfileHeader.tsx
 import { useState } from 'react';
-import { MapPin, Link as LinkIcon, Calendar, CheckCircle, Edit2, Linkedin, Twitter, Instagram, Facebook, MessageCircle, MoreHorizontal, Share2, ShieldCheck, ArrowLeft, Flame, Trophy, Copy, ImageDown } from 'lucide-react';
+import { MapPin, Link as LinkIcon, Calendar, CheckCircle, Edit2, Linkedin, Twitter, Instagram, Facebook, MessageCircle, MoreHorizontal, Share2, ShieldCheck, ChevronLeft, Flame, Trophy, Copy, ImageDown, Award } from 'lucide-react';
 import FollowButton from './FollowButton';
 import EditProfileModal from './EditProfileModal';
 import toast from 'react-hot-toast';
 import RareBadgeIcon, { getRareBadge } from '../common/RareBadgeIcon';
 import { getLevelTitle, getXPRequiredForLevel } from '../../hooks/useGamification';
 import { getDnaShortLabel } from './InvestorDNA';
+import { safeExternalUrl } from '../../lib/sanitize';
 import { trackProfileLinkCopied, trackProfileFollowClicked } from '../../lib/amplitude';
 
 export interface HeroStats {
@@ -35,15 +36,24 @@ interface ProfileHeaderProps {
 export default function ProfileHeader({ profile, isOwnProfile = false, onBack, heroStats, profileUrl, onShareCard }: ProfileHeaderProps) {
     const [showEditModal, setShowEditModal] = useState(false);
 
-    const avatarColor = profile.profile?.avatar_color || 'from-blue-500 to-purple-600';
-    const bannerColor = profile.profile?.banner_color || 'from-blue-600 via-indigo-600 to-purple-700';
+    const avatarColor = profile.profile?.avatar_color || 'from-navy-600 to-navy-800';
+    // Sans bannière ni couleur choisie : bandeau bleu marine de la charte
+    const bannerColor = profile.profile?.banner_color || null;
     const bannerUrl = profile.profile?.banner_url;
     const avatarUrl = profile.profile?.avatar_url;
 
     const showFollowers = profile.investorProfile?.show_followers_count !== false;
     const showFollowing = profile.investorProfile?.show_following_count !== false;
 
-    const socialLinks = profile.profile?.social_links;
+    // Liens saisis par le titulaire du profil : seuls http(s) sont rendus cliquables
+    const rawSocialLinks = profile.profile?.social_links;
+    const socialLinks = rawSocialLinks && typeof rawSocialLinks === 'object' ? {
+        website: safeExternalUrl(rawSocialLinks.website),
+        linkedin: safeExternalUrl(rawSocialLinks.linkedin),
+        twitter: safeExternalUrl(rawSocialLinks.twitter),
+        instagram: safeExternalUrl(rawSocialLinks.instagram),
+        facebook: safeExternalUrl(rawSocialLinks.facebook),
+    } : null;
     const hasSocialLinks = socialLinks && (socialLinks.linkedin || socialLinks.twitter || socialLinks.instagram || socialLinks.facebook || socialLinks.website);
 
     const rareBadge = getRareBadge(profile.achievements);
@@ -82,21 +92,24 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
     };
 
     return (
-        <div className="bg-white shadow-sm">
+        <div className="border-b border-navy-700/10">
             {/* Banner */}
             <div className="relative">
                 <div
-                    className={`h-32 sm:h-48 md:h-56 lg:h-64 relative ${bannerUrl ? '' : `bg-gradient-to-br ${bannerColor}`}`}
+                    className={`h-28 sm:h-40 md:h-48 relative overflow-hidden ${bannerUrl ? '' : bannerColor ? `bg-gradient-to-br ${bannerColor}` : 'bg-navy-700'}`}
                     style={bannerUrl ? { backgroundImage: `url(${bannerUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
                 >
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-navy-900/40 to-transparent" />
+                    {!bannerUrl && !bannerColor && (
+                        <div className="absolute -right-16 -top-24 w-72 h-72 rounded-full border-[36px] border-brand-500/15" aria-hidden="true" />
+                    )}
                     {onBack && (
                         <button
                             onClick={onBack}
-                            className="absolute top-4 left-4 z-10 flex items-center gap-1.5 px-3 py-1.5 bg-black/30 backdrop-blur-sm text-white rounded-lg text-sm font-medium hover:bg-black/50 transition-colors cursor-pointer"
+                            className="absolute top-4 left-4 z-10 flex items-center gap-1 px-3 py-1.5 bg-navy-900/40 backdrop-blur-sm text-white rounded-lg text-xs font-semibold hover:bg-navy-900/60 transition-colors cursor-pointer"
                             aria-label="Retour"
                         >
-                            <ArrowLeft className="w-4 h-4" />
+                            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                             <span>Retour</span>
                         </button>
                     )}
@@ -114,10 +127,10 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                                 <img
                                     src={avatarUrl}
                                     alt={`${profile.name} ${profile.lastname}`}
-                                    className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl border-4 border-white object-cover shadow-xl ring-4 ring-white"
+                                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-4 border-white object-cover shadow-lg"
                                 />
                             ) : (
-                                <div className={`w-28 h-28 sm:w-36 sm:h-36 rounded-2xl border-4 border-white bg-gradient-to-br ${avatarColor} flex items-center justify-center text-white text-3xl sm:text-4xl font-bold shadow-xl ring-4 ring-white`}>
+                                <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-4 border-white bg-gradient-to-br ${avatarColor} flex items-center justify-center text-white text-3xl sm:text-4xl font-extrabold shadow-lg`}>
                                     {initials}
                                 </div>
                             )}
@@ -132,14 +145,14 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                                 <>
                                     <button
                                         onClick={handleCopyLink}
-                                        className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-medium flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+                                        className="h-10 px-4 bg-navy-700 hover:bg-navy-800 text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                                     >
                                         <Copy className="w-4 h-4" />
                                         <span>Copier mon lien</span>
                                     </button>
                                     <button
-                                        onClick={() => (onShareCard ? onShareCard() : toast('Carte partageable bientôt disponible', { icon: '🪪' }))}
-                                        className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                                        onClick={() => (onShareCard ? onShareCard() : toast('Carte partageable bientôt disponible'))}
+                                        className="h-10 px-4 bg-brand-500 hover:bg-brand-600 text-navy-900 hover:text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                                     >
                                         <ImageDown className="w-4 h-4" />
                                         <span>Partager ma carte</span>
@@ -147,7 +160,7 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                                     <button
                                         onClick={() => setShowEditModal(true)}
                                         aria-label="Modifier le profil"
-                                        className="p-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+                                        className="w-10 h-10 flex items-center justify-center border border-navy-700/15 hover:border-brand-500 text-navy-700 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                                     >
                                         <Edit2 className="w-5 h-5" />
                                     </button>
@@ -155,16 +168,16 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                             ) : (
                                 <>
                                     <button
-                                        onClick={() => toast('Bientôt disponible', { icon: '🔜' })}
+                                        onClick={() => toast('Bientôt disponible')}
                                         aria-label="Plus d'options"
-                                        className="p-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition-colors cursor-pointer"
+                                        className="p-2.5 bg-navy-700/[0.06] hover:bg-navy-700/10 text-slate-700 rounded-xl transition-colors cursor-pointer"
                                     >
                                         <MoreHorizontal className="w-5 h-5" />
                                     </button>
                                     <button
-                                        onClick={() => toast('Messagerie bientôt disponible', { icon: '💬' })}
+                                        onClick={() => toast('Messagerie bientôt disponible')}
                                         aria-label="Envoyer un message"
-                                        className="p-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition-colors cursor-pointer"
+                                        className="p-2.5 bg-navy-700/[0.06] hover:bg-navy-700/10 text-slate-700 rounded-xl transition-colors cursor-pointer"
                                     >
                                         <MessageCircle className="w-5 h-5" />
                                     </button>
@@ -185,7 +198,7 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                                                 handleCopyLink();
                                             }
                                         }}
-                                        className="p-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition-colors cursor-pointer"
+                                        className="p-2.5 bg-navy-700/[0.06] hover:bg-navy-700/10 text-slate-700 rounded-xl transition-colors cursor-pointer"
                                     >
                                         <Share2 className="w-5 h-5" />
                                     </button>
@@ -197,42 +210,43 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                     {/* Name & Username */}
                     <div className="mt-4 sm:mt-6">
                         <div className="flex items-center gap-2 flex-wrap">
-                            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                            <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-700">
                                 {profile.name} {profile.lastname}
                             </h1>
                             <RareBadgeIcon badge={rareBadge} size="sm" />
                             {profile.role === 'admin' && (
-                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-medium" title="Administrateur">
+                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-navy-700 text-white rounded-lg text-xs font-semibold" title="Administrateur">
                                     <ShieldCheck className="w-4 h-4" />
                                     <span className="hidden sm:inline">Admin</span>
                                 </span>
                             )}
                             {profile.profile?.verified_investor && (
-                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs font-medium" title="Investisseur vérifié">
+                                <span className="inline-flex items-center gap-1 px-2 py-1 bg-brand-50 text-brand-800 rounded-lg text-xs font-semibold" title="Investisseur vérifié">
                                     <CheckCircle className="w-4 h-4" />
                                     <span className="hidden sm:inline">Vérifié</span>
                                 </span>
                             )}
                         </div>
                         {profile.profile?.username && (
-                            <p className="text-gray-500 mt-1">@{profile.profile.username}</p>
+                            <p className="text-slate-500 mt-1">@{profile.profile.username}</p>
                         )}
                     </div>
 
                     {/* Identité : titre auto + chips de statut */}
                     <div className="mt-4">
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-full text-sm font-semibold">
-                                {levelTitle.emoji} {autoTitle}
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-navy-700 text-white rounded-full text-sm font-semibold">
+                                <Award className="w-4 h-4 text-brand-400" aria-hidden="true" />
+                                {autoTitle}
                             </span>
                             {currentStreak > 0 && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-orange-50 text-orange-700 rounded-full text-xs font-medium">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-brand-50 text-brand-800 rounded-full text-xs font-semibold">
                                     <Flame className="w-3.5 h-3.5" />
                                     {currentStreak} j
                                 </span>
                             )}
                             {percentile != null && percentile > 0 && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-xs font-medium">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-navy-700/[0.06] text-navy-700 rounded-full text-xs font-semibold">
                                     <Trophy className="w-3.5 h-3.5" />
                                     Top {Math.max(1, Math.round(percentile))}%
                                 </span>
@@ -246,13 +260,13 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
 
                         {/* Barre de progression XP vers le niveau suivant */}
                         <div className="mt-3 max-w-md">
-                            <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                            <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                                 <span>Niveau {level}</span>
                                 <span>{xpInLevel.toLocaleString('fr-FR')} / {xpNeeded.toLocaleString('fr-FR')} XP</span>
                             </div>
-                            <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                            <div className="h-2 w-full bg-navy-700/10 rounded-full overflow-hidden">
                                 <div
-                                    className="h-full bg-gradient-to-r from-teal-500 to-emerald-600 rounded-full transition-all motion-reduce:transition-none"
+                                    className="h-full bg-brand-500 rounded-full transition-all motion-reduce:transition-none"
                                     style={{ width: `${xpProgressPct}%` }}
                                 />
                             </div>
@@ -260,31 +274,31 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
 
                         {/* Ligne de statistiques sociales */}
                         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                            <span className="text-gray-700"><span className="font-bold text-gray-900">{totalXp.toLocaleString('fr-FR')}</span> XP</span>
+                            <span className="text-slate-700"><span className="font-bold text-navy-700">{totalXp.toLocaleString('fr-FR')}</span> XP</span>
                             {showFollowing && (
-                                <span className="text-gray-700"><span className="font-bold text-gray-900">{profile.stats?.following_count || 0}</span> abonnements</span>
+                                <span className="text-slate-700"><span className="font-bold text-navy-700">{profile.stats?.following_count || 0}</span> abonnements</span>
                             )}
                             {showFollowers && (
-                                <span className="text-gray-700"><span className="font-bold text-gray-900">{profile.stats?.followers_count || 0}</span> abonnés</span>
+                                <span className="text-slate-700"><span className="font-bold text-navy-700">{profile.stats?.followers_count || 0}</span> abonnés</span>
                             )}
                             {completedModules != null && (
-                                <span className="text-gray-700"><span className="font-bold text-gray-900">{completedModules}</span> modules</span>
+                                <span className="text-slate-700"><span className="font-bold text-navy-700">{completedModules}</span> modules</span>
                             )}
                             {rank != null && rank > 0 && (
-                                <span className="text-gray-700">Classement <span className="font-bold text-gray-900">#{rank}</span></span>
+                                <span className="text-slate-700">Classement <span className="font-bold text-navy-700">#{rank}</span></span>
                             )}
                         </div>
                     </div>
 
                     {/* Bio */}
                     {profile.profile?.bio ? (
-                        <p className="mt-4 text-gray-700 text-base leading-relaxed max-w-3xl">
+                        <p className="mt-4 text-slate-700 text-base leading-relaxed max-w-3xl">
                             {profile.profile.bio}
                         </p>
                     ) : isOwnProfile ? (
                         <button
                             onClick={() => setShowEditModal(true)}
-                            className="mt-4 text-left text-sm text-gray-500 italic hover:text-teal-700 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2"
+                            className="mt-4 text-left text-sm text-slate-500 italic hover:text-brand-700 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                         >
                             Ajoute une bio pour dire à la communauté quel type d'investisseur tu veux devenir →
                         </button>
@@ -294,7 +308,7 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                     {Array.isArray(profile.profile?.specialty_tags) && profile.profile.specialty_tags.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-2">
                             {profile.profile.specialty_tags.map((tag: string) => (
-                                <span key={tag} className="inline-flex items-center px-2.5 py-1 bg-teal-50 text-teal-700 rounded-full text-xs font-medium">
+                                <span key={tag} className="inline-flex items-center px-2.5 py-1 bg-navy-700/[0.06] text-navy-700 rounded text-xs font-medium">
                                     {tag}
                                 </span>
                             ))}
@@ -302,7 +316,7 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                     )}
 
                     {/* Meta Info Row */}
-                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-500">
+                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500">
                         {profile.profile?.country && (
                             <div className="flex items-center gap-1.5">
                                 <MapPin className="w-4 h-4" />
@@ -318,7 +332,7 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                                 href={socialLinks.website}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-1.5 text-blue-600 hover:underline"
+                                className="flex items-center gap-1.5 font-semibold text-navy-700 hover:text-brand-700"
                             >
                                 <LinkIcon className="w-4 h-4" />
                                 <span className="truncate max-w-[200px]">{socialLinks.website.replace(/^https?:\/\/(www\.)?/, '')}</span>
@@ -346,7 +360,7 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="Twitter/X"
-                                    className="p-2.5 bg-gray-100 text-gray-800 rounded-xl hover:bg-gray-200 transition-colors"
+                                    className="p-2.5 bg-navy-700/[0.06] text-navy-700 rounded-xl hover:bg-navy-700/10 transition-colors"
                                 >
                                     <Twitter className="w-5 h-5" />
                                 </a>
@@ -357,7 +371,7 @@ export default function ProfileHeader({ profile, isOwnProfile = false, onBack, h
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="Instagram"
-                                    className="p-2.5 bg-gradient-to-br from-purple-500/10 to-pink-500/10 text-pink-600 rounded-xl hover:from-purple-500/20 hover:to-pink-500/20 transition-colors"
+                                    className="p-2.5 bg-gradient-to-br from-navy-500/10 to-navy-500/10 text-navy-700 rounded-xl hover:from-navy-500/20 hover:to-navy-500/20 transition-colors"
                                 >
                                     <Instagram className="w-5 h-5" />
                                 </a>

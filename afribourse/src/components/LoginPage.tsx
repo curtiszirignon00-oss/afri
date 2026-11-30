@@ -80,7 +80,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-navy-50 via-white to-navy-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         {/* --- Header --- */}
         <div className="text-center">
@@ -91,19 +91,19 @@ export default function LoginPage() {
                 alt="AfriBourse Logo"
                 className="w-16 h-16 object-contain"
               />
-              <span className="text-3xl font-bold text-gray-900">AfriBourse</span>
+              <span className="text-3xl font-bold text-navy-900">AfriBourse</span>
             </button>
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
+          <h2 className="text-3xl font-bold text-navy-900 mb-2">
             Bon retour parmi nous
           </h2>
-          <p className="text-gray-600">
+          <p className="text-slate-600">
             Connectez-vous pour accéder à votre compte
           </p>
         </div>
 
         {/* --- Login Form --- */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+        <div className="bg-white rounded-2xl p-8 border border-slate-100">
           <form onSubmit={handleLogin} className="space-y-6" translate="no">
             {/* Email Input */}
             <Input
@@ -116,7 +116,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="votre@email.com"
-              icon={<Mail className="h-5 w-5 text-gray-400" />}
+              icon={<Mail className="h-5 w-5 text-slate-400" />}
               disabled={loading}
             />
 
@@ -131,7 +131,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              icon={<Lock className="h-5 w-5 text-gray-400" />}
+              icon={<Lock className="h-5 w-5 text-slate-400" />}
               disabled={loading}
             />
 
@@ -144,16 +144,16 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="h-4 w-4 text-navy-700 focus:ring-brand-500 border-slate-300 rounded"
                 />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
+                <label htmlFor="remember-me" className="ml-2 block text-sm text-slate-700">
                   Se souvenir de moi
                 </label>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('/mot-de-passe-oublie')}
-                className="text-sm font-medium text-orange-600 hover:text-orange-700 transition-colors"
+                className="text-sm font-medium text-brand-700 hover:text-brand-700 transition-colors"
               >
                 Mot de passe oublié ?
               </button>
@@ -187,11 +187,11 @@ export default function LoginPage() {
 
           {/* Link to Signup */}
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               Vous n'avez pas de compte?{' '}
               <button
                 onClick={() => navigate('/signup')}
-                className="font-semibold text-blue-600 hover:text-blue-700 transition-colors"
+                className="font-semibold text-navy-700 hover:text-brand-700 transition-colors"
               >
                 Créer un compte
               </button>
@@ -203,7 +203,7 @@ export default function LoginPage() {
         <div className="text-center mt-8">
           <button
             onClick={() => navigate('/')}
-            className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+            className="text-sm text-slate-600 hover:text-navy-900 transition-colors"
           >
             ← Retour à l'accueil
           </button>

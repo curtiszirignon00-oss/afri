@@ -40,7 +40,7 @@ const CANDIDATES: { symbol: string; reasons: string[] }[] = [
 ];
 
 /** Module 1 de l'Académie — étape suivante du parcours. */
-export const FIRST_QUIZ_URL = '/learn?module=fondations-bourse-brvm&quiz=1';
+export const FIRST_QUIZ_URL = '/learn/fondations-bourse-brvm/quiz';
 
 /** Montants « parlants » proposés pour le premier achat. */
 const TARGET_AMOUNTS = [25_000, 50_000, 100_000];
@@ -155,29 +155,29 @@ export default function FirstTradePage() {
   // ─── Rendu ──────────────────────────────────────────────────────────────────
 
   const Stepper = ({ current }: { current: 2 | 3 }) => (
-    <ol className="flex items-center justify-center gap-2 text-xs font-medium text-gray-400 mb-6">
-      <li className="flex items-center gap-1 text-emerald-600"><CheckCircle2 className="w-4 h-4" /> Profil</li>
-      <li className="w-6 h-px bg-gray-300" />
-      <li className={current === 2 ? 'text-blue-700 font-semibold' : 'flex items-center gap-1 text-emerald-600'}>
+    <ol className="flex items-center justify-center gap-2 text-xs font-medium text-slate-400 mb-6">
+      <li className="flex items-center gap-1 text-green-600"><CheckCircle2 className="w-4 h-4" /> Profil</li>
+      <li className="w-6 h-px bg-slate-300" />
+      <li className={current === 2 ? 'text-navy-700 font-semibold' : 'flex items-center gap-1 text-green-600'}>
         {current === 3 && <CheckCircle2 className="w-4 h-4 inline mr-1" />}Premier investissement
       </li>
-      <li className="w-6 h-px bg-gray-300" />
-      <li className={current === 3 ? 'text-blue-700 font-semibold' : ''}>Quiz module 1</li>
+      <li className="w-6 h-px bg-slate-300" />
+      <li className={current === 3 ? 'text-navy-700 font-semibold' : ''}>Quiz module 1</li>
     </ol>
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-br from-navy-50 via-white to-navy-50 flex flex-col">
       {/* Barre du haut */}
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-2">
           <img src="/images/logo_afribourse.png" alt="AfriBourse" className="w-9 h-9 object-contain" />
-          <span className="font-bold text-gray-800">AfriBourse</span>
+          <span className="font-bold text-navy-900">AfriBourse</span>
         </div>
         {phase !== 'done' && (
           <button
             onClick={() => skip('/dashboard', 'header')}
-            className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:border-gray-300 transition-colors"
+            className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-navy-900 hover:border-slate-300 transition-colors"
           >
             Plus tard
           </button>
@@ -188,22 +188,22 @@ export default function FirstTradePage() {
         <div className="max-w-md w-full">
 
           {phase === 'loading' && (
-            <div className="flex flex-col items-center gap-3 text-gray-500">
-              <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <div className="flex flex-col items-center gap-3 text-slate-500">
+              <Loader2 className="w-8 h-8 animate-spin text-navy-700" />
               <p className="text-sm">Préparation de votre portefeuille…</p>
             </div>
           )}
 
           {phase === 'error' && (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
-              <p className="text-gray-700 mb-5">{error}</p>
+            <div className="bg-white rounded-2xl p-6 border border-slate-100 text-center">
+              <p className="text-slate-700 mb-5">{error}</p>
               <button
                 onClick={() => navigate(FIRST_QUIZ_URL)}
-                className="w-full py-3.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+                className="w-full py-3.5 bg-navy-700 text-white rounded-xl font-semibold hover:bg-navy-800 transition-colors"
               >
                 Passer au quiz du module 1
               </button>
-              <button onClick={() => navigate('/dashboard')} className="mt-3 text-sm text-gray-500 hover:text-gray-700">
+              <button onClick={() => navigate('/dashboard')} className="mt-3 text-sm text-slate-500 hover:text-slate-700">
                 Aller au tableau de bord
               </button>
             </div>
@@ -213,54 +213,54 @@ export default function FirstTradePage() {
             <>
               <Stepper current={2} />
               <div className="text-center mb-5">
-                <h1 className="text-2xl font-bold text-gray-900 mb-1">Votre premier investissement</h1>
-                <p className="text-sm text-gray-500">
-                  Vous disposez de <strong className="text-gray-800">{fmt(cash)}</strong> virtuels.
+                <h1 className="text-2xl font-bold text-navy-900 mb-1">Votre premier investissement</h1>
+                <p className="text-sm text-slate-500">
+                  Vous disposez de <strong className="text-navy-900">{fmt(cash)}</strong> virtuels.
                   Achetez votre première action — sans risque, aucun argent réel.
                 </p>
               </div>
 
               {/* Action pré-sélectionnée */}
-              <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+              <div className="bg-white rounded-2xl p-5 border border-slate-100 mb-4">
                 <div className="flex items-center gap-3 mb-4">
                   {stock.logo_url
-                    ? <img src={stock.logo_url} alt="" className="w-11 h-11 rounded-xl object-contain bg-gray-50" />
-                    : <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-sm">{stock.symbol.slice(0, 2)}</div>}
+                    ? <img src={stock.logo_url} alt="" className="w-11 h-11 rounded-xl object-contain bg-slate-50" />
+                    : <div className="w-11 h-11 rounded-xl bg-navy-50 text-navy-700 font-bold flex items-center justify-center text-sm">{stock.symbol.slice(0, 2)}</div>}
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-900 truncate">{stock.company_name}</p>
-                    <p className="text-xs text-gray-500">{stock.symbol} · {stock.sector ?? 'BRVM'}</p>
+                    <p className="font-semibold text-navy-900 truncate">{stock.company_name}</p>
+                    <p className="text-xs text-slate-500">{stock.symbol} · {stock.sector ?? 'BRVM'}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-gray-900 tabular-nums">{fmt(stock.current_price)}</p>
-                    <p className={`text-xs font-semibold tabular-nums inline-flex items-center gap-0.5 ${stock.daily_change_percent >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    <p className="font-bold text-navy-900 tabular-nums">{fmt(stock.current_price)}</p>
+                    <p className={`text-xs font-semibold tabular-nums inline-flex items-center gap-0.5 ${stock.daily_change_percent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {stock.daily_change_percent >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
                       {stock.daily_change_percent >= 0 ? '+' : ''}{(stock.daily_change_percent ?? 0).toFixed(2)} %
                     </p>
                   </div>
                 </div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Pourquoi cette action pour débuter</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Pourquoi cette action pour débuter</p>
                 <ul className="space-y-1.5">
                   {reasons.map((r) => (
-                    <li key={r} className="flex items-start gap-2 text-sm text-gray-700">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />{r}
+                    <li key={r} className="flex items-start gap-2 text-sm text-slate-700">
+                      <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 shrink-0" />{r}
                     </li>
                   ))}
                 </ul>
               </div>
 
               {/* Quantité */}
-              <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
-                <p className="text-sm font-semibold text-gray-900 mb-3">Combien d'actions ?</p>
+              <div className="bg-white rounded-2xl p-5 border border-slate-100 mb-4">
+                <p className="text-sm font-semibold text-navy-900 mb-3">Combien d'actions ?</p>
                 <div className="flex items-center justify-between gap-3 mb-3">
                   <button
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:bg-gray-50"
+                    className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center hover:bg-slate-50"
                     aria-label="Une action de moins"
                   ><Minus className="w-4 h-4" /></button>
-                  <span className="text-3xl font-bold text-gray-900 tabular-nums">{quantity}</span>
+                  <span className="text-3xl font-bold text-navy-900 tabular-nums">{quantity}</span>
                   <button
                     onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-                    className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:bg-gray-50"
+                    className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center hover:bg-slate-50"
                     aria-label="Une action de plus"
                   ><Plus className="w-4 h-4" /></button>
                 </div>
@@ -269,17 +269,17 @@ export default function FirstTradePage() {
                     <button
                       key={q}
                       onClick={() => setQuantity(Math.min(maxQty, q))}
-                      className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-colors ${quantity === q ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
+                      className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-colors ${quantity === q ? 'border-navy-700 bg-navy-50 text-navy-700' : 'border-slate-200 text-slate-600 hover:border-slate-300'}`}
                     >
                       ≈ {fmt(q * stock.current_price)}
                     </button>
                   ))}
                 </div>
                 <div className="space-y-1 text-sm">
-                  <div className="flex justify-between text-gray-600"><span>Montant investi</span><span className="font-semibold text-gray-900 tabular-nums">{fmt(total)}</span></div>
-                  <div className="flex justify-between text-gray-500"><span>Liquidités restantes</span><span className="tabular-nums">{fmt(Math.max(0, cash - total))}</span></div>
+                  <div className="flex justify-between text-slate-600"><span>Montant investi</span><span className="font-semibold text-navy-900 tabular-nums">{fmt(total)}</span></div>
+                  <div className="flex justify-between text-slate-500"><span>Liquidités restantes</span><span className="tabular-nums">{fmt(Math.max(0, cash - total))}</span></div>
                 </div>
-                <p className="mt-3 text-xs text-gray-400">
+                <p className="mt-3 text-xs text-slate-400">
                   Ordre « au marché » : vous achetez au dernier cours connu ({fmt(stock.current_price)} par action).
                 </p>
               </div>
@@ -289,13 +289,13 @@ export default function FirstTradePage() {
               <button
                 onClick={handleBuy}
                 disabled={phase === 'buying' || tooExpensive}
-                className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-shadow disabled:opacity-60"
+                className="w-full py-4 bg-navy-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-shadow disabled:opacity-60"
               >
                 {phase === 'buying'
                   ? <><Loader2 className="w-5 h-5 animate-spin" /> Achat en cours…</>
                   : <>Acheter {quantity} action{quantity > 1 ? 's' : ''} {stock.symbol} <ChevronRight className="w-5 h-5" /></>}
               </button>
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-gray-400">
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-400">
                 <ShieldCheck className="w-3.5 h-3.5" /> Simulation · aucun argent réel n'est engagé
               </p>
             </>
@@ -304,7 +304,7 @@ export default function FirstTradePage() {
           {phase === 'done' && stock && (
             <>
               <Stepper current={3} />
-              <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-7 text-white text-center mb-4 shadow-xl">
+              <div className="bg-navy-700 rounded-3xl p-7 text-white text-center mb-4 shadow-xl">
                 <Sparkles className="w-10 h-10 mx-auto mb-3" />
                 <h1 className="text-2xl font-bold mb-2">Vous êtes actionnaire de {stock.company_name} !</h1>
                 <p className="text-white/90 text-sm">
@@ -315,17 +315,17 @@ export default function FirstTradePage() {
                 )}
               </div>
 
-              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
-                <p className="text-xs font-semibold text-blue-700 uppercase tracking-wider mb-1">Étape suivante</p>
-                <h2 className="font-semibold text-gray-900 text-lg mb-1">Comprendre ce que vous venez de faire</h2>
-                <p className="text-sm text-gray-500 mb-5">Module 1 « Les Fondations » et son quiz — environ 5 minutes.</p>
+              <div className="bg-white rounded-2xl p-6 border border-slate-100 text-center">
+                <p className="text-xs font-semibold text-navy-700 uppercase tracking-wider mb-1">Étape suivante</p>
+                <h2 className="font-semibold text-navy-900 text-lg mb-1">Comprendre ce que vous venez de faire</h2>
+                <p className="text-sm text-slate-500 mb-5">Module 1 « Les Fondations » et son quiz — environ 5 minutes.</p>
                 <button
                   onClick={() => { analytics.trackAction('first_quiz_cta', 'Vers quiz module 1', { from: 'first_trade' }); navigate(FIRST_QUIZ_URL); }}
-                  className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-shadow"
+                  className="w-full py-4 bg-navy-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-shadow"
                 >
                   Passer le quiz du module 1 <ChevronRight className="w-5 h-5" />
                 </button>
-                <button onClick={() => navigate('/dashboard')} className="mt-3 text-sm text-gray-500 hover:text-gray-700">
+                <button onClick={() => navigate('/dashboard')} className="mt-3 text-sm text-slate-500 hover:text-slate-700">
                   Voir mon portefeuille
                 </button>
               </div>

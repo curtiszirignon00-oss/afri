@@ -4,6 +4,69 @@ import { Request, Response, NextFunction } from 'express';
 import * as watchlistService from '../services/watchlist.service.prisma';
 import { getWatchlistScores } from '../services/watchlist.scores';
 import * as xpService from '../services/xp.service';
+import * as listsService from '../services/watchlistLists.service';
+
+/** Erreur « métier » (status posé par le service) → réponse JSON, sinon middleware d'erreur. */
+function sendError(res: Response, next: NextFunction, error: any) {
+  if (error?.status) return res.status(error.status).json({ message: error.message });
+  return next(error);
+}
+
+// ── Listes (onglets) ─────────────────────────────────────────────────────────
+// GET /api/watchlist/lists
+export async function getMyLists(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ message: 'Non autorisé' });
+    return res.status(200).json(await listsService.getLists(userId));
+  } catch (error) { return sendError(res, next, error); }
+}
+
+// POST /api/watchlist/lists { name }
+export async function createMyList(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ message: 'Non autorisé' });
+    return res.status(201).json(await listsService.createList(userId, req.body.name));
+  } catch (error) { return sendError(res, next, error); }
+}
+
+// PATCH /api/watchlist/lists/:id { name?, entries?, position? }
+export async function updateMyList(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ message: 'Non autorisé' });
+    const { name, entries, position } = req.body;
+    return res.status(200).json(await listsService.updateList(userId, req.params.id, { name, entries, position }));
+  } catch (error) { return sendError(res, next, error); }
+}
+
+// DELETE /api/watchlist/lists/:id
+export async function deleteMyList(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ message: 'Non autorisé' });
+    return res.status(200).json(await listsService.deleteList(userId, req.params.id));
+  } catch (error) { return sendError(res, next, error); }
+}
+
+// POST /api/watchlist/lists/:id/stocks { stockTicker }
+export async function addStockToMyList(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ message: 'Non autorisé' });
+    return res.status(200).json(await listsService.addStockToList(userId, req.params.id, req.body.stockTicker));
+  } catch (error) { return sendError(res, next, error); }
+}
+
+// DELETE /api/watchlist/lists/:id/stocks/:ticker
+export async function removeStockFromMyList(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ message: 'Non autorisé' });
+    return res.status(200).json(await listsService.removeStockFromList(userId, req.params.id, req.params.ticker));
+  } catch (error) { return sendError(res, next, error); }
+}
 
 // Controller for GET /api/watchlist/my
 export async function getMyWatchlist(req: Request, res: Response, next: NextFunction) {
@@ -84,16 +147,19 @@ export async function updateMyWatchlistItem(req: Request, res: Response, next: N
     if (!userId) return res.status(401).json({ message: 'Non autorisé' });
 
     const stockTicker = req.params.ticker;
-    const { entry_price, note, tags } = req.body;
+    const { entry_price, note, tags, flag } = req.body;
 
     // Fetch current state to detect first-time entry_price set → award XP
     const existing = await watchlistService.getWatchlistItem(userId, stockTicker.toUpperCase());
     const isFirstEntryPrice = entry_price != null && (existing == null || existing.entry_price == null);
 
+    // Clé présente avec null = effacer ; clé absente = ne pas toucher
+    const has = (k: string) => Object.prototype.hasOwnProperty.call(req.body, k);
     const updated = await watchlistService.updateWatchlistItem(userId, stockTicker.toUpperCase(), {
-      entry_price: entry_price ?? undefined,
-      note: note ?? undefined,
-      tags: tags ?? undefined,
+      ...(has('entry_price') ? { entry_price: entry_price ?? null } : {}),
+      ...(has('note') ? { note: note || null } : {}),
+      ...(has('tags') ? { tags: tags ?? [] } : {}),
+      ...(has('flag') ? { flag: flag ?? null } : {}),
     });
 
     // +5 XP for setting an entry price for the first time (Investisseur précis 🎯)

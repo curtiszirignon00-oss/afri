@@ -1,0 +1,601 @@
+[
+ {
+  "ticker": "ETIT",
+  "year": 2021,
+  "field": "net_income",
+  "value": 145403,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2021-4 Annuel - États financiers audités exercice 2021.pdf (chiffres clés p.1, compte de résultat p.2, bilan p.3)",
+  "note": "RN part du Groupe 262 234 k USD x 554,48 FCFA/USD (taux moyen implicite ETI = PNB 974 058 M FCFA / 1 756 714 k USD). Base 198 151 = RN consolidé minoritaires inclus"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2021,
+  "field": "total_capitaux_propres",
+  "value": 887500,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2021-4 Annuel - États financiers audités exercice 2021.pdf (chiffres clés p.1, compte de résultat p.2, bilan p.3)",
+  "note": "CP part du Groupe hors autres instruments de CP (AT1) 1 532 391 k USD x 579,16 (taux de clôture implicite ETI = total actif 15 962 697 M FCFA / 27 561 793 k USD). Base 1 253 480 = CP totaux minoritaires inclus"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2021,
+  "field": "eps",
+  "value": 5.89,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2021-4 Annuel - États financiers audités exercice 2021.pdf (chiffres clés p.1, compte de résultat p.2, bilan p.3)",
+  "note": "BNPA publié 1,063 cent USD = 5,892 FCFA (chiffres clés ETI). Base 10,72 = RN / 18,08 Md titres BRVM"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2022,
+  "field": "net_income",
+  "value": 178681,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (chiffres clés p.1, CR p.3, bilan p.4, colonne 2022)",
+  "note": "RN part du Groupe 286 430 k USD x 623,82 (taux moyen implicite = PNB 1 161 428 M FCFA / 1 861 797 k USD). Base 228 750 = RN consolidé total"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2022,
+  "field": "total_capitaux_propres",
+  "value": 857829,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (chiffres clés p.1, CR p.3, bilan p.4, colonne 2022)",
+  "note": "CP part du Groupe hors AT1 1 394 848 k USD x 615,00 (taux de clôture implicite = total actif 17 837 510 M FCFA / 29 004 169 k USD). Base 1 246 610 = CP totaux"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2022,
+  "field": "eps",
+  "value": 7.06,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (chiffres clés p.1, CR p.3, bilan p.4, colonne 2022)",
+  "note": "BNPA publié 1,165 cent USD = 7,064 FCFA (chiffres clés ETI 2023, colonne 2022)"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2023,
+  "field": "net_income",
+  "value": 174574,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2024-4 Annuel - Etats financiers certifiés par les Commissaires Aux Comptes - Exercice 2024.pdf (chiffres clés p.1, CR p.3, bilan p.4)",
+  "note": "RN part du Groupe publié en M FCFA (colonne 2023 : 287 824 k USD, taux moyen 606,53). Base 246 811 = RN consolidé total ; CP 625 659 déjà part du Groupe"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2023,
+  "field": "eps",
+  "value": 7.1,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2024-4 Annuel - Etats financiers certifiés par les Commissaires Aux Comptes - Exercice 2024.pdf (chiffres clés p.1, CR p.3, bilan p.4)",
+  "note": "BNPA publié 1,170 cent USD = 7,10 FCFA (7,099 dans le rapport 2023)"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2023,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2024-4 Annuel - Etats financiers certifiés par les Commissaires Aux Comptes - Exercice 2024.pdf (chiffres clés p.1, CR p.3, bilan p.4) ; https://fr.allafrica.com/stories/202606170558.html",
+  "note": "Aucun dividende ordinaire au titre de 2023 : flux 2024 'Dividendes payés aux actionnaires du Groupe' = 0 ; le dividende 2025 est la première distribution depuis l'exercice 2022"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2024,
+  "field": "net_income",
+  "value": 202286,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2024-4 Annuel - Etats financiers certifiés par les Commissaires Aux Comptes - Exercice 2024.pdf (chiffres clés p.1, CR p.3, bilan p.4)",
+  "note": "RN part du Groupe publié 333 175 k USD = 202 286 M FCFA (taux moyen 607,15). Base 299 706 = RN consolidé minoritaires inclus"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 681301,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2024-4 Annuel - Etats financiers certifiés par les Commissaires Aux Comptes - Exercice 2024.pdf (chiffres clés p.1, CR p.3, bilan p.4)",
+  "note": "CP part du Groupe hors AT1 publié 1 079 040 k USD = 681 301 M FCFA (clôture 631,40). Base 1 133 230 = CP totaux minoritaires inclus"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2024,
+  "field": "eps",
+  "value": 8.23,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2024-4 Annuel - Etats financiers certifiés par les Commissaires Aux Comptes - Exercice 2024.pdf (chiffres clés p.1, CR p.3, bilan p.4)",
+  "note": "BNPA publié 1,355 cent USD = 8,23 FCFA (chiffres clés)"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2024,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2025-4 Annuel - Etats financiers IFRS - Exercice 2025.pdf (chiffres clés p.1, CR p.3, bilan p.4, flux p.5, note 3 p.6)",
+  "note": "Aucun dividende ordinaire au titre de 2024 : flux 2025 sans ligne dividendes aux actionnaires du Groupe (seulement minoritaires 80 737 k USD)"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2025,
+  "field": "revenue",
+  "value": 1424261,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2025-4 Annuel - Etats financiers IFRS - Exercice 2025.pdf (chiffres clés p.1, CR p.3, bilan p.4, flux p.5, note 3 p.6)",
+  "note": "PNB 2 448 994 k USD = 1 424 261 M FCFA publié par ETI (taux moyen implicite 581,57). Base 132 725 = PNB d'ECOC 2025 recopié par erreur"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2025,
+  "field": "net_income",
+  "value": 236781,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2025-4 Annuel - Etats financiers IFRS - Exercice 2025.pdf (chiffres clés p.1, CR p.3, bilan p.4, flux p.5, note 3 p.6)",
+  "note": "RN part du Groupe 407 141 k USD = 236 781 M FCFA (taux moyen 581,57). Base 63 482 = RN d'ECOC"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 19243865,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2025-4 Annuel - Etats financiers IFRS - Exercice 2025.pdf (chiffres clés p.1, CR p.3, bilan p.4, flux p.5, note 3 p.6)",
+  "note": "Total actif 34 487 211 k USD = 19 243 865 M FCFA (taux de clôture implicite 558,00). Base 2 054 491 = total bilan ECOC"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 1077652,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2025-4 Annuel - Etats financiers IFRS - Exercice 2025.pdf (chiffres clés p.1, CR p.3, bilan p.4, flux p.5, note 3 p.6)",
+  "note": "CP part du Groupe hors AT1 1 931 276 k USD = 1 077 652 M FCFA (clôture 558,00). Base 218 573 = CP ECOC"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2025,
+  "field": "eps",
+  "value": 9.77,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2025-4 Annuel - Etats financiers IFRS - Exercice 2025.pdf (chiffres clés p.1, CR p.3, bilan p.4, flux p.5, note 3 p.6)",
+  "note": "BNPA publié 1,68 cent USD x 581,57 = 9,77 FCFA (ETI affiche 10,00 FCFA arrondi). Base 1 153,16 = BNPA ECOC"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2025,
+  "field": "dividend",
+  "value": 0.9184,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK TG/2025-4 Annuel - Etats financiers IFRS - Exercice 2025.pdf (chiffres clés p.1, CR p.3, bilan p.4, flux p.5, note 3 p.6) note 3",
+  "note": "0,16 cent USD/action (40 M USD) ; net 0,9184 FCFA selon le calendrier BRVM du 04/09/2026 (avis 170-2026) et richbourse ; l'annonce initiale relayée par AllAfrica donnait 0,9052. Base 781 = dividende ECOC"
+ },
+ {
+  "ticker": "ETIT",
+  "field": "shares_outstanding",
+  "value": 24592619000,
+  "source": "https://nairametrics.com/2026/04/16/ecobank-declares-first-dividend-since-2023-worth-n51-billion/ ; rapport ETI 2024 (note 16 Earnings per share : 24 592 619 milliers d'actions, 2023 et 2024)",
+  "note": "nombre total d'actions ETI utilisé pour le BNPA (cotées BRVM + GSE + NGX). Base 18 084 106 722 = seuls titres inscrits à la BRVM ; contrôle : 333 175 k USD / 24 592 619 k = 1,355 cent = BNPA publié 2024"
+ },
+ {
+  "ticker": "ECOC",
+  "year": 2025,
+  "field": "revenue",
+  "value": 132725,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK CI/2025-4 Annuel - Rapport d'activités et Etats financiers - Exercice 2025.pdf (annexes 1/4, 2/4, 4/4 p.8-11)",
+  "note": "exercice 2025 absent en base : PNB"
+ },
+ {
+  "ticker": "ECOC",
+  "year": 2025,
+  "field": "net_income",
+  "value": 63482,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK CI/2025-4 Annuel - Rapport d'activités et Etats financiers - Exercice 2025.pdf (annexes 1/4, 2/4, 4/4 p.8-11)",
+  "note": "résultat net 2025"
+ },
+ {
+  "ticker": "ECOC",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 2054491,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK CI/2025-4 Annuel - Rapport d'activités et Etats financiers - Exercice 2025.pdf (annexes 1/4, 2/4, 4/4 p.8-11)",
+  "note": "total de l'actif 31/12/2025"
+ },
+ {
+  "ticker": "ECOC",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 218573,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK CI/2025-4 Annuel - Rapport d'activités et Etats financiers - Exercice 2025.pdf (annexes 1/4, 2/4, 4/4 p.8-11)",
+  "note": "capitaux propres 31/12/2025 = capital 27 525 + primes 39 375 + réserves 63 776 + RAN 24 415 + résultat 63 482"
+ },
+ {
+  "ticker": "ECOC",
+  "year": 2025,
+  "field": "eps",
+  "value": 1153.16,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK CI/2025-4 Annuel - Rapport d'activités et Etats financiers - Exercice 2025.pdf (annexes 1/4, 2/4, 4/4 p.8-11)",
+  "note": "63 482 M FCFA / 55 050 600 actions"
+ },
+ {
+  "ticker": "ECOC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 781.44,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ECOBANK CI/2025-4 Annuel - Rapport d'activités et Etats financiers - Exercice 2025.pdf (annexes 1/4, 2/4, 4/4 p.8-11) p.7",
+  "note": "dividende brut 888 FCFA, IRVM 12 % personnes physiques indiqué par le calendrier BRVM -> net 781,44"
+ },
+ {
+  "ticker": "BOAS",
+  "year": 2023,
+  "field": "eps",
+  "value": 472.83,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BANK OF AFRICA SN/2023-4 Annuel - Etats financiers certifiés - Exercice 2023.pdf (p.4 compte de résultat)",
+  "note": "RN 2023 17 022 M FCFA / 36 000 000 actions (base ajustée de l'attribution gratuite 2024, comme 2021-2022). Base 525,75 = résultat AVANT impôt 18 927 / 36 M"
+ },
+ {
+  "ticker": "CBIBF",
+  "year": 2023,
+  "field": "total_actif",
+  "value": 2488601,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CORIS BANK INTERNATIONAL/2023-4 Annuel - Rapport d'activités annuel - Exercice 2023.pdf (tableau d'activités p.1)",
+  "note": "total bilan 31/12/2023 (base null)"
+ },
+ {
+  "ticker": "CBIBF",
+  "year": 2024,
+  "field": "total_actif",
+  "value": 2682791,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CORIS BANK INTERNATIONAL/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (BILAN_PUB p.1 actif, p.2 passif, colonnes N-1=2024 et N=2025)",
+  "note": "total actif 31/12/2024 (colonne N-1), base null"
+ },
+ {
+  "ticker": "CBIBF",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 287734,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CORIS BANK INTERNATIONAL/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (BILAN_PUB p.1 actif, p.2 passif, colonnes N-1=2024 et N=2025)",
+  "note": "capitaux propres et ressources assimilées 31/12/2024 = 32 000 + 30 500 + 130 659 + 46 638 + 47 937"
+ },
+ {
+  "ticker": "CBIBF",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 2997779,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CORIS BANK INTERNATIONAL/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (BILAN_PUB p.1 actif, p.2 passif, colonnes N-1=2024 et N=2025)",
+  "note": "total actif 31/12/2025 (confirmé par rapport d'activités 2025 : total bilan 2 997 779)"
+ },
+ {
+  "ticker": "CBIBF",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 330548,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CORIS BANK INTERNATIONAL/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (BILAN_PUB p.1 actif, p.2 passif, colonnes N-1=2024 et N=2025)",
+  "note": "capitaux propres 31/12/2025 = capital 32 000 + primes 30 500 + réserves 137 850 + RAN 64 702 + résultat 65 495"
+ },
+ {
+  "ticker": "CFAC",
+  "year": 2025,
+  "field": "revenue",
+  "value": 180545,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CFAO MOTORS CI/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (rapport d'activité 2025, tableau p.1)",
+  "note": "exercice 2025 absent : chiffre d'affaires 180 544 660 176 FCFA"
+ },
+ {
+  "ticker": "CFAC",
+  "year": 2025,
+  "field": "net_income",
+  "value": 8416,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CFAO MOTORS CI/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (rapport d'activité 2025, tableau p.1)",
+  "note": "résultat net 8 416 348 823 FCFA (+79,3 %)"
+ },
+ {
+  "ticker": "CFAC",
+  "year": 2025,
+  "field": "operating_income",
+  "value": 12224,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CFAO MOTORS CI/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (rapport d'activité 2025, tableau p.1)",
+  "note": "résultat d'exploitation 12 223 965 413 FCFA"
+ },
+ {
+  "ticker": "CFAC",
+  "year": 2025,
+  "field": "eps",
+  "value": 46.4,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CFAO MOTORS CI/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (rapport d'activité 2025, tableau p.1)",
+  "note": "8 416,35 M FCFA / 181 371 900 actions"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2021,
+  "field": "total_dettes_financieres",
+  "value": 57327,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CIE CI/2022-4 Annuel - Etats financiers Syscohada Exercice 2022.pdf (bilan p.1, colonnes 2022 et 2021)",
+  "note": "ligne 'Dettes financières' du bilan ; la base y ajoutait la ligne 'Provision pour risques et charges' (12 421)"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2022,
+  "field": "total_dettes_financieres",
+  "value": 56665,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CIE CI/2022-4 Annuel - Etats financiers Syscohada Exercice 2022.pdf (bilan p.1, colonnes 2022 et 2021)",
+  "note": "ligne 'Dettes financières' du bilan ; la base y ajoutait la ligne 'Provision pour risques et charges' (12 661)"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2023,
+  "field": "total_dettes_financieres",
+  "value": 57666,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CIE CI/2024-4 Annuel - Etats financiers - Norme SYSCOHADA.pdf (bilan p.1, colonnes 2024 et 2023)",
+  "note": "ligne 'Dettes financières' du bilan ; la base y ajoutait la ligne 'Provision pour risques et charges' (12 654)"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2024,
+  "field": "total_dettes_financieres",
+  "value": 59052,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CIE CI/2024-4 Annuel - Etats financiers - Norme SYSCOHADA.pdf (bilan p.1, colonnes 2024 et 2023)",
+  "note": "ligne 'Dettes financières' du bilan ; la base y ajoutait la ligne 'Provision pour risques et charges' (13 154)"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 64307,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CIE CI/2025-4 Annuel - Etats financiers SYSCOHADA et IFRS - Exercice 2025 - CIE CI.pdf (bilan SYSCOHADA p.1)",
+  "note": "ligne 'Dettes financières' du bilan ; la base y ajoutait la ligne 'Provision pour risques et charges' (14 124)"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2021,
+  "field": "total_dettes_financieres",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/NEI-CEDA CI/2022-4 Annuel - Etats financiers exercice 2022.pdf (bilan passif p.1, colonnes 2022 et 2021)",
+  "note": "DA Emprunts = 0 et DB Location-acquisition = 0 : aucune dette financière ; la base reprenait la ligne DC 'Provisions pour risques et charges' (94,057 M)"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2022,
+  "field": "total_dettes_financieres",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/NEI-CEDA CI/2022-4 Annuel - Etats financiers exercice 2022.pdf (bilan passif p.1, colonnes 2022 et 2021)",
+  "note": "DA Emprunts = 0 et DB Location-acquisition = 0 : aucune dette financière ; la base reprenait la ligne DC 'Provisions pour risques et charges' (92,590 M)"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2023,
+  "field": "total_dettes_financieres",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/NEI-CEDA CI/2023-4 Annuel - Etats financiers SYSCOHADA - Exercice 2023.pdf (bilan passif p.1)",
+  "note": "DA Emprunts = 0 et DB Location-acquisition = 0 : aucune dette financière ; la base reprenait la ligne DC 'Provisions pour risques et charges' (79,650 M)"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2024,
+  "field": "total_dettes_financieres",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/NEI-CEDA CI/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (bilan passif p.1, colonnes 2025 et 2024)",
+  "note": "DA Emprunts = 0 et DB Location-acquisition = 0 : aucune dette financière ; la base reprenait la ligne DC 'Provisions pour risques et charges' (1 245,540 M)"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/NEI-CEDA CI/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (bilan passif p.1, colonnes 2025 et 2024)",
+  "note": "DA Emprunts = 0 et DB Location-acquisition = 0 : aucune dette financière ; la base reprenait la ligne DC 'Provisions pour risques et charges' (85,823 M)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2023,
+  "field": "total_actif",
+  "value": 40646,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (compte de résultat p.20, bilan actif p.21, bilan passif p.22, colonnes 2024 et 2023)",
+  "note": "total général bilan 31/12/2023 : 40 645 921 527 FCFA (base null)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2023,
+  "field": "total_capitaux_propres",
+  "value": 33417,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (compte de résultat p.20, bilan actif p.21, bilan passif p.22, colonnes 2024 et 2023)",
+  "note": "total capitaux propres et ressources assimilées 31/12/2023 : 33 417 094 818"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2023,
+  "field": "total_dettes_financieres",
+  "value": 554,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (compte de résultat p.20, bilan actif p.21, bilan passif p.22, colonnes 2024 et 2023)",
+  "note": "emprunts et dettes financières diverses 554 108 221 (hors provisions pour risques 407 M)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2024,
+  "field": "total_actif",
+  "value": 29053,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (compte de résultat p.20, bilan actif p.21, bilan passif p.22, colonnes 2024 et 2023)",
+  "note": "total général 31/12/2024 : 29 052 628 917 (base null)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 23615,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (compte de résultat p.20, bilan actif p.21, bilan passif p.22, colonnes 2024 et 2023)",
+  "note": "total capitaux propres et ressources assimilées 31/12/2024 : 23 614 741 046"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2024,
+  "field": "total_dettes_financieres",
+  "value": 562,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (compte de résultat p.20, bilan actif p.21, bilan passif p.22, colonnes 2024 et 2023)",
+  "note": "emprunts et dettes financières diverses 562 495 115 (hors provisions pour risques 427 M)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2025,
+  "field": "revenue",
+  "value": 98598,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (annexes : bilan actif/passif et compte de résultat, colonnes 2025 et 2024)",
+  "note": "exercice 2025 absent : chiffre d'affaires 98 598 057 859 FCFA"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2025,
+  "field": "net_income",
+  "value": 4622,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (annexes : bilan actif/passif et compte de résultat, colonnes 2025 et 2024)",
+  "note": "résultat net 4 622 243 779 FCFA (-36 %)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 32609,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (annexes : bilan actif/passif et compte de résultat, colonnes 2025 et 2024)",
+  "note": "total général 32 608 867 766 FCFA"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 21954,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (annexes : bilan actif/passif et compte de résultat, colonnes 2025 et 2024)",
+  "note": "total capitaux propres et ressources assimilées 21 953 860 132 FCFA"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 563,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (annexes : bilan actif/passif et compte de résultat, colonnes 2025 et 2024)",
+  "note": "emprunts et dettes financières diverses 563 235 115 FCFA (hors provisions 430 M)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2025,
+  "field": "eps",
+  "value": 231.11,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/LNB/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (annexes : bilan actif/passif et compte de résultat, colonnes 2025 et 2024)",
+  "note": "4 622,24 M FCFA / 20 000 000 actions"
+ },
+ {
+  "ticker": "CABC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 69,
+  "source": "https://www.financialafrik.com/2022/07/21/societes-cotees-a-la-brvm-la-sicable-gate-ses-actionnaires-avec-418-millions-de-fcfa-de-dividendes/",
+  "note": "dividende net par action 69 FCFA au titre de 2021 (payé 02/08/2022) ; base 76,67 = brut"
+ },
+ {
+  "ticker": "CABC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 69,
+  "source": "https://www.financialafrik.com/2023/07/20/brvm-sicable-versera-des-dividendes/",
+  "note": "dividende global net 408,480 M FCFA / 5 920 000 actions = 69 FCFA net (payé 02/08/2023) ; base 76,3 = brut"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 153.16,
+  "source": "https://www.brvm.org/sites/default/files/20220701_-_avis_ndeg123_brvmdg_-_paiement_de_dividendes_exercice_2021_-_cie_ci.pdf",
+  "note": "avis BRVM n°123-2022 : 153,161 FCFA net par action ; base 170,16 = brut"
+ },
+ {
+  "ticker": "CABC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 79.58,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf",
+  "note": "net publié 79,58 FCFA (base 88,42 = brut)"
+ },
+ {
+  "ticker": "CABC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 112.73,
+  "source": "https://www.brvm.org/sites/default/files/20250929_-_calendrier_de_paiement_des_dividendes_-_exercice_2024.pdf",
+  "note": "calendrier : 128,1 FCFA brut (*), IRVM 12 % personnes physiques -> net 112,73 (base 128,11 = brut)"
+ },
+ {
+  "ticker": "CABC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 152.02,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; https://www.richbourse.com/common/dividende/index/CABC",
+  "note": "net publié 152,02 (base 172,75 = brut)"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 171,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf",
+  "note": "net publié 171 FCFA (base 190,01 = brut)"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 158.4,
+  "source": "https://www.brvm.org/sites/default/files/20250929_-_calendrier_de_paiement_des_dividendes_-_exercice_2024.pdf",
+  "note": "calendrier : 180 FCFA brut (*), IRVM 12 % -> net 158,40"
+ },
+ {
+  "ticker": "CIEC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 205.92,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; https://www.richbourse.com/common/dividende/index/2025",
+  "note": "calendrier : 234 FCFA brut (*), IRVM 12 % -> net 205,92 (richbourse 205,92)"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 35.25,
+  "source": "https://www.financialafrik.com/2023/09/05/dividendes-2022-les-actionnaires-de-la-societe-nei-ceda-percevront-pres-de-450-millions-fcfa/ ; https://www.sikafinance.com/marches/nei-ceda-ci-premiere-gratification-des-actionnaires-de-son-histoire_40742",
+  "note": "dividende net 35,25 FCFA/action (global net 449,995 M FCFA / 12 765 825 actions), payé 22/09/2023 ; base 39,16 = brut"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 81.78,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf",
+  "note": "net publié 81,78 FCFA (base 90,87 = brut)"
+ },
+ {
+  "ticker": "NEIC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 140.4,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; https://www.richbourse.com/common/dividende/index/2025",
+  "note": "calendrier : 159,54 FCFA brut (*), IRVM 12 % -> net 140,40 (richbourse 140,40) ; base 0 à tort"
+ },
+ {
+  "ticker": "FTSC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 143.1,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf",
+  "note": "net publié 143,10 FCFA (base 158,99 = brut)"
+ },
+ {
+  "ticker": "FTSC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 1726.56,
+  "source": "https://www.brvm.org/sites/default/files/20250929_-_calendrier_de_paiement_des_dividendes_-_exercice_2024.pdf",
+  "note": "calendrier : ordinaire 1 320 brut (*) IRVM 12 % -> 1 161,60 + exceptionnel 680,67 brut (#) IRVM 17 % -> 564,96 ; total net 1 726,56 (base 2 000,64 = brut)"
+ },
+ {
+  "ticker": "CBIBF",
+  "year": 2025,
+  "field": "dividend",
+  "value": 900,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; https://www.richbourse.com/common/dividende/index/2025",
+  "note": "net publié 900 FCFA (base 555 = dividende 2024 recopié)"
+ },
+ {
+  "ticker": "CFAC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 55.44,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; https://www.richbourse.com/common/dividende/index/2025",
+  "note": "calendrier : 63 FCFA brut (*), IRVM 12 % -> net 55,44 (richbourse 55,44)"
+ },
+ {
+  "ticker": "LNBB",
+  "year": 2025,
+  "field": "dividend",
+  "value": 164.1709,
+  "source": "https://www.brvm.org/sites/default/files/20260904_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf ; https://www.richbourse.com/common/dividende/index/2025",
+  "note": "net publié 164,1709 FCFA"
+ }
+]

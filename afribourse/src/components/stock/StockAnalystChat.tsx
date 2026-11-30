@@ -10,7 +10,6 @@ interface StockAnalystChatProps {
   stock: Stock;
   isOpen: boolean;
   onClose: () => void;
-  scoreContext?: string;
   initialQuestion?: string;
 }
 
@@ -21,7 +20,7 @@ const ANALYST_SUGGESTIONS = [
   'Analyser le dividende',
 ];
 
-export const StockAnalystChat: React.FC<StockAnalystChatProps> = ({ stock, isOpen, onClose, scoreContext, initialQuestion }) => {
+export const StockAnalystChat: React.FC<StockAnalystChatProps> = ({ stock, isOpen, onClose, initialQuestion }) => {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   // Portefeuille affiché (apprentissage / Challenge) : SIMBA ne confond plus la détention entre les deux
@@ -33,7 +32,8 @@ export const StockAnalystChat: React.FC<StockAnalystChatProps> = ({ stock, isOpe
     contextKey: stock.symbol,
     welcome: `Je suis SIMBA, votre analyste IA. Je connais les données de **${stock.company_name}** (${stock.symbol}) et votre position éventuelle sur ce titre. Posez-moi vos questions sur la valorisation, les ratios, les risques ou la stratégie.`,
     enabled: isOpen,
-    extraBody: { symbol: stock.symbol, scoreContext, walletType: walletMode },
+    // Le Score SIMBA est fourni à SIMBA par le serveur (calcul officiel), quelle que soit l'entrée du chat
+    extraBody: { symbol: stock.symbol, walletType: walletMode },
     feedbackEndpoint: 'analyst',
   });
 
@@ -58,111 +58,118 @@ export const StockAnalystChat: React.FC<StockAnalystChatProps> = ({ stock, isOpe
     send(messageText);
   };
 
+  // Échap ferme le panneau
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[400px] h-[70vh] max-h-[580px] sm:h-[580px] bg-white rounded-2xl shadow-2xl flex flex-col border border-slate-200 z-50 overflow-hidden animate-in slide-in-from-bottom-10 fade-in duration-300">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-700 p-4 flex items-center justify-between text-white">
-        <div className="flex items-center gap-3">
-          <div className="bg-white/20 p-1.5 rounded-lg backdrop-blur-sm">
-            <BarChart2 className="w-5 h-5 text-white" />
+    <>
+    {/* Mobile : fond assombri, un toucher ferme SIMBA */}
+    <div className="sm:hidden fixed inset-0 z-[60] bg-navy-900/50" onClick={onClose} aria-hidden="true" />
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`SIMBA, analyste IA — ${stock.symbol}`}
+      className="fixed z-[61] inset-x-0 bottom-0 h-[88vh] rounded-t-2xl pb-[env(safe-area-inset-bottom)] sm:pb-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[400px] sm:h-[600px] sm:max-h-[calc(100vh-3rem)] sm:rounded-2xl flex flex-col overflow-hidden bg-white shadow-2xl shadow-navy-900/25 ring-1 ring-navy-700/10 animate-fade-in-up"
+    >
+      <div className="h-1 bg-brand-500 shrink-0" aria-hidden="true" />
+
+      {/* En-tête */}
+      <header className="flex items-center gap-3 px-4 py-3 border-b border-navy-700/10 shrink-0">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-700 text-sm font-black text-white" aria-hidden="true">
+          S
+          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand-500 ring-2 ring-white" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-[15px] font-extrabold text-navy-700 leading-none">
+              SIMBA <span className="font-semibold text-slate-500">· Analyste</span>
+            </h3>
+            <SimbaFreeBadge />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-sm">SIMBA — Analyste de marché</h3>
-              <SimbaFreeBadge />
-            </div>
-            <p className="text-xs text-emerald-100 flex items-center gap-1">
-              <TrendingUp className="w-3 h-3" />
-              {stock.company_name} ({stock.symbol})
-            </p>
-          </div>
+          <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 truncate">
+            <TrendingUp className="w-3 h-3 text-brand-600 shrink-0" aria-hidden="true" />
+            <span className="truncate">{stock.company_name} ({stock.symbol})</span>
+          </p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 shrink-0">
           {hasConversation && (
-            <button
-              onClick={resetConversation}
-              title="Nouvelle conversation"
-              className="text-white/80 hover:text-white hover:bg-white/10 rounded-full p-1 transition-colors"
-            >
+            <button type="button" onClick={resetConversation} title="Nouvelle conversation" aria-label="Nouvelle conversation"
+              className="rounded-full p-2 text-slate-400 hover:text-navy-700 hover:bg-navy-700/5 transition-colors cursor-pointer">
               <RotateCcw className="w-4 h-4" />
             </button>
           )}
-          <button
-            onClick={onClose}
-            className="text-white/80 hover:text-white hover:bg-white/10 rounded-full p-1 transition-colors"
-          >
+          <button type="button" onClick={onClose} aria-label="Fermer SIMBA"
+            className="w-10 h-10 flex items-center justify-center rounded-full text-slate-500 hover:text-navy-700 hover:bg-navy-700/5 transition-colors cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+      <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5 bg-white" aria-live="polite">
         <SimbaMessageList
           messages={messages}
-          accent="emerald"
+          accent="brand"
           status={status}
           onRate={rate}
           paywallVerb="analyser"
-          thinkingLabel="SIMBA analyse..."
+          thinkingLabel="SIMBA analyse…"
         />
+
+        {/* Suggestions */}
+        {!hasConversation && (
+          <div className="pl-9 space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-1">Pour commencer</p>
+            {ANALYST_SUGGESTIONS.map((sugg) => (
+              <button key={sugg} type="button" onClick={() => handleSend(sugg)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-navy-700 ring-1 ring-navy-700/10 hover:ring-brand-300 hover:bg-brand-50/60 transition cursor-pointer">
+                <BarChart2 className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
+                {sugg}
+              </button>
+            ))}
+          </div>
+        )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Suggestions rapides */}
-      {!hasConversation && (
-        <div className="px-3 pb-2 flex gap-2 flex-wrap bg-white border-t border-slate-100 pt-2">
-          {ANALYST_SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              onClick={() => handleSend(s)}
-              className="text-xs px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full hover:bg-emerald-100 transition-colors border border-emerald-100"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Disclaimer */}
-      <p className="text-center text-[10px] text-slate-400 bg-white px-3 pb-1">
-        Analyse IA — pas un conseil financier réglementé
-      </p>
-
-      {/* Input / Paywall lock */}
-      <div className="p-3 bg-white border-t border-slate-100">
+      {/* Saisie / limite atteinte */}
+      <div className="px-3 pb-3 pt-2 border-t border-navy-700/10 shrink-0">
         {paywallHit ? (
-          <a
-            href="/subscriptions"
-            className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-sm py-3 rounded-xl transition-all shadow-sm"
-          >
-            <Zap className="w-4 h-4" />
-            Passer à Premium pour continuer
+          <a href="/subscriptions" className="flex items-center justify-center gap-2 w-full rounded-xl bg-brand-500 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors">
+            <Zap className="w-4 h-4" aria-hidden="true" /> Passer à Premium pour continuer
           </a>
         ) : (
-          <div className="relative flex items-center">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Analysez, comparez, questionnez..."
-              maxLength={1000}
-              className="w-full pl-4 pr-12 py-3 bg-slate-100 border-transparent focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 rounded-xl text-sm transition-all outline-none placeholder:text-slate-400"
-            />
-            <button
-              onClick={() => handleSend()}
-              disabled={!input.trim() || isStreaming}
-              className="absolute right-2 p-1.5 bg-emerald-600 text-white rounded-lg disabled:opacity-50 hover:bg-emerald-700 transition-colors shadow-sm"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </div>
+          <>
+            <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 ring-1 ring-navy-700/10 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-400 transition">
+              <label htmlFor="simba-analyst-input" className="sr-only">Votre question</label>
+              <input
+                id="simba-analyst-input"
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                placeholder={`Une question sur ${stock.symbol} ?`}
+                maxLength={1000}
+                className="flex-1 bg-transparent py-2 text-[15px] text-navy-700 placeholder:text-slate-400 outline-none"
+              />
+              <button type="button" onClick={() => handleSend()} disabled={!input.trim() || isStreaming} aria-label="Envoyer"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-navy-900 hover:bg-brand-400 disabled:bg-slate-200 disabled:text-slate-400 transition-colors cursor-pointer">
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="mt-1.5 text-center text-[10px] text-slate-400">Analyse IA — pas un conseil financier réglementé</p>
+          </>
         )}
       </div>
     </div>
+    </>
   );
 };
 

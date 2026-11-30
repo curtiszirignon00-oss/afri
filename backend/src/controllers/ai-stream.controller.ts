@@ -1,7 +1,7 @@
 /**
  * Chats SIMBA en streaming + mémoire des conversations.
  *
- *   POST /ai/analyst/stream            { message, symbol, scoreContext? }
+ *   POST /ai/analyst/stream            { message, symbol, walletType }
  *   POST /ai/portfolio-advisor/stream  { message, walletType }
  *   POST /ai/tutor/stream              { message, userContext }
  *   GET  /ai/conversations/:kind?key=  → historique stocké
@@ -12,26 +12,23 @@
  */
 
 import { Response, NextFunction } from 'express';
-import Groq from 'groq-sdk';
 import { log } from '../config/logger';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
-import { buildAnalystPrompt, buildTutorSystemPrompt, TutorUserContext } from '../ai/systemPrompt';
+import { buildTutorSystemPrompt, TutorUserContext } from '../ai/systemPrompt';
 import { preProcessMessage, postProcessResponse, stripTutorIntro } from '../ai/guardrails';
 import { trackAICall } from '../ai/aiAnalytics.service';
 import { buildContextBlock } from '../ai/tutorRAG';
-import {
-  SIMBA_ANALYST_MODEL, SIMBA_ANALYST_FALLBACK_MODEL,
-  SIMBA_COACH_MODEL, SIMBA_COACH_FALLBACK_MODEL, stripReasoning,
-} from '../ai/models';
+import { CHAINS, stripReasoning } from '../ai/models';
+import { isSimpleQuestion } from '../ai/tokenBudget';
+import { checkGrounding, contextFromMessages } from '../ai/numberCheck';
 import { SimbaSSE, StreamResult, streamToolLoop, streamCompletion } from '../ai/simbaStream';
 import {
   SimbaKind, loadConversation, toPromptHistory, appendExchange, clearConversation, normalizeKey,
 } from '../ai/simbaMemory';
-import { loadAdvisorContext, buildPortfolioAdvisorPrompt, buildAnalystUserBlock, AdvisorWalletType } from '../ai/portfolioAdvisor';
+import { loadAdvisorContext, buildPortfolioAdvisorPrompt, AdvisorWalletType } from '../ai/portfolioAdvisor';
 import { buildLearnerBlock } from '../ai/learnerContext';
+import { buildAnalystSystemPrompt } from '../ai/analystContext';
 import { buildRealPortfolioReportPrompt } from '../ai/realPortfolioReporter';
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY ?? '' });
 
 const UNAVAILABLE = 'Je suis temporairement indisponible. Veuillez réessayer dans quelques instants.';
 const KINDS: SimbaKind[] = ['analyst', 'portfolio', 'tutor'];
@@ -40,13 +37,15 @@ const KINDS: SimbaKind[] = ['analyst', 'portfolio', 'tutor'];
 
 interface StreamedChatOptions {
   kind: SimbaKind;
+  /** Libellé de suivi si différent de `kind` (le portefeuille réel partage la mémoire « portfolio ») */
+  endpoint?: string;
   contextKey: string;
   maxLength: number;
   /** Construit les messages à partir de la question nettoyée et de l'historique stocké. null = réponse directe */
   buildMessages: (question: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
     Promise<{ messages: any[] } | { directReply: string }>;
   /** Lance le modèle ; `emit` diffuse le texte, `status` / `reset` sont optionnels */
-  run: (messages: any[], emit: (t: string) => void, status: (l: string) => void, reset: () => void, shouldStop: () => boolean) => Promise<StreamResult>;
+  run: (messages: any[], emit: (t: string) => void, status: (l: string) => void, reset: () => void, shouldStop: () => boolean, question: string) => Promise<StreamResult>;
   /** Retient les N premiers caractères pour nettoyer l'intro (« Bonjour, je suis SIMBA… ») */
   introFilter?: (text: string) => string;
 }
@@ -61,6 +60,7 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
   }
 
   const userId = req.user!.id;
+  const endpoint = opts.endpoint ?? opts.kind;
   const sessionId = String(req.id ?? req.ip ?? 'unknown');
   const messageId = `${userId}-${opts.kind}-${Date.now()}`;
   const t0 = Date.now();
@@ -108,12 +108,12 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
 
     let result: StreamResult;
     try {
-      result = await opts.run(built.messages, emit, status, reset, () => sse!.isClosed);
+      result = await opts.run(built.messages, emit, status, reset, () => sse!.isClosed, question);
       flushHeld();
     } catch (err: any) {
       log.error(`[SIMBA-Stream:${opts.kind}] échec :`, err?.message);
       trackAICall({
-        userId, sessionId, endpoint: opts.kind, provider: 'fallback',
+        userId, sessionId, endpoint, provider: 'fallback',
         responseTimeMs: Date.now() - t0, blocked: false, question, success: false,
         errorMessage: err?.message,
       }).catch(() => {});
@@ -125,7 +125,7 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
     // Client parti en cours de réponse : rien n'est mémorisé (il ne l'a pas vue en entier)
     if (result.aborted) {
       trackAICall({
-        userId, sessionId, endpoint: opts.kind, provider: 'aborted',
+        userId, sessionId, endpoint, provider: 'aborted', model: result.route,
         responseTimeMs: Date.now() - t0, tokensUsed: result.tokensUsed || undefined,
         blocked: false, question, success: true,
       }).catch(() => {});
@@ -150,10 +150,22 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
     // Seuls les échanges réellement aboutis entrent dans la mémoire : une question restée
     // sans vraie réponse pousserait le modèle à y répondre au tour suivant.
     if (answered) await appendExchange(userId, opts.kind, opts.contextKey, question, safe, messageId);
+
+    // Contrôle des chiffres : la réponse est déjà partie (rien n'est bloqué), on mesure seulement.
+    // `built.messages` contient tout ce que le modèle a reçu, résultats d'outils compris.
+    // Le Tuteur est exclu : ses exemples pédagogiques (« une action à 10 000 F… ») sont inventés à dessein.
+    const grounding = answered && opts.kind !== 'tutor' ? checkGrounding(finalText, contextFromMessages(built.messages)) : null;
+    if (grounding?.ungrounded.length) {
+      log.warn(`[SIMBA-Chiffres] ${endpoint} : ${grounding.ungrounded.length} chiffre(s) introuvable(s) dans les données fournies (${grounding.ungrounded.slice(0, 5).map((n) => n.raw).join(', ')}) — question : « ${question.slice(0, 80)} »`);
+    }
     trackAICall({
-      userId, sessionId, endpoint: opts.kind, provider: 'groq',
+      userId, sessionId, endpoint,
+      provider: result.route?.split(':')[0] ?? 'groq', model: result.route,
       responseTimeMs: Date.now() - t0, tokensUsed: result.tokensUsed || undefined,
       blocked: false, question, success: answered,
+      numbersCited: grounding?.total,
+      numbersUngrounded: grounding?.ungrounded.length,
+      ungroundedSample: grounding?.ungrounded.length ? grounding.ungrounded.slice(0, 5).map((n) => n.raw).join(', ') : undefined,
     }).catch(() => {});
   } catch (error) {
     if (sse) {
@@ -169,7 +181,8 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
 // ─── SIMBA Analyste ───────────────────────────────────────────────────────────
 
 export function streamAnalyst(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const { symbol, scoreContext, walletType } = req.body as { symbol?: unknown; scoreContext?: unknown; walletType?: unknown };
+  // `scoreContext` envoyé par d'anciens navigateurs est ignoré : le Score SIMBA vient du calcul serveur
+  const { symbol, walletType } = req.body as { symbol?: unknown; walletType?: unknown };
   const ticker = typeof symbol === 'string' && symbol.trim() ? symbol.toUpperCase().trim().slice(0, 20) : null;
   // Portefeuille affiché à l'écran : SIMBA distingue la détention dans celui-ci et dans l'autre
   const currentWallet: AdvisorWalletType = walletType === 'CONCOURS' ? 'CONCOURS' : 'SANDBOX';
@@ -179,17 +192,12 @@ export function streamAnalyst(req: AuthenticatedRequest, res: Response, next: Ne
     contextKey: ticker ?? 'general',
     maxLength: 1500,
     buildMessages: async (question, history) => {
-      const userBlock = ticker
-        ? await buildAnalystUserBlock(req.user!.id, ticker, currentWallet).catch((err) => {
-            log.error('[SIMBA-Analyst] situation portefeuille illisible :', err?.message);
-            return `## SITUATION DE L'UTILISATEUR SUR ${ticker}\n- Données de portefeuille temporairement indisponibles : si l'utilisateur demande ce qu'il détient, réponds que tu ne peux pas le vérifier pour le moment.`;
-          })
-        : null;
-      const system = buildAnalystPrompt(ticker, typeof scoreContext === 'string' ? scoreContext : undefined, userBlock);
+      // Situation de portefeuille, fiche du titre et Score SIMBA officiel (cf. analystContext)
+      const system = await buildAnalystSystemPrompt(req.user!.id, ticker, currentWallet, { question, history });
       return { messages: [{ role: 'system', content: system }, ...history, { role: 'user', content: question }] };
     },
-    run: (messages, emit, status, reset, shouldStop) => streamToolLoop(groq, messages, {
-      models: [SIMBA_ANALYST_MODEL, SIMBA_ANALYST_FALLBACK_MODEL], maxTokens: 2000, source: 'analyst', shouldStop,
+    run: (messages, emit, status, reset, shouldStop, question) => streamToolLoop(messages, {
+      routes: isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, maxTokens: 2000, source: 'analyst', shouldStop, question,
     }, { onDelta: emit, onStatus: status, onReset: reset }),
   });
 }
@@ -210,8 +218,8 @@ export function streamPortfolio(req: AuthenticatedRequest, res: Response, next: 
       }
       return { messages: [{ role: 'system', content: buildPortfolioAdvisorPrompt(ctx) }, ...history, { role: 'user', content: question }] };
     },
-    run: (messages, emit, status, reset, shouldStop) => streamToolLoop(groq, messages, {
-      models: [SIMBA_ANALYST_MODEL, SIMBA_ANALYST_FALLBACK_MODEL], maxTokens: 2000, source: 'portfolio', shouldStop,
+    run: (messages, emit, status, reset, shouldStop, question) => streamToolLoop(messages, {
+      routes: isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, maxTokens: 2000, source: 'portfolio', shouldStop, question,
     }, { onDelta: emit, onStatus: status, onReset: reset }),
   });
 }
@@ -222,6 +230,7 @@ export function streamPortfolio(req: AuthenticatedRequest, res: Response, next: 
 export function streamRealPortfolio(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   return handleStreamedChat(req, res, next, {
     kind: 'portfolio',
+    endpoint: 'real-portfolio',
     contextKey: 'REAL',
     maxLength: 1000,
     buildMessages: async (question, history) => {
@@ -231,8 +240,9 @@ export function streamRealPortfolio(req: AuthenticatedRequest, res: Response, ne
       }
       return { messages: [{ role: 'system', content: system }, ...history, { role: 'user', content: question }] };
     },
-    run: (messages, emit, _status, _reset, shouldStop) => streamCompletion(groq, messages, {
-      models: [SIMBA_ANALYST_MODEL, SIMBA_ANALYST_FALLBACK_MODEL], maxTokens: 1500, source: 'real-portfolio', temperature: 0.2, shouldStop,
+    // Portefeuille réel : chaîne « private » (Groq uniquement, cf. models.CHAINS)
+    run: (messages, emit, _status, _reset, shouldStop, question) => streamCompletion(messages, {
+      routes: CHAINS.private, maxTokens: 1500, source: 'real-portfolio', temperature: 0.2, shouldStop, question,
     }, emit),
   });
 }
@@ -254,8 +264,8 @@ export function streamTutor(req: AuthenticatedRequest, res: Response, next: Next
       const system = buildTutorSystemPrompt(ctx, contextBlock, learnerBlock);
       return { messages: [{ role: 'system', content: system }, ...history, { role: 'user', content: question }] };
     },
-    run: (messages, emit, _status, _reset, shouldStop) => streamCompletion(groq, messages, {
-      models: [SIMBA_COACH_MODEL, SIMBA_COACH_FALLBACK_MODEL], maxTokens: 700, source: 'tutor', temperature: 0.6, shouldStop,
+    run: (messages, emit, _status, _reset, shouldStop) => streamCompletion(messages, {
+      routes: CHAINS.tutor, maxTokens: 700, source: 'tutor', temperature: 0.6, shouldStop,
     }, emit),
     introFilter: stripTutorIntro,
   });

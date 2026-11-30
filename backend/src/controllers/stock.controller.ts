@@ -4,6 +4,8 @@ import { Response, Request, NextFunction } from "express";
 import * as stockService from "../services/stock.service.prisma"; // <-- On utilise le service Prisma
 import { parsePagination } from '../utils/pagination.util';
 import { getSplitsFor } from '../services/splitAdjust.service';
+import { getDividendEvents } from '../services/dividends.service';
+import { getResultPublications } from '../services/publications.service';
 
 // Pour la route: GET /api/stocks
 export async function getStocks(req: Request, res: Response, next: NextFunction) {
@@ -88,6 +90,38 @@ export async function getStockIntraday(req: Request, res: Response, next: NextFu
     const data = await stockService.getIntradayHourly(symbol, days, interval, adjusted);
 
     return res.status(200).json({ symbol, days, interval, adjusted, data });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Pour la route: GET /api/stocks/:symbol/dividends?adjusted=false
+// Dividendes datés (annonce, détachement, paiement), montants nets après IRVM.
+export async function getStockDividends(req: Request, res: Response, next: NextFunction) {
+  try {
+    const symbol = req.params.symbol.toUpperCase();
+    // ?adjusted=false : montants tels que versés, sans ajustement aux fractionnements
+    const adjusted = req.query.adjusted !== 'false';
+    const [dividends, splits] = await Promise.all([
+      getDividendEvents(symbol, adjusted),
+      getSplitsFor(symbol),
+    ]);
+    // Données publiées quelques fois par an : un cache court suffit
+    res.set('Cache-Control', 'public, max-age=600');
+    return res.status(200).json({ symbol, adjusted, splits, dividends });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Pour la route: GET /api/stocks/:symbol/publications
+// Publications de résultats (première publication de chaque période, d'après brvm.org).
+export async function getStockPublications(req: Request, res: Response, next: NextFunction) {
+  try {
+    const symbol = req.params.symbol.toUpperCase();
+    const publications = await getResultPublications(symbol);
+    res.set('Cache-Control', 'public, max-age=600');
+    return res.status(200).json({ symbol, publications });
   } catch (error) {
     return next(error);
   }
@@ -179,6 +213,18 @@ export async function getAnnualFinancials(req: Request, res: Response, next: Nex
     return next(error);
   }
 }
+/** GET /api/stocks/:symbol/statements — états détaillés (exercices + arrêtés intra-annuels). */
+export async function getDetailedStatements(req: Request, res: Response, next: NextFunction) {
+  try {
+    const symbol = req.params.symbol.toUpperCase();
+    const data = await stockService.getDetailedStatements(symbol);
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    return res.status(200).json({ symbol, ...data });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 export async function getMarketPeriodChanges(req: Request, res: Response, next: NextFunction) {
   try {
     const period = req.query.period ?? '1W';
@@ -199,6 +245,16 @@ export async function getMarketMap(req: Request, res: Response, next: NextFuncti
       return res.status(400).json({ message: `Period must be one of ${stockService.MARKET_MAP_PERIODS.join(', ')}` });
     }
     const data = await stockService.getMarketMapData(period);
+    return res.status(200).json(data);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getScreenerSeries(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await stockService.getScreenerSeries();
+    res.setHeader('Cache-Control', 'public, max-age=300');
     return res.status(200).json(data);
   } catch (error) {
     return next(error);

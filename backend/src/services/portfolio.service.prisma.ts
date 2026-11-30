@@ -3,6 +3,8 @@ import { log } from '../config/logger';
 
 import prisma from '../config/prisma';
 import { adjustHistoryRows } from './splitAdjust.service';
+import { invalidatePortfolioHistory } from './cache.service';
+import { isBRVMTradingDay } from '../config/brvmMarket';
 import { Portfolio, Position, Transaction } from '@prisma/client';
 
 // --- Find/Create Portfolio (Keep existing functions) ---
@@ -46,6 +48,7 @@ export async function createPortfolio(userId: string, data: Partial<Portfolio> =
       ...data,
     };
     const newPortfolio = await prisma.portfolio.create({ data: portfolioData });
+    await invalidatePortfolioHistory(userId);
     return newPortfolio;
   } catch (error) {
     log.error('Error creating portfolio:', error);
@@ -57,11 +60,15 @@ export async function createPortfolio(userId: string, data: Partial<Portfolio> =
 
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
-/** Refuse tout ordre sur un titre radié (is_active = false) ou suspendu par la BRVM. */
-async function assertTradable(tx: TxClient, stockTicker: string): Promise<void> {
+/**
+ * Refuse tout ordre sur un titre radié (is_active = false) ou suspendu par la BRVM,
+ * et renvoie le cours d'exécution : le dernier cours connu du serveur. Le prix envoyé
+ * par le navigateur n'est jamais utilisé (il pourrait être périmé ou falsifié).
+ */
+async function assertTradable(tx: TxClient, stockTicker: string): Promise<number> {
   const stock = await tx.stock.findUnique({
     where: { symbol: stockTicker },
-    select: { is_active: true, trading_suspended_at: true },
+    select: { is_active: true, trading_suspended_at: true, current_price: true },
   });
   if (!stock) {
     throw new Error(`Titre ${stockTicker} introuvable.`);
@@ -72,6 +79,17 @@ async function assertTradable(tx: TxClient, stockTicker: string): Promise<void> 
   if (stock.trading_suspended_at) {
     throw new Error(`La cotation de ${stockTicker} est suspendue par la BRVM : les ordres sont bloqués jusqu'à sa reprise.`);
   }
+  if (!(stock.current_price > 0)) {
+    throw new Error(`Aucun cours disponible pour ${stockTicker} : l'ordre ne peut pas être exécuté.`);
+  }
+  return stock.current_price;
+}
+
+/** Jour de la semaine en GMT (heure de la BRVM), indépendant du fuseau de la machine. */
+function executionDayInfo(now: Date = new Date()): { executionDay: string; wasWeekend: boolean } {
+  const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+  const day = now.getUTCDay();
+  return { executionDay: dayNames[day], wasWeekend: day === 0 || day === 6 };
 }
 
 // --- Buy Stock Logic ---
@@ -80,12 +98,11 @@ export async function buyStock(
   userId: string,
   stockTicker: string,
   quantity: number,
-  pricePerShare: number,
   walletType: 'SANDBOX' | 'CONCOURS' = 'SANDBOX'
 ): Promise<{ portfolio: Portfolio, transaction: Transaction }> {
   // We use Prisma Transaction to ensure all database operations succeed or fail together
   return prisma.$transaction(async (tx) => {
-    await assertTradable(tx, stockTicker);
+    const pricePerShare = await assertTradable(tx, stockTicker);
 
     // 1. Get all user portfolios, sorted by creation date (oldest first)
     const allPortfolios = await tx.portfolio.findMany({
@@ -150,10 +167,7 @@ export async function buyStock(
     }
 
     // 5. Create Transaction record with Challenge metadata
-    const now = new Date();
-    const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-    const executionDay = dayNames[now.getDay()];
-    const wasWeekend = now.getDay() === 0 || now.getDay() === 6;
+    const { executionDay, wasWeekend } = executionDayInfo();
 
     const transaction = await tx.transaction.create({
       data: {
@@ -179,11 +193,10 @@ export async function sellStock(
   userId: string,
   stockTicker: string,
   quantity: number,
-  pricePerShare: number,
   walletType: 'SANDBOX' | 'CONCOURS' = 'SANDBOX'
 ): Promise<{ portfolio: Portfolio, transaction: Transaction }> {
   return prisma.$transaction(async (tx) => {
-    await assertTradable(tx, stockTicker);
+    const pricePerShare = await assertTradable(tx, stockTicker);
 
     // 1. Get all user portfolios, sorted by creation date (oldest first)
     const allPortfolios = await tx.portfolio.findMany({
@@ -243,10 +256,7 @@ export async function sellStock(
     }
 
     // 5. Create Transaction record with Challenge metadata
-    const now = new Date();
-    const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-    const executionDay = dayNames[now.getDay()];
-    const wasWeekend = now.getDay() === 0 || now.getDay() === 6;
+    const { executionDay, wasWeekend } = executionDayInfo();
 
     const transaction = await tx.transaction.create({
       data: {
@@ -325,163 +335,110 @@ export async function getPortfolioHistory(userId: string, walletType?: string): 
       cur.setUTCHours(0, 0, 0, 0);
       const todayUTC = new Date();
       todayUTC.setUTCHours(0, 0, 0, 0);
+      const firstTime = cur.getTime();
       while (cur <= todayUTC) {
-        history.push({ date: cur.toISOString().split('T')[0], value: portfolio.initial_balance });
+        // Un point par séance, plus le jour de création et aujourd'hui
+        if (cur.getTime() === firstTime || cur.getTime() === todayUTC.getTime() || isBRVMTradingDay(cur)) {
+          history.push({ date: cur.toISOString().split('T')[0], value: portfolio.initial_balance });
+        }
         cur.setUTCDate(cur.getUTCDate() + 1);
       }
       return history;
     }
 
-    // 4. Obtenir la plage de dates (de la création à aujourd'hui)
-    const startDate = portfolio.created_at || new Date();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // 4. Plage de dates en GMT : du jour de création à aujourd'hui
+    const dayStart = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const startDay = dayStart(portfolio.created_at || new Date());
+    const today = dayStart(new Date());
 
-    // 5. Récupérer tous les tickers utilisés dans les transactions
+    // 5. Clôtures de tous les titres échangés, ajustées aux fractionnements (les
+    // transactions antérieures à un split sont enregistrées dans la base post-split).
+    // On remonte 30 jours avant la création pour disposer d'une clôture dès le premier jour.
     const tickers = Array.from(new Set(transactions.map(tx => tx.stock_ticker)));
-
-    // 5. Pré-charger TOUS les prix historiques pour tous les tickers en une seule requête
-    // Cours ajustés aux fractionnements : les transactions antérieures à un split
-    // sont enregistrées dans la base post-split (scripts/applyStockSplit.ts)
     const allStockHistory = await adjustHistoryRows(await prisma.stockHistory.findMany({
       where: {
         stock_ticker: { in: tickers },
-        date: { gte: startDate, lte: today }
+        date: { gte: new Date(startDay.getTime() - 30 * 86_400_000), lte: new Date(today.getTime() + 86_399_999) }
       },
-      select: {
-        stock_ticker: true,
-        date: true,
-        close: true
-      },
+      select: { stock_ticker: true, date: true, close: true },
       orderBy: { date: 'asc' }
     }));
 
-    // 6. Organiser les prix historiques par ticker et date pour un accès rapide
-    const pricesByTickerAndDate = new Map<string, Map<string, number>>();
-    for (const history of allStockHistory) {
-      const ticker = history.stock_ticker;
-      const dateStr = history.date.toISOString().split('T')[0];
-
-      if (!pricesByTickerAndDate.has(ticker)) {
-        pricesByTickerAndDate.set(ticker, new Map());
-      }
-      pricesByTickerAndDate.get(ticker)!.set(dateStr, history.close);
+    // 6. Par titre : clôtures triées par date, lues une seule fois grâce à un curseur
+    const closesByTicker = new Map<string, { day: string; close: number }[]>();
+    for (const h of allStockHistory) {
+      if (!(h.close > 0)) continue;
+      const list = closesByTicker.get(h.stock_ticker) ?? [];
+      list.push({ day: h.date.toISOString().slice(0, 10), close: h.close });
+      closesByTicker.set(h.stock_ticker, list);
     }
+    const cursor = new Map<string, number>();      // prochaine clôture non encore lue
+    const lastClose = new Map<string, number>();   // dernière clôture connue à la date courante
+    const lastTradePrice = new Map<string, number>(); // dernier prix d'exécution de l'utilisateur
 
-    // 7. Pré-charger les prix actuels pour les tickers sans historique complet
+    // 7. Cours actuels : dernier recours pour un titre sans aucune clôture ni transaction
     const currentPrices = new Map<string, number>();
     const stocks = await prisma.stock.findMany({
       where: { symbol: { in: tickers } },
       select: { symbol: true, current_price: true }
     });
-    for (const stock of stocks) {
-      currentPrices.set(stock.symbol, stock.current_price);
-    }
+    for (const stock of stocks) currentPrices.set(stock.symbol, stock.current_price);
 
-    // 8. Créer une map pour stocker l'historique par date
+    // 8. Un point par séance (lundi–vendredi hors fériés), plus le jour de création et
+    // aujourd'hui. Les ordres passés un jour sans cotation sont pris en compte au point suivant.
     const historyMap = new Map<string, number>();
-
-    // 9. Initialiser avec le solde initial au jour de création
-    const startDateStr = startDate.toISOString().split('T')[0];
-    historyMap.set(startDateStr, portfolio.initial_balance);
-
-    // 10. Pour chaque jour, calculer la valeur du portefeuille
-    const currentDate = new Date(startDate);
-    currentDate.setHours(0, 0, 0, 0);
-
-    // Map pour tracker les positions par ticker (incrémental)
-    const positionsByTicker = new Map<string, { quantity: number }>();
+    const quantities = new Map<string, number>();
     let cashBalance = portfolio.initial_balance;
-
-    // Index pour parcourir les transactions une seule fois
     let transactionIndex = 0;
 
-    while (currentDate <= today) {
-      const dateStr = currentDate.toISOString().split('T')[0];
-      const dateEnd = new Date(currentDate);
-      dateEnd.setHours(23, 59, 59, 999);
+    for (let t = startDay.getTime(); t <= today.getTime(); t += 86_400_000) {
+      const day = new Date(t);
+      const isFirst = t === startDay.getTime();
+      const isLast = t === today.getTime();
+      if (!isFirst && !isLast && !isBRVMTradingDay(day)) continue;
 
-      // 10.1. Appliquer les transactions de ce jour (incrémental)
+      const dateStr = day.toISOString().slice(0, 10);
+      const dayEnd = t + 86_399_999;
+
+      // 8.1 Transactions jusqu'à la fin de ce jour
       while (transactionIndex < transactions.length) {
         const tx = transactions[transactionIndex];
-        const txDate = tx.created_at ? new Date(tx.created_at) : null;
+        const txTime = tx.created_at ? new Date(tx.created_at).getTime() : null;
+        if (txTime === null || txTime > dayEnd) break;
 
-        if (!txDate || txDate > dateEnd) {
-          break; // Attendre les prochains jours
-        }
-
-        const totalCost = tx.quantity * tx.price_per_share;
-
+        const amount = tx.quantity * tx.price_per_share;
+        const held = quantities.get(tx.stock_ticker) ?? 0;
         if (tx.type === 'BUY') {
-          cashBalance -= totalCost;
-          const existing = positionsByTicker.get(tx.stock_ticker) || { quantity: 0 };
-          existing.quantity += tx.quantity;
-          positionsByTicker.set(tx.stock_ticker, existing);
+          cashBalance -= amount;
+          quantities.set(tx.stock_ticker, held + tx.quantity);
         } else if (tx.type === 'SELL') {
-          cashBalance += totalCost;
-          const existing = positionsByTicker.get(tx.stock_ticker);
-          if (existing) {
-            existing.quantity -= tx.quantity;
-            if (existing.quantity <= 0) {
-              positionsByTicker.delete(tx.stock_ticker);
-            } else {
-              positionsByTicker.set(tx.stock_ticker, existing);
-            }
-          }
+          cashBalance += amount;
+          const left = held - tx.quantity;
+          if (left > 0) quantities.set(tx.stock_ticker, left); else quantities.delete(tx.stock_ticker);
         }
-
+        lastTradePrice.set(tx.stock_ticker, tx.price_per_share);
         transactionIndex++;
       }
 
-      // 10.2. Calculer la valeur des positions à cette date
+      // 8.2 Valeur des positions : dernière clôture connue à cette date, sans limite
+      // d'ancienneté (un trou d'historique ne fait plus basculer sur le cours du jour) ;
+      // à défaut le dernier prix d'exécution, puis le cours actuel.
       let stocksValue = 0;
-
-      const positionEntries = Array.from(positionsByTicker.entries());
-      for (let i = 0; i < positionEntries.length; i++) {
-        const [ticker, position] = positionEntries[i];
-        if (position.quantity > 0) {
-          // Chercher le prix dans les données pré-chargées
-          let price = 0;
-          const tickerPrices = pricesByTickerAndDate.get(ticker);
-
-          if (tickerPrices) {
-            // Chercher le prix exact ou le plus récent disponible
-            price = tickerPrices.get(dateStr) || 0;
-
-            // Si pas de prix exact, chercher le prix le plus récent dans les 7 derniers jours
-            // (limité à 7j pour éviter d'utiliser un prix trop ancien quand les données sont incomplètes)
-            if (price === 0) {
-              const currentDateObj = new Date(dateStr);
-              const sevenDaysAgo = new Date(currentDateObj);
-              sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-              let mostRecentDate = new Date(0);
-              const priceEntries = Array.from(tickerPrices.entries());
-              for (let j = 0; j < priceEntries.length; j++) {
-                const [priceDate, priceValue] = priceEntries[j];
-                const priceDateObj = new Date(priceDate);
-                if (priceDateObj <= currentDateObj && priceDateObj > sevenDaysAgo && priceDateObj > mostRecentDate) {
-                  mostRecentDate = priceDateObj;
-                  price = priceValue;
-                }
-              }
-            }
+      for (const [ticker, quantity] of quantities) {
+        const closes = closesByTicker.get(ticker);
+        if (closes) {
+          let c = cursor.get(ticker) ?? 0;
+          while (c < closes.length && closes[c].day <= dateStr) {
+            lastClose.set(ticker, closes[c].close);
+            c++;
           }
-
-          // Si toujours pas de prix, utiliser le prix actuel
-          if (price === 0) {
-            price = currentPrices.get(ticker) || 0;
-          }
-
-          stocksValue += position.quantity * price;
+          cursor.set(ticker, c);
         }
+        const price = lastClose.get(ticker) ?? lastTradePrice.get(ticker) ?? currentPrices.get(ticker) ?? 0;
+        stocksValue += quantity * price;
       }
 
-      // 10.3. Valeur totale = cash + valeur des actions
-      const totalValue = cashBalance + stocksValue;
-      historyMap.set(dateStr, totalValue);
-
-      // Passer au jour suivant
-      currentDate.setDate(currentDate.getDate() + 1);
+      historyMap.set(dateStr, cashBalance + stocksValue);
     }
 
     // 11. Convertir la map en array et trier par date
@@ -518,10 +475,8 @@ export async function getTransactionsByPortfolioId(portfolioId: string): Promise
  */
 export async function getPortfolioSummary(userId: string) {
   try {
-    const portfolio = await prisma.portfolio.findFirst({
-      where: { userId: userId },
-      include: { positions: true },
-    });
+    // Même portefeuille que le tableau de bord : le bac à sable, jamais le Concours
+    const portfolio = await findPortfolioByUserId(userId, 'SANDBOX');
 
     if (!portfolio) {
       return null;
@@ -582,7 +537,9 @@ export async function getPortfolioSummary(userId: string) {
     }
 
     const totalValue = portfolio.cash_balance + positionsValue;
-    const investedValue = portfolio.initial_balance - portfolio.cash_balance;
+    // Montant investi = prix de revient des positions ouvertes (et non le capital de départ
+    // moins les espèces, faux dès qu'une vente a dégagé un gain ou une perte)
+    const investedValue = positionsDetails.reduce((sum, p) => sum + p.quantity * p.avgPrice, 0);
     const totalGainLoss = totalValue - portfolio.initial_balance;
     const totalGainLossPercent = portfolio.initial_balance > 0
       ? ((totalValue - portfolio.initial_balance) / portfolio.initial_balance) * 100

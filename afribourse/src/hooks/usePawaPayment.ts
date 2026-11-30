@@ -152,15 +152,13 @@ export const PAWAPAY_CORRESPONDENTS: Record<string, Record<string, string>> = {
     '+221': 'ORANGE_SEN',
     '+226': 'ORANGE_BFA',
     '+223': 'ORANGE_MLI',
-    '+233': 'ORANGE_SLE', // Sierra Leone (code partagé)
   },
   'mtn-momo': {
     '+225': 'MTN_MOMO_CIV',
     '+229': 'MTN_MOMO_BEN',
-    '+233': 'MTN_MOMO_GHA',
     '+237': 'MTN_MOMO_CMR',
-    '+256': 'MTN_MOMO_UGA',
-    '+250': 'MTN_MOMO_RWA',
+    // Ghana, Ouganda, Rwanda : retirés tant que leur devise n'est pas prise en charge
+    // (le serveur n'encaisse qu'en XOF/XAF et refuse les autres pays).
   },
   'moov-money': {
     // Moov Côte d'Ivoire désactivé (non fonctionnel via PawaPay)

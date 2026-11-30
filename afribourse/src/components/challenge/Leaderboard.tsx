@@ -1,6 +1,7 @@
 // src/components/challenge/Leaderboard.tsx
 import { useLeaderboard, useMyRank, useChallengeStats } from '../../hooks/useChallenge';
 import './Leaderboard.css';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface LeaderboardProps {
     limit?: number;
@@ -44,7 +45,7 @@ export function Leaderboard({ limit = 10, showMyRank = true }: LeaderboardProps)
     if (isError) {
         return (
             <div className="lb-empty">
-                <p>⚠️ Impossible de charger le classement.</p>
+                <p>Impossible de charger le classement.</p>
                 <button className="lb-retry-btn" onClick={() => refetch()}>Réessayer</button>
             </div>
         );
@@ -53,7 +54,7 @@ export function Leaderboard({ limit = 10, showMyRank = true }: LeaderboardProps)
     if (!rankings || rankings.length === 0) {
         return (
             <div className="lb-empty">
-                <div className="lb-empty-icon">🚀</div>
+                <div className="lb-empty-icon"><AchievementGlyph icon="🚀" className="w-[1em] h-[1em] inline-block" /></div>
                 <p className="lb-empty-title">Le classement s'affichera dès les premières transactions.</p>
                 {stats && (
                     <p className="lb-empty-sub">
@@ -77,7 +78,7 @@ export function Leaderboard({ limit = 10, showMyRank = true }: LeaderboardProps)
 
             {/* Header */}
             <div className="lb-header">
-                <h2 className="lb-title">🏆 Top {limit} Challenge AfriBourse 2026</h2>
+                <h2 className="lb-title">Top {limit} Challenge AfriBourse 2026</h2>
                 {showMyRank && myRank?.rank && (
                     <div className="lb-my-rank">
                         Votre rang&nbsp;<strong>#{myRank.rank}</strong>
@@ -93,7 +94,7 @@ export function Leaderboard({ limit = 10, showMyRank = true }: LeaderboardProps)
 
             {isDay1 && (
                 <div className="lb-day1">
-                    🚀 Challenge lancé ! Le classement évoluera dès les premières transactions.
+                    Challenge lancé ! Le classement évoluera dès les premières transactions.
                 </div>
             )}
 
@@ -107,7 +108,7 @@ export function Leaderboard({ limit = 10, showMyRank = true }: LeaderboardProps)
 
                         return (
                             <div key={entry.userId} className={`lb-podium-spot lb-podium-${pos}`}>
-                                {pos === 1 && <div className="lb-crown">👑</div>}
+                                {pos === 1 && <div className="lb-crown"><AchievementGlyph icon="👑" className="w-[1em] h-[1em] inline-block" /></div>}
 
                                 <div className="lb-podium-avatar-wrap">
                                     <Avatar
@@ -120,7 +121,7 @@ export function Leaderboard({ limit = 10, showMyRank = true }: LeaderboardProps)
                                             className="lb-streak"
                                             title={`${entry.top3Streak} jours consécutifs en top ${entry.streakRank}`}
                                         >
-                                            🔥{entry.top3Streak}j
+                                            <AchievementGlyph icon="🔥" className="w-[1em] h-[1em] inline-block" />{entry.top3Streak}j
                                         </span>
                                     )}
                                 </div>

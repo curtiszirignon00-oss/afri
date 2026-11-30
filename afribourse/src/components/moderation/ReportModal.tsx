@@ -79,7 +79,7 @@ export default function ReportModal({ contentType, contentId, contentAuthorName,
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
             <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b">
@@ -88,17 +88,17 @@ export default function ReportModal({ contentType, contentId, contentAuthorName,
                             <Flag className="w-5 h-5 text-red-600" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-gray-900">Signaler ce contenu</h2>
+                            <h2 className="text-xl font-bold text-navy-900">Signaler ce contenu</h2>
                             {contentAuthorName && (
-                                <p className="text-sm text-gray-500">Par {contentAuthorName}</p>
+                                <p className="text-sm text-slate-500">Par {contentAuthorName}</p>
                             )}
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
                     >
-                        <X className="w-5 h-5 text-gray-500" />
+                        <X className="w-5 h-5 text-slate-500" />
                     </button>
                 </div>
 
@@ -115,7 +115,7 @@ export default function ReportModal({ contentType, contentId, contentAuthorName,
 
                     {/* Reason Selection */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-900 mb-3">
+                        <label className="block text-sm font-medium text-navy-900 mb-3">
                             Pourquoi signalez-vous ce contenu ? *
                         </label>
                         <div className="space-y-2">
@@ -126,21 +126,21 @@ export default function ReportModal({ contentType, contentId, contentAuthorName,
                                     onClick={() => setSelectedReason(reason.value)}
                                     className={`w-full text-left p-4 rounded-xl border-2 transition-all ${selectedReason === reason.value
                                             ? 'border-red-500 bg-red-50'
-                                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                                            : 'border-slate-200 hover:border-slate-300 bg-white'
                                         }`}
                                 >
                                     <div className="flex items-start gap-3">
                                         <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${selectedReason === reason.value
                                                 ? 'border-red-500 bg-red-500'
-                                                : 'border-gray-300'
+                                                : 'border-slate-300'
                                             }`}>
                                             {selectedReason === reason.value && (
                                                 <div className="w-2 h-2 bg-white rounded-full" />
                                             )}
                                         </div>
                                         <div className="flex-1">
-                                            <p className="font-medium text-gray-900">{reason.label}</p>
-                                            <p className="text-sm text-gray-600 mt-0.5">{reason.description}</p>
+                                            <p className="font-medium text-navy-900">{reason.label}</p>
+                                            <p className="text-sm text-slate-600 mt-0.5">{reason.description}</p>
                                         </div>
                                     </div>
                                 </button>
@@ -150,7 +150,7 @@ export default function ReportModal({ contentType, contentId, contentAuthorName,
 
                     {/* Description */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-900 mb-2">
+                        <label className="block text-sm font-medium text-navy-900 mb-2">
                             Informations complémentaires (optionnel)
                         </label>
                         <textarea
@@ -159,9 +159,9 @@ export default function ReportModal({ contentType, contentId, contentAuthorName,
                             placeholder="Ajoutez des détails pour aider notre équipe..."
                             rows={4}
                             maxLength={500}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent resize-none"
+                            className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-transparent resize-none"
                         />
-                        <p className="text-xs text-gray-500 mt-1">{description.length}/500 caractères</p>
+                        <p className="text-xs text-slate-500 mt-1">{description.length}/500 caractères</p>
                     </div>
 
                     {/* Actions */}
@@ -170,7 +170,7 @@ export default function ReportModal({ contentType, contentId, contentAuthorName,
                             type="button"
                             onClick={onClose}
                             disabled={isSubmitting}
-                            className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors disabled:opacity-50 font-medium"
+                            className="flex-1 px-6 py-3 border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-50 font-medium"
                         >
                             Annuler
                         </button>

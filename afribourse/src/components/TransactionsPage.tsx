@@ -4,7 +4,6 @@ import { useTransactions } from '../hooks/useApi';
 import { Button, Card, LoadingSpinner, ErrorMessage } from './ui';
 
 import { useNavigate } from 'react-router-dom';
-type TransactionsPageProps = {};
 
 export default function TransactionsPage() {
   const navigate = useNavigate();
@@ -44,13 +43,13 @@ export default function TransactionsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-slate-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Historique des Transactions</h1>
-            <p className="text-gray-600">Consultez toutes vos opérations d'achat et de vente</p>
+            <h1 className="text-3xl font-bold text-navy-900 mb-2">Historique des Transactions</h1>
+            <p className="text-slate-600">Consultez toutes vos opérations d'achat et de vente</p>
           </div>
           {/* ✅ Button remplace button manuel */}
           <Button variant="secondary" onClick={() => navigate('/dashboard')}>
@@ -93,10 +92,10 @@ export default function TransactionsPage() {
                             {isBuy ? 'ACHAT' : 'VENTE'}
                           </span>
                         </div>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-slate-500">
                           {transaction.quantity} action{transaction.quantity > 1 ? 's' : ''} @ {formatNumber(transaction.price_per_share)} FCFA
                         </p>
-                        <p className="text-xs text-gray-400 mt-1">{formatDate(transaction.created_at)}</p>
+                        <p className="text-xs text-slate-400 mt-1">{formatDate(transaction.created_at)}</p>
                       </div>
                     </div>
 
@@ -105,7 +104,7 @@ export default function TransactionsPage() {
                       <p className={`text-xl font-bold ${isBuy ? 'text-green-600' : 'text-red-600'}`}>
                         {isBuy ? '-' : '+'} {formatNumber(total)} FCFA
                       </p>
-                      <p className="text-sm text-gray-500">Total</p>
+                      <p className="text-sm text-slate-500">Total</p>
                     </div>
                   </div>
                 </Card>
@@ -115,11 +114,11 @@ export default function TransactionsPage() {
         ) : (
           /* ✅ Card pour l'état vide */
           <Card className="text-center py-16">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <ArrowUpRight className="w-8 h-8 text-gray-400" />
+            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <ArrowUpRight className="w-8 h-8 text-slate-400" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Aucune transaction</h3>
-            <p className="text-gray-600 mb-6">Vous n'avez pas encore effectué de transaction.</p>
+            <h3 className="text-xl font-semibold text-navy-900 mb-2">Aucune transaction</h3>
+            <p className="text-slate-600 mb-6">Vous n'avez pas encore effectué de transaction.</p>
             <Button variant="primary" onClick={() => navigate('/markets')}>
               Explorer les marchés
             </Button>

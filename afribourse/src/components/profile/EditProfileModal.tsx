@@ -223,16 +223,16 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
             <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
                 {/* Header */}
-                <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between rounded-t-xl">
-                    <h2 className="text-xl font-semibold text-gray-900">
+                <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between rounded-t-xl">
+                    <h2 className="text-xl font-semibold text-navy-900">
                         Modifier le profil
                     </h2>
                     <button
                         onClick={onClose}
-                        className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+                        className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg"
                     >
                         <X className="w-5 h-5" />
                     </button>
@@ -242,7 +242,7 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
                     {/* Photos : bannière + avatar */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
                             Photos
                         </label>
 
@@ -297,7 +297,7 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                                         type="button"
                                         onClick={() => avatarInputRef.current?.click()}
                                         disabled={uploadAvatar.isPending}
-                                        className="absolute -bottom-1 -right-1 p-1.5 bg-gray-900 hover:bg-gray-700 text-white rounded-lg shadow-md transition-colors disabled:opacity-60"
+                                        className="absolute -bottom-1 -right-1 p-1.5 bg-navy-900 hover:bg-slate-700 text-white rounded-lg shadow-md transition-colors disabled:opacity-60"
                                         title="Changer la photo de profil"
                                     >
                                         {uploadAvatar.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
@@ -307,7 +307,7 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                         </div>
 
                         <div className="mt-10 flex items-center justify-between">
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-slate-500">
                                 JPG, PNG, GIF ou WebP. Avatar ≤ 5 Mo, bannière ≤ 10 Mo.
                             </p>
                             {avatarUrl && (
@@ -329,7 +329,7 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
 
                     {/* Name */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
                             Prénom
                         </label>
                         <input
@@ -337,14 +337,14 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                             value={formData.name}
                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                             placeholder="Votre prénom"
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                             maxLength={50}
                         />
                     </div>
 
                     {/* Lastname */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
                             Nom de famille
                         </label>
                         <input
@@ -352,35 +352,35 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                             value={formData.lastname}
                             onChange={(e) => setFormData({ ...formData, lastname: e.target.value })}
                             placeholder="Votre nom de famille"
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                             maxLength={50}
                         />
                     </div>
 
                     {/* Username */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
                             Nom d'utilisateur
                         </label>
                         <div className="flex items-center">
-                            <span className="text-gray-500 mr-1">@</span>
+                            <span className="text-slate-500 mr-1">@</span>
                             <input
                                 type="text"
                                 value={formData.username}
                                 onChange={(e) => setFormData({ ...formData, username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
                                 placeholder="votre_nom"
-                                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 maxLength={30}
                             />
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-slate-500 mt-1">
                             Lettres, chiffres et underscores uniquement
                         </p>
                     </div>
 
                     {/* Bio */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
                             Bio
                         </label>
                         <textarea
@@ -388,22 +388,22 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                             onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                             placeholder="Parlez-nous de vous..."
                             rows={3}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                             maxLength={200}
                         />
-                        <p className="text-xs text-gray-500 mt-1 text-right">
+                        <p className="text-xs text-slate-500 mt-1 text-right">
                             {formData.bio.length}/200
                         </p>
                         {/* Suggestions de bio cliquables */}
                         <div className="mt-2">
-                            <p className="text-xs text-gray-400 mb-1.5">Suggestions :</p>
+                            <p className="text-xs text-slate-400 mb-1.5">Suggestions :</p>
                             <div className="flex flex-wrap gap-2">
                                 {bioSuggestions.map((s) => (
                                     <button
                                         key={s}
                                         type="button"
                                         onClick={() => setFormData({ ...formData, bio: s.slice(0, 200) })}
-                                        className="text-left text-xs px-2.5 py-1.5 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors max-w-full"
+                                        className="text-left text-xs px-2.5 py-1.5 bg-navy-50 text-navy-700 rounded-lg hover:bg-navy-700/[0.06] transition-colors max-w-full"
                                     >
                                         {s.length > 70 ? s.slice(0, 70) + '…' : s}
                                     </button>
@@ -414,8 +414,8 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
 
                     {/* Tags de spécialité */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Tags de spécialité <span className="font-normal text-gray-400">({specialtyTags.length}/8)</span>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                            Tags de spécialité <span className="font-normal text-slate-400">({specialtyTags.length}/8)</span>
                         </label>
                         <div className="flex flex-wrap gap-2">
                             {SPECIALTY_OPTIONS.map((tag) => {
@@ -426,8 +426,8 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                                         type="button"
                                         onClick={() => toggleTag(tag)}
                                         className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${active
-                                            ? 'bg-teal-600 text-white border-teal-600'
-                                            : 'bg-white text-gray-700 border-gray-300 hover:border-teal-400'}`}
+                                            ? 'bg-green-600 text-white border-green-600'
+                                            : 'bg-white text-slate-700 border-slate-300 hover:border-green-400'}`}
                                     >
                                         {tag}
                                     </button>
@@ -438,13 +438,13 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
 
                     {/* Country */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
                             Pays
                         </label>
                         <select
                             value={formData.country}
                             onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                         >
                             <option value="">Sélectionner un pays</option>
                             <option value="Côte d'Ivoire">Côte d'Ivoire</option>
@@ -462,8 +462,8 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
 
                     {/* Avatar Color */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Couleur de l'avatar <span className="font-normal text-gray-400">(si aucune photo)</span>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                            Couleur de l'avatar <span className="font-normal text-slate-400">(si aucune photo)</span>
                         </label>
                         <div className="grid grid-cols-4 gap-2">
                             {[
@@ -481,8 +481,8 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                                     type="button"
                                     onClick={() => setFormData({ ...formData, avatar_color: color.value })}
                                     className={`h-12 rounded-lg bg-gradient-to-br ${color.value} border-2 transition-all ${formData.avatar_color === color.value
-                                            ? 'border-gray-900 ring-2 ring-gray-900'
-                                            : 'border-gray-200 hover:border-gray-300'
+                                            ? 'border-slate-900 ring-2 ring-slate-900'
+                                            : 'border-slate-200 hover:border-slate-300'
                                         }`}
                                     title={color.label}
                                 />
@@ -492,8 +492,8 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
 
                     {/* Banner Color */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Couleur de la bannière <span className="font-normal text-gray-400">(si aucune photo)</span>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                            Couleur de la bannière <span className="font-normal text-slate-400">(si aucune photo)</span>
                         </label>
                         <div className="grid grid-cols-4 gap-2">
                             {[
@@ -511,8 +511,8 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                                     type="button"
                                     onClick={() => setFormData({ ...formData, banner_color: color.value })}
                                     className={`h-12 rounded-lg bg-gradient-to-br ${color.value} border-2 transition-all ${formData.banner_color === color.value
-                                            ? 'border-gray-900 ring-2 ring-gray-900'
-                                            : 'border-gray-200 hover:border-gray-300'
+                                            ? 'border-slate-900 ring-2 ring-slate-900'
+                                            : 'border-slate-200 hover:border-slate-300'
                                         }`}
                                     title={color.label}
                                 />
@@ -522,63 +522,63 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
 
                     {/* Social Links */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                        <label className="block text-sm font-medium text-slate-700 mb-3">
                             Réseaux sociaux
                         </label>
                         <div className="space-y-3">
                             {/* LinkedIn */}
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                                    <Linkedin className="w-5 h-5 text-blue-700" />
+                                <div className="w-10 h-10 bg-navy-50 rounded-lg flex items-center justify-center">
+                                    <Linkedin className="w-5 h-5 text-navy-700" />
                                 </div>
                                 <input
                                     type="url"
                                     value={formData.linkedin}
                                     onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
                                     placeholder="https://linkedin.com/in/..."
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                             </div>
 
                             {/* Twitter/X */}
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                                    <Twitter className="w-5 h-5 text-gray-700" />
+                                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                                    <Twitter className="w-5 h-5 text-slate-700" />
                                 </div>
                                 <input
                                     type="url"
                                     value={formData.twitter}
                                     onChange={(e) => setFormData({ ...formData, twitter: e.target.value })}
                                     placeholder="https://twitter.com/..."
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                             </div>
 
                             {/* Instagram */}
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
-                                    <Instagram className="w-5 h-5 text-pink-600" />
+                                <div className="w-10 h-10 bg-navy-50 rounded-lg flex items-center justify-center">
+                                    <Instagram className="w-5 h-5 text-navy-700" />
                                 </div>
                                 <input
                                     type="url"
                                     value={formData.instagram}
                                     onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
                                     placeholder="https://instagram.com/..."
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                             </div>
 
                             {/* Facebook */}
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                                    <Facebook className="w-5 h-5 text-blue-600" />
+                                <div className="w-10 h-10 bg-navy-50 rounded-lg flex items-center justify-center">
+                                    <Facebook className="w-5 h-5 text-navy-700" />
                                 </div>
                                 <input
                                     type="url"
                                     value={formData.facebook}
                                     onChange={(e) => setFormData({ ...formData, facebook: e.target.value })}
                                     placeholder="https://facebook.com/..."
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                             </div>
 
@@ -592,25 +592,25 @@ export default function EditProfileModal({ isOpen, onClose, profile }: EditProfi
                                     value={formData.website}
                                     onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                                     placeholder="https://votre-site.com"
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-3 pt-4 border-t border-gray-200">
+                    <div className="flex gap-3 pt-4 border-t border-slate-200">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium"
+                            className="flex-1 px-4 py-2 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium"
                         >
                             Annuler
                         </button>
                         <button
                             type="submit"
                             disabled={isPending}
-                            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 font-medium flex items-center justify-center gap-2"
+                            className="flex-1 px-4 py-2 bg-navy-700 text-white rounded-lg hover:bg-navy-800 disabled:opacity-50 font-medium flex items-center justify-center gap-2"
                         >
                             {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                             Enregistrer

@@ -1,10 +1,11 @@
-import { defineConfig } from 'vite';
+import { defineConfig, transformWithEsbuild } from 'vite';
 import react from '@vitejs/plugin-react';
 import { imagetools } from 'vite-imagetools';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin, ResolvedConfig } from 'vite';
 import { readFileSync, writeFileSync, readdirSync } from 'fs';
 import { join } from 'path';
+import { fileURLToPath } from 'url';
 
 // Plugin qui supprime tous les commentaires sourceMappingURL des bundles finaux.
 // Nécessaire car certains packages tiers (ex: rrweb via Amplitude) embarquent leurs
@@ -51,13 +52,56 @@ function stripSourceMappingUrls(): Plugin {
   };
 }
 
+// Module virtuel « virtual:brvm-news-meta » : la liste des articles BRVM SANS leur contenu
+// (richContent / content). Le menu, l'accueil et les pastilles « nouveau » n'ont besoin que
+// des titres et des dates ; sans cela, les ~120 ko de contenu partaient dans le fichier de
+// démarrage. Source unique : src/data/brvm2026News.ts (rien à tenir à jour en double).
+function brvmNewsMeta(): Plugin {
+  const ID = 'virtual:brvm-news-meta';
+  const RESOLVED = '\0' + ID;
+  let source = '';
+  return {
+    name: 'brvm-news-meta',
+    configResolved(config: ResolvedConfig) {
+      source = join(config.root, 'src/data/brvm2026News.ts');
+    },
+    resolveId(id) {
+      return id === ID ? RESOLVED : null;
+    },
+    async load(id) {
+      if (id !== RESOLVED) return null;
+      this.addWatchFile(source);
+      const { code } = await transformWithEsbuild(readFileSync(source, 'utf8'), source, { loader: 'ts', format: 'esm' });
+      const mod = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+      const meta = (mod.BRVM_NEWS as Record<string, unknown>[]).map((a) => {
+        const rest = { ...a };
+        delete rest.richContent;
+        delete rest.content;
+        return rest;
+      });
+      return `export const BRVM_NEWS_META = ${JSON.stringify(meta)};`;
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
+  // En production, les console.log / debug / info sont retirés du code livré (console.warn et
+  // console.error restent : ils servent à la remontée d'erreurs). Sans effet en développement.
+  esbuild: { pure: ['console.log', 'console.debug', 'console.info'] },
+  resolve: {
+    alias: {
+      // Copie corrigée de la librairie de dessin (voir l'en-tête du fichier) : le paquet npm
+      // n'est plus utilisé, nos correctifs s'appliquent ainsi en local comme en production.
+      'lightweight-charts-line-tools': fileURLToPath(new URL('./vendor/lightweight-charts-line-tools/index.js', import.meta.url)),
+    },
+  },
   build: {
     sourcemap: false, // Ne jamais générer de source maps en production
   },
   plugins: [
     react(),
+    brvmNewsMeta(),
     imagetools(),
     stripSourceMappingUrls(),
     VitePWA({
@@ -177,6 +221,6 @@ export default defineConfig({
   ],
   optimizeDeps: {
     exclude: ['lucide-react'],
-    include: ['lightweight-charts', 'lightweight-charts-line-tools'],
+    include: ['lightweight-charts'],
   },
 });

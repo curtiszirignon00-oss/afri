@@ -51,10 +51,10 @@ const PIE_COLORS = ['#f59e0b', '#8b5cf6', '#10b981', '#3b82f6', '#ef4444', '#ec4
 function KpiCard({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: 'amber' | 'emerald' | 'violet' | 'red' | 'default' }) {
   const accentCls = {
     amber: 'bg-amber-50 border-amber-200 text-amber-700',
-    emerald: 'bg-emerald-50 border-emerald-200 text-emerald-700',
-    violet: 'bg-violet-50 border-violet-200 text-violet-700',
+    emerald: 'bg-green-50 border-green-200 text-green-700',
+    violet: 'bg-navy-50 border-navy-700/15 text-navy-700',
     red: 'bg-red-50 border-red-200 text-red-600',
-    default: 'bg-white border-gray-100 text-gray-900',
+    default: 'bg-white border-slate-100 text-navy-900',
   }[accent ?? 'default'];
 
   return (
@@ -70,7 +70,7 @@ function PerfBadge({ value }: { value: number }) {
   const pos = value >= 0;
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${
-      pos ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'
+      pos ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-600 border-red-200'
     }`}>
       {pos ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
       {pos ? '+' : ''}{value.toFixed(1)}%
@@ -85,13 +85,13 @@ function fmt(n: number) {
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-gray-200 rounded-xl shadow-lg px-3 py-2.5 text-xs">
-      <p className="font-bold text-gray-700 mb-1">{label}</p>
+    <div className="bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs">
+      <p className="font-bold text-slate-700 mb-1">{label}</p>
       {payload.map((p: any) => (
         <div key={p.dataKey} className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full shrink-0" style={{ background: p.color }} />
-          <span className="text-gray-500">{p.name}</span>
-          <span className="font-semibold text-gray-800 tabular-nums ml-auto pl-4">
+          <span className="text-slate-500">{p.name}</span>
+          <span className="font-semibold text-navy-900 tabular-nums ml-auto pl-4">
             {Math.round(p.value).toLocaleString('fr-FR')} F
           </span>
         </div>
@@ -152,16 +152,16 @@ export default function BilanFinal({
     <div className="space-y-6">
 
       {/* ── Header ──────────────────────────────────────────── */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+      <div className="bg-white border border-slate-100 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="w-14 h-14 bg-amber-100 rounded-2xl flex items-center justify-center shrink-0">
           <Trophy className="w-7 h-7 text-amber-500" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Bilan Time Machine</p>
-          <h1 className="text-xl font-extrabold text-gray-900 leading-tight">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Bilan Time Machine</p>
+          <h1 className="text-xl font-extrabold text-navy-900 leading-tight">
             {firstName ? `${firstName}, voici vos résultats` : 'Votre bilan final'}
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <p className="text-sm text-slate-500 mt-0.5">
             {scenarioTitle} · <span className="font-semibold text-amber-600">{firstYear} → {lastYear}</span> ({nbYears} ans)
           </p>
         </div>
@@ -201,24 +201,24 @@ export default function BilanFinal({
       </div>
 
       {/* ── Portfolio Evolution Chart (recharts AreaChart — Dashboard pattern) ── */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+      <div className="bg-white border border-slate-100 rounded-2xl p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-5 bg-amber-500 rounded-full inline-block" />
-            <h2 className="text-base font-bold text-gray-900">Évolution du portefeuille</h2>
+            <h2 className="text-base font-bold text-navy-900">Évolution du portefeuille</h2>
           </div>
           <div className="flex items-center gap-3 text-[10px] font-bold">
             <span className="flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block" />
-              <span className="text-gray-500">Portefeuille</span>
+              <span className="text-slate-500">Portefeuille</span>
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-400 inline-block" />
-              <span className="text-gray-500">Dividendes</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-navy-400 inline-block" />
+              <span className="text-slate-500">Dividendes</span>
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm border-2 border-dashed border-gray-400 inline-block" />
-              <span className="text-gray-500">Épargne 3%</span>
+              <span className="w-2.5 h-2.5 rounded-sm border-2 border-dashed border-slate-400 inline-block" />
+              <span className="text-slate-500">Épargne 3%</span>
             </span>
           </div>
         </div>
@@ -277,20 +277,20 @@ export default function BilanFinal({
       <div className="grid sm:grid-cols-2 gap-4">
 
         {/* Step by step */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+        <div className="bg-white border border-slate-100 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-3">
-            <span className="w-1.5 h-5 bg-sky-500 rounded-full inline-block" />
-            <h2 className="text-sm font-bold text-gray-900">Parcours année par année</h2>
+            <span className="w-1.5 h-5 bg-navy-700 rounded-full inline-block" />
+            <h2 className="text-sm font-bold text-navy-900">Parcours année par année</h2>
           </div>
           <div className="space-y-1.5">
             {steps.map((s, i) => (
-              <div key={i} className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 border border-gray-100">
+              <div key={i} className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
                 <div className="flex items-center gap-2.5">
-                  <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                  <span className="text-sm font-bold text-gray-800">{s.year}</span>
+                  <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="text-sm font-bold text-navy-900">{s.year}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 tabular-nums">{fmt(s.pfVal)} F</span>
+                  <span className="text-xs text-slate-500 tabular-nums">{fmt(s.pfVal)} F</span>
                   <PerfBadge value={s.perfTotal} />
                 </div>
               </div>
@@ -299,43 +299,43 @@ export default function BilanFinal({
         </div>
 
         {/* Comparison */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 flex flex-col">
+        <div className="bg-white border border-slate-100 rounded-2xl p-5 flex flex-col">
           <div className="flex items-center gap-2 mb-3">
-            <span className="w-1.5 h-5 bg-emerald-500 rounded-full inline-block" />
-            <h2 className="text-sm font-bold text-gray-900">Vs alternatives</h2>
+            <span className="w-1.5 h-5 bg-green-500 rounded-full inline-block" />
+            <h2 className="text-sm font-bold text-navy-900">Vs alternatives</h2>
           </div>
           <div className="space-y-2 flex-1">
-            <div className={`flex items-center justify-between px-3 py-2.5 rounded-xl border ${isPos ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}>
+            <div className={`flex items-center justify-between px-3 py-2.5 rounded-xl border ${isPos ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
               <div className="flex items-center gap-2">
                 <Target className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <div>
-                  <p className="text-xs font-bold text-gray-800">Votre portefeuille BRVM</p>
-                  <p className="text-[10px] text-gray-500">{fmt(finalValue)} FCFA final</p>
+                  <p className="text-xs font-bold text-navy-900">Votre portefeuille BRVM</p>
+                  <p className="text-[10px] text-slate-500">{fmt(finalValue)} FCFA final</p>
                 </div>
               </div>
               <PerfBadge value={totalReturn} />
             </div>
 
-            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200">
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
               <div className="flex items-center gap-2">
-                <BarChart3 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <BarChart3 className="w-3.5 h-3.5 text-brand-500 shrink-0" />
                 <div>
-                  <p className="text-xs font-bold text-gray-700">Livret d'épargne (3%/an)</p>
-                  <p className="text-[10px] text-gray-500">{fmt(savingsFinalValue)} FCFA estimé</p>
+                  <p className="text-xs font-bold text-slate-700">Livret d'épargne (3%/an)</p>
+                  <p className="text-[10px] text-slate-500">{fmt(savingsFinalValue)} FCFA estimé</p>
                 </div>
               </div>
               <PerfBadge value={savingsReturn} />
             </div>
 
-            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200">
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
               <div className="flex items-center gap-2">
-                <Wallet className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                <Wallet className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <div>
-                  <p className="text-xs font-bold text-gray-700">Cash (0% rendement)</p>
-                  <p className="text-[10px] text-gray-500">{fmt(startBudget * steps.length)} FCFA nominal</p>
+                  <p className="text-xs font-bold text-slate-700">Cash (0% rendement)</p>
+                  <p className="text-[10px] text-slate-500">{fmt(startBudget * steps.length)} FCFA nominal</p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-gray-400">0.0%</span>
+              <span className="text-xs font-bold text-slate-400">0.0%</span>
             </div>
           </div>
 
@@ -352,28 +352,28 @@ export default function BilanFinal({
 
       {/* ── Final Positions (dashboard table style) ─────────── */}
       {lastByTicker.filter(t => t.qty > 0).length > 0 && (
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+        <div className="bg-white border border-slate-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-5 bg-violet-500 rounded-full inline-block" />
-              <h2 className="text-sm font-bold text-gray-900">Positions finales — {lastYear}</h2>
+              <span className="w-1.5 h-5 bg-navy-700 rounded-full inline-block" />
+              <h2 className="text-sm font-bold text-navy-900">Positions finales — {lastYear}</h2>
             </div>
-            <span className="text-[10px] text-gray-400 font-medium">{lastByTicker.filter(t => t.qty > 0).length} titres</span>
+            <span className="text-[10px] text-slate-400 font-medium">{lastByTicker.filter(t => t.qty > 0).length} titres</span>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-4">
             {/* Table */}
-            <div className="overflow-hidden rounded-xl border border-gray-100">
+            <div className="overflow-x-auto rounded-xl border border-slate-100">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="text-left px-3 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Titre</th>
-                    <th className="text-right px-3 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Qté</th>
-                    <th className="text-right px-3 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Valeur</th>
-                    <th className="text-right px-3 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Gain</th>
+                  <tr className="bg-slate-50 border-b border-slate-100">
+                    <th className="text-left px-3 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Titre</th>
+                    <th className="text-right px-3 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Qté</th>
+                    <th className="text-right px-3 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Valeur</th>
+                    <th className="text-right px-3 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Gain</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-slate-50">
                   {lastByTicker
                     .filter(t => t.qty > 0)
                     .sort((a, b) => b.valeur - a.valeur)
@@ -381,24 +381,24 @@ export default function BilanFinal({
                       const gainPos = (row.gain ?? 0) >= 0;
                       const hasGain = row.gain !== undefined && row.gain !== null;
                       return (
-                        <tr key={row.ticker} className={`transition-colors ${hasGain ? (gainPos ? 'hover:bg-emerald-50/40' : 'hover:bg-red-50/40') : 'hover:bg-gray-50'}`}>
+                        <tr key={row.ticker} className={`transition-colors ${hasGain ? (gainPos ? 'hover:bg-green-50/40' : 'hover:bg-red-50/40') : 'hover:bg-slate-50'}`}>
                           <td className="px-3 py-2.5">
-                            <span className="font-bold text-gray-900 text-xs">{row.ticker}</span>
+                            <span className="font-bold text-navy-900 text-xs">{row.ticker}</span>
                           </td>
-                          <td className="px-3 py-2.5 text-right text-gray-500 text-xs tabular-nums">{row.qty}</td>
-                          <td className="px-3 py-2.5 text-right text-gray-600 text-xs tabular-nums font-medium">
+                          <td className="px-3 py-2.5 text-right text-slate-500 text-xs tabular-nums">{row.qty}</td>
+                          <td className="px-3 py-2.5 text-right text-slate-600 text-xs tabular-nums font-medium">
                             {fmt(row.valeur)}
                           </td>
                           <td className="px-3 py-2.5 text-right">
                             {hasGain ? (
                               <div className="flex flex-col items-end gap-0.5">
-                                <span className={`text-[11px] font-bold tabular-nums ${gainPos ? 'text-emerald-600' : 'text-red-500'}`}>
+                                <span className={`text-[11px] font-bold tabular-nums ${gainPos ? 'text-green-600' : 'text-red-500'}`}>
                                   {gainPos ? '+' : ''}{fmt(row.gain)} F
                                 </span>
                                 <PerfBadge value={row.gainPct} />
                               </div>
                             ) : (
-                              <span className="text-xs text-gray-300">—</span>
+                              <span className="text-xs text-slate-300">—</span>
                             )}
                           </td>
                         </tr>
@@ -411,7 +411,7 @@ export default function BilanFinal({
             {/* Pie chart allocation */}
             {pieData.length > 0 && (
               <div className="flex flex-col items-center justify-center">
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Répartition</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Répartition</p>
                 <ResponsiveContainer width="100%" height={180}>
                   <PieChart>
                     <Pie
@@ -435,7 +435,7 @@ export default function BilanFinal({
                 </ResponsiveContainer>
                 <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-1">
                   {pieData.map((d, i) => (
-                    <span key={d.name} className="flex items-center gap-1 text-[10px] text-gray-500">
+                    <span key={d.name} className="flex items-center gap-1 text-[10px] text-slate-500">
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
                       {d.name}
                     </span>
@@ -448,10 +448,10 @@ export default function BilanFinal({
       )}
 
       {/* ── Simba Recap ─────────────────────────────────────── */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+      <div className="bg-white border border-slate-100 rounded-2xl p-5">
         <div className="flex items-center gap-2 mb-3">
           <span className="w-1.5 h-5 bg-amber-500 rounded-full inline-block" />
-          <h2 className="text-sm font-bold text-gray-900">Bilan Simba</h2>
+          <h2 className="text-sm font-bold text-navy-900">Bilan Simba</h2>
         </div>
         <KofiBubble
           message={kofiRecap}
@@ -492,7 +492,7 @@ export default function BilanFinal({
         {onRestart && (
           <button
             onClick={onRestart}
-            className="flex-1 flex items-center justify-center gap-2.5 py-4 bg-white border border-gray-200 text-gray-700 font-bold rounded-2xl transition-all duration-200 hover:bg-gray-50 hover:scale-[1.02] active:scale-[0.98] shadow-sm cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-2.5 py-4 bg-white border border-slate-200 text-slate-700 font-bold rounded-2xl transition-all duration-200 hover:bg-slate-50 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
           >
             <Repeat className="w-4 h-4" />
             Rejouer ce scénario

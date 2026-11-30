@@ -44,7 +44,7 @@ export default function EmailVerificationBanner() {
     <div
       className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-sm ${
         isUrgent
-          ? 'bg-orange-600 text-white'
+          ? 'bg-brand-500 text-navy-900'
           : 'bg-amber-50 border-b border-amber-200 text-amber-900'
       }`}
     >

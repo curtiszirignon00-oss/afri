@@ -1,6 +1,9 @@
 // src/pages/NotificationsPage.tsx
 import { useState } from 'react';
-import { Bell, Check, CheckCheck, Heart, MessageCircle, UserPlus, TrendingUp, Award, Star, AlertTriangle, ArrowLeft, Filter, Users, UserCheck, UserX, Mail, Info, ChevronRight } from 'lucide-react';
+import {
+    Bell, Check, CheckCheck, Heart, MessageCircle, UserPlus, TrendingUp, Award, Star, AlertTriangle,
+    ChevronLeft, ChevronRight, Users, UserCheck, UserX, Mail, Info, Loader2, Newspaper,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
     useNotifications,
@@ -9,116 +12,158 @@ import {
     type Notification
 } from '../hooks/useNotifications';
 
-// Icon mapping for notification types
-const notificationIcons: Record<string, { icon: typeof Bell; color: string; bgColor: string }> = {
-    NEW_POST: { icon: TrendingUp, color: 'text-blue-600', bgColor: 'bg-blue-100' },
-    NEW_FOLLOWER: { icon: UserPlus, color: 'text-green-600', bgColor: 'bg-green-100' },
-    POST_LIKE: { icon: Heart, color: 'text-red-500', bgColor: 'bg-red-100' },
-    POST_COMMENT: { icon: MessageCircle, color: 'text-purple-600', bgColor: 'bg-purple-100' },
-    COMMENT_REPLY: { icon: MessageCircle, color: 'text-indigo-600', bgColor: 'bg-indigo-100' },
-    MENTION: { icon: Star, color: 'text-yellow-600', bgColor: 'bg-yellow-100' },
-    ACHIEVEMENT: { icon: Award, color: 'text-amber-600', bgColor: 'bg-amber-100' },
-    LEVEL_UP: { icon: Award, color: 'text-emerald-600', bgColor: 'bg-emerald-100' },
-    PRICE_ALERT: { icon: AlertTriangle, color: 'text-orange-600', bgColor: 'bg-orange-100' },
-    COMMUNITY_INVITE: { icon: Mail, color: 'text-cyan-600', bgColor: 'bg-cyan-100' },
-    COMMUNITY_JOIN: { icon: Users, color: 'text-teal-600', bgColor: 'bg-teal-100' },
-    COMMUNITY_POST: { icon: MessageCircle, color: 'text-blue-600', bgColor: 'bg-blue-100' },
-    JOIN_REQUEST: { icon: UserPlus, color: 'text-violet-600', bgColor: 'bg-violet-100' },
-    JOIN_APPROVED: { icon: UserCheck, color: 'text-green-600', bgColor: 'bg-green-100' },
-    JOIN_REJECTED: { icon: UserX, color: 'text-red-600', bgColor: 'bg-red-100' },
-    SYSTEM: { icon: Info, color: 'text-gray-600', bgColor: 'bg-gray-100' },
-    CERTIFICATE: { icon: Award, color: 'text-amber-600', bgColor: 'bg-amber-100' },
+/** Icône + rubrique par type (charte : pastille bleu marine, icône orange). */
+const TYPE_META: Record<string, { icon: typeof Bell; label: string }> = {
+    NEW_POST: { icon: TrendingUp, label: 'Publication' },
+    NEW_FOLLOWER: { icon: UserPlus, label: 'Abonné' },
+    POST_LIKE: { icon: Heart, label: "J'aime" },
+    POST_COMMENT: { icon: MessageCircle, label: 'Commentaire' },
+    COMMENT_REPLY: { icon: MessageCircle, label: 'Réponse' },
+    MENTION: { icon: Star, label: 'Mention' },
+    ACHIEVEMENT: { icon: Award, label: 'Badge' },
+    LEVEL_UP: { icon: Award, label: 'Niveau' },
+    PRICE_ALERT: { icon: AlertTriangle, label: 'Alerte de prix' },
+    COMMUNITY_INVITE: { icon: Mail, label: 'Invitation' },
+    COMMUNITY_JOIN: { icon: Users, label: 'Communauté' },
+    COMMUNITY_POST: { icon: MessageCircle, label: 'Communauté' },
+    JOIN_REQUEST: { icon: UserPlus, label: "Demande d'adhésion" },
+    JOIN_APPROVED: { icon: UserCheck, label: 'Adhésion acceptée' },
+    JOIN_REJECTED: { icon: UserX, label: 'Adhésion refusée' },
+    SYSTEM: { icon: Info, label: 'AfriBourse' },
+    CERTIFICATE: { icon: Award, label: 'Certificat' },
 };
 
 function formatTimeAgo(dateString: string): string {
     const date = new Date(dateString);
-    const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-    if (diffInSeconds < 60) return 'À l\'instant';
+    const diffInSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (diffInSeconds < 60) return "À l'instant";
     if (diffInSeconds < 3600) return `Il y a ${Math.floor(diffInSeconds / 60)} min`;
     if (diffInSeconds < 86400) return `Il y a ${Math.floor(diffInSeconds / 3600)} h`;
     if (diffInSeconds < 604800) return `Il y a ${Math.floor(diffInSeconds / 86400)} j`;
     return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-const NAVIGABLE_TYPES = new Set([
-    'NEW_FOLLOWER', 'ACHIEVEMENT', 'LEVEL_UP', 'PRICE_ALERT',
-    'POST_LIKE', 'POST_COMMENT', 'COMMENT_REPLY', 'MENTION', 'NEW_POST',
-    'COMMUNITY_INVITE', 'COMMUNITY_JOIN', 'COMMUNITY_POST',
-    'JOIN_REQUEST', 'JOIN_APPROVED', 'JOIN_REJECTED',
-    'CERTIFICATE', 'SYSTEM',
-]);
-
-function isNavigable(notification: Notification): boolean {
-    if (!NAVIGABLE_TYPES.has(notification.type)) return false;
-    if (notification.type === 'NEW_FOLLOWER') return !!notification.actor_id;
-    if (notification.type === 'PRICE_ALERT') return !!(notification.metadata?.stockSymbol || notification.metadata?.symbol);
-    if (notification.type === 'CERTIFICATE') return !!notification.metadata?.certificateId;
-    if (notification.type === 'SYSTEM') return !!notification.metadata?.articleSlug;
-    return true;
+/** Regroupement par période : Aujourd'hui, Hier, Cette semaine, Plus ancien. */
+function dayGroup(dateString: string): string {
+    const d = new Date(dateString);
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const diffDays = Math.floor((start.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+    if (diffDays <= 0) return "Aujourd'hui";
+    if (diffDays === 1) return 'Hier';
+    if (diffDays < 7) return 'Cette semaine';
+    return 'Plus ancien';
 }
 
-interface NotificationCardProps {
+function pageNumbers(current: number, total: number): (number | '…')[] {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const out: (number | '…')[] = [1];
+    const from = Math.max(2, current - 1);
+    const to = Math.min(total - 1, current + 1);
+    if (from > 2) out.push('…');
+    for (let n = from; n <= to; n++) out.push(n);
+    if (to < total - 1) out.push('…');
+    out.push(total);
+    return out;
+}
+
+/** Destination d'une notification (null = rien à ouvrir). */
+function targetOf(n: Notification): string | null {
+    const meta = n.metadata;
+    switch (n.type) {
+        case 'NEW_FOLLOWER':
+            return n.actor_id ? `/profile/${n.actor_id}` : null;
+        case 'ACHIEVEMENT':
+        case 'LEVEL_UP':
+            return '/achievements';
+        case 'PRICE_ALERT': {
+            const s = meta?.stockSymbol || meta?.symbol;
+            return s ? `/stock/${s}` : null;
+        }
+        case 'POST_LIKE':
+        case 'POST_COMMENT':
+        case 'COMMENT_REPLY':
+        case 'MENTION':
+        case 'NEW_POST':
+            if (n.post_id) return `/community?postId=${n.post_id}`;
+            return meta?.communitySlug ? `/communities/${meta.communitySlug}` : null;
+        case 'COMMUNITY_POST':
+            if (n.post_id) return `/communities/post/${n.post_id}`;
+            return meta?.communitySlug ? `/communities/${meta.communitySlug}` : null;
+        case 'COMMUNITY_INVITE':
+        case 'COMMUNITY_JOIN':
+        case 'JOIN_REQUEST':
+        case 'JOIN_APPROVED':
+        case 'JOIN_REJECTED':
+            if (meta?.communitySlug) return `/communities/${meta.communitySlug}`;
+            return meta?.communityId ? `/communities/${meta.communityId}` : null;
+        case 'CERTIFICATE':
+            return meta?.certificateId ? `/certificat/${meta.certificateId}` : null;
+        case 'SYSTEM':
+            return meta?.articleSlug ? `/news/${meta.articleSlug}` : null;
+        default:
+            return null;
+    }
+}
+
+interface RowProps {
     notification: Notification;
     onMarkAsRead: (id: string) => void;
-    onClick: () => void;
+    onOpen: (to: string) => void;
 }
 
-function NotificationCard({ notification, onMarkAsRead, onClick }: NotificationCardProps) {
-    const iconConfig = notificationIcons[notification.type] || { icon: Bell, color: 'text-gray-600', bgColor: 'bg-gray-100' };
-    const IconComponent = iconConfig.icon;
-    const navigable = isNavigable(notification);
+function NotificationRow({ notification, onMarkAsRead, onOpen }: RowProps) {
+    const meta = TYPE_META[notification.type] ?? { icon: Bell, label: 'Notification' };
+    const Icon = notification.type === 'SYSTEM' && notification.metadata?.articleSlug ? Newspaper : meta.icon;
+    const to = targetOf(notification);
+    const unread = !notification.is_read;
 
-    const handleClick = () => {
-        if (!notification.is_read) {
-            onMarkAsRead(notification.id);
-        }
-        onClick();
+    const open = () => {
+        if (unread) onMarkAsRead(notification.id);
+        if (to) onOpen(to);
     };
 
     return (
-        <div
-            onClick={handleClick}
-            className={`flex items-start gap-4 p-4 rounded-xl transition-all hover:shadow-md ${
-                navigable ? 'cursor-pointer' : 'cursor-default'
-            } ${
-                !notification.is_read ? 'bg-blue-50 border border-blue-100' : 'bg-white border border-gray-100'
-            }`}
+        <li
+            onClick={open}
+            onKeyDown={(e) => { if (e.key === 'Enter') open(); }}
+            role={to ? 'link' : undefined}
+            tabIndex={to ? 0 : undefined}
+            className={`group relative flex items-start gap-4 py-4 pl-4 pr-2 -mx-4 sm:mx-0 sm:rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                to ? 'cursor-pointer hover:bg-navy-700/[0.03]' : ''
+            } ${unread ? 'bg-brand-50/60' : ''}`}
         >
-            <div className={`flex-shrink-0 w-12 h-12 rounded-full ${iconConfig.bgColor} flex items-center justify-center`}>
-                <IconComponent className={`w-6 h-6 ${iconConfig.color}`} />
-            </div>
+            {unread && <span className="absolute left-0 top-4 bottom-4 w-1 rounded-full bg-brand-500" aria-hidden="true" />}
+
+            <span className={`flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center ${unread ? 'bg-navy-700 text-brand-400' : 'bg-navy-700/[0.06] text-navy-700'}`}>
+                <Icon className="w-5 h-5" aria-hidden="true" />
+            </span>
+
             <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                    <p className={`text-base ${!notification.is_read ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>
-                        {notification.title}
-                    </p>
-                    {!notification.is_read && (
-                        <span className="flex-shrink-0 w-2 h-2 rounded-full bg-blue-600 mt-2" />
-                    )}
-                </div>
-                <p className="text-sm text-gray-500 mt-1">{notification.message}</p>
-                <p className="text-xs text-gray-400 mt-2">{formatTimeAgo(notification.created_at)}</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">{meta.label}</p>
+                <p className={`mt-0.5 text-[15px] leading-snug ${unread ? 'font-bold text-navy-700' : 'font-semibold text-navy-700/80'} ${to ? 'group-hover:text-brand-700' : ''} transition-colors`}>
+                    {notification.title}
+                </p>
+                {notification.message && (
+                    <p className="text-sm text-slate-500 mt-0.5 leading-snug">{notification.message}</p>
+                )}
+                <p className="text-xs text-slate-400 mt-1.5">{formatTimeAgo(notification.created_at)}</p>
             </div>
-            <div className="flex-shrink-0 flex items-center gap-1">
-                {!notification.is_read && (
+
+            <div className="flex-shrink-0 flex items-center gap-1 self-center">
+                {unread && (
                     <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onMarkAsRead(notification.id);
-                        }}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        onClick={(e) => { e.stopPropagation(); onMarkAsRead(notification.id); }}
+                        className="p-2 rounded-lg text-slate-400 hover:text-navy-700 hover:bg-navy-700/[0.06] transition-colors"
                         title="Marquer comme lu"
+                        aria-label="Marquer comme lu"
                     >
-                        <Check className="w-4 h-4 text-gray-400 hover:text-green-600" />
+                        <Check className="w-4 h-4" />
                     </button>
                 )}
-                {navigable && (
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
-                )}
+                {to && <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-500 transition-colors" aria-hidden="true" />}
             </div>
-        </div>
+        </li>
     );
 }
 
@@ -131,184 +176,148 @@ export default function NotificationsPage() {
     const markAsRead = useMarkNotificationAsRead();
     const markAllAsRead = useMarkAllNotificationsAsRead();
 
-    const handleNotificationClick = (notification: Notification) => {
-        const meta = notification.metadata;
-
-        switch (notification.type) {
-            // Nouveau follower → profil de la personne
-            case 'NEW_FOLLOWER':
-                if (notification.actor_id) {
-                    navigate(`/profile/${notification.actor_id}`);
-                }
-                break;
-
-            // Badge / niveau → page achievements
-            case 'ACHIEVEMENT':
-            case 'LEVEL_UP':
-                navigate('/achievements');
-                break;
-
-            // Alerte prix → page de l'action
-            case 'PRICE_ALERT': {
-                const stockSymbol = meta?.stockSymbol || meta?.symbol;
-                navigate(stockSymbol ? `/stock/${stockSymbol}` : '/markets');
-                break;
-            }
-
-            // Post liké / commenté / réponse / mention → post de la communauté
-            case 'POST_LIKE':
-            case 'POST_COMMENT':
-            case 'COMMENT_REPLY':
-            case 'MENTION':
-            case 'NEW_POST':
-                if (notification.post_id) {
-                    navigate(`/community?post=${notification.post_id}`);
-                } else if (meta?.communitySlug) {
-                    navigate(`/community/${meta.communitySlug}`);
-                }
-                break;
-
-            // Communauté
-            case 'COMMUNITY_INVITE':
-            case 'COMMUNITY_JOIN':
-            case 'COMMUNITY_POST':
-            case 'JOIN_REQUEST':
-            case 'JOIN_APPROVED':
-            case 'JOIN_REJECTED':
-                if (meta?.communitySlug) {
-                    navigate(`/community/${meta.communitySlug}`);
-                } else if (meta?.communityId) {
-                    navigate(`/community/${meta.communityId}`);
-                }
-                break;
-
-            // Certificat → page de téléchargement du certificat
-            case 'CERTIFICATE':
-                if (meta?.certificateId) {
-                    navigate(`/certificat/${meta.certificateId}`);
-                }
-                break;
-
-            // Système → article si metadata.articleSlug, sinon rien
-            case 'SYSTEM':
-                if (meta?.articleSlug) {
-                    navigate(`/news/${meta.articleSlug}`);
-                }
-                break;
-            default:
-                break;
-        }
-    };
-
     const notifications = notificationsData?.data || [];
     const totalPages = notificationsData?.totalPages || 1;
     const unreadCount = notificationsData?.unreadCount || 0;
 
+    // Groupes par période, dans l'ordre d'arrivée
+    const groups: { label: string; items: Notification[] }[] = [];
+    for (const n of notifications) {
+        const label = dayGroup(n.created_at);
+        const last = groups[groups.length - 1];
+        if (last && last.label === label) last.items.push(n);
+        else groups.push({ label, items: [n] });
+    }
+
+    const setFilter = (unreadOnly: boolean) => { setShowUnreadOnly(unreadOnly); setPage(1); };
+    const goTo = (n: number) => {
+        setPage(Math.min(Math.max(1, n), totalPages));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     return (
-        <div className="min-h-screen bg-gray-50">
-            <div className="max-w-3xl mx-auto px-4 py-8">
-                {/* Header */}
-                <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => navigate(-1)}
-                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                        >
-                            <ArrowLeft className="w-5 h-5 text-gray-600" />
-                        </button>
-                        <div>
-                            <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
-                            {unreadCount > 0 && (
-                                <p className="text-sm text-gray-500">{unreadCount} non lue{unreadCount > 1 ? 's' : ''}</p>
-                            )}
-                        </div>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 pb-24">
+            {/* En-tête */}
+            <div className="mb-6 pb-6 border-b border-navy-700/10">
+                <button onClick={() => navigate(-1)} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-navy-700 mb-2">
+                    <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    Retour
+                </button>
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h1 className="text-3xl font-extrabold text-navy-700">Notifications</h1>
+                        <p className="text-slate-500 mt-1">
+                            {unreadCount > 0
+                                ? <><strong className="text-brand-700 tabular-nums">{unreadCount}</strong> non lue{unreadCount > 1 ? 's' : ''}</>
+                                : 'Vous êtes à jour.'}
+                        </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    {unreadCount > 0 && (
                         <button
-                            onClick={() => setShowUnreadOnly(!showUnreadOnly)}
-                            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                showUnreadOnly
-                                    ? 'bg-blue-100 text-blue-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                            }`}
+                            onClick={() => markAllAsRead.mutate()}
+                            disabled={markAllAsRead.isPending}
+                            className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-navy-700/15 text-sm font-semibold text-navy-700 hover:border-brand-500 disabled:opacity-50 transition-colors"
                         >
-                            <Filter className="w-4 h-4" />
-                            Non lues
+                            {markAllAsRead.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCheck className="w-4 h-4" aria-hidden="true" />}
+                            Tout marquer comme lu
                         </button>
-                        {unreadCount > 0 && (
-                            <button
-                                onClick={() => markAllAsRead.mutate()}
-                                disabled={markAllAsRead.isPending}
-                                className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
-                            >
-                                <CheckCheck className="w-4 h-4" />
-                                Tout marquer lu
-                            </button>
-                        )}
-                    </div>
+                    )}
                 </div>
 
-                {/* Notifications List */}
-                {isLoading ? (
-                    <div className="flex items-center justify-center py-16">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
-                    </div>
-                ) : notifications.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 bg-white rounded-xl border border-gray-100">
-                        <Bell className="w-16 h-16 text-gray-300 mb-4" />
-                        <h2 className="text-xl font-semibold text-gray-700 mb-2">
-                            {showUnreadOnly ? 'Aucune notification non lue' : 'Aucune notification'}
-                        </h2>
-                        <p className="text-gray-500 text-center max-w-sm">
-                            {showUnreadOnly
-                                ? 'Vous avez lu toutes vos notifications.'
-                                : 'Vous recevrez des notifications lorsque quelqu\'un interagira avec vous.'}
-                        </p>
-                        {showUnreadOnly && (
+                {/* Filtre */}
+                <div className="mt-5 inline-flex rounded-lg bg-navy-700/[0.05] p-1" role="tablist" aria-label="Filtrer les notifications">
+                    {[
+                        { value: false, label: 'Toutes' },
+                        { value: true, label: 'Non lues', count: unreadCount },
+                    ].map((f) => {
+                        const active = showUnreadOnly === f.value;
+                        return (
                             <button
-                                onClick={() => setShowUnreadOnly(false)}
-                                className="mt-4 text-blue-600 hover:text-blue-700 font-medium"
+                                key={f.label}
+                                role="tab"
+                                aria-selected={active}
+                                onClick={() => setFilter(f.value)}
+                                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-semibold transition-colors ${
+                                    active ? 'bg-white text-navy-700 shadow-sm' : 'text-slate-500 hover:text-navy-700'
+                                }`}
                             >
-                                Voir toutes les notifications
+                                {f.label}
+                                {!!f.count && (
+                                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-brand-500 text-navy-900 text-[11px] font-extrabold tabular-nums flex items-center justify-center">
+                                        {f.count > 99 ? '99+' : f.count}
+                                    </span>
+                                )}
                             </button>
-                        )}
-                    </div>
-                ) : (
-                    <div className="space-y-3">
-                        {notifications.map((notification) => (
-                            <NotificationCard
-                                key={notification.id}
-                                notification={notification}
-                                onMarkAsRead={(id) => markAsRead.mutate(id)}
-                                onClick={() => handleNotificationClick(notification)}
-                            />
-                        ))}
-                    </div>
-                )}
-
-                {/* Pagination */}
-                {totalPages > 1 && (
-                    <div className="flex items-center justify-center gap-2 mt-8">
-                        <button
-                            onClick={() => setPage(p => Math.max(1, p - 1))}
-                            disabled={page === 1 || isFetching}
-                            className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            Précédent
-                        </button>
-                        <span className="px-4 py-2 text-sm text-gray-600">
-                            Page {page} sur {totalPages}
-                        </span>
-                        <button
-                            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                            disabled={page === totalPages || isFetching}
-                            className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            Suivant
-                        </button>
-                    </div>
-                )}
+                        );
+                    })}
+                </div>
             </div>
+
+            {isLoading ? (
+                <div className="flex items-center justify-center py-16">
+                    <Loader2 className="w-7 h-7 animate-spin text-brand-500" />
+                </div>
+            ) : notifications.length === 0 ? (
+                <div className="py-16 text-center">
+                    <Bell className="w-10 h-10 text-navy-700/20 mx-auto mb-3" aria-hidden="true" />
+                    <h2 className="text-lg font-bold text-navy-700 mb-1">
+                        {showUnreadOnly ? 'Aucune notification non lue' : 'Aucune notification'}
+                    </h2>
+                    <p className="text-sm text-slate-500 max-w-sm mx-auto">
+                        {showUnreadOnly
+                            ? 'Vous avez lu toutes vos notifications.'
+                            : "Vous recevrez des notifications quand quelqu'un interagira avec vous ou qu'une alerte se déclenchera."}
+                    </p>
+                    {showUnreadOnly && (
+                        <button onClick={() => setFilter(false)} className="mt-4 text-sm font-semibold text-navy-700 hover:text-brand-700">
+                            Voir toutes les notifications
+                        </button>
+                    )}
+                </div>
+            ) : (
+                <div className={`space-y-8 transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
+                    {groups.map((g) => (
+                        <section key={g.label} aria-label={g.label}>
+                            <h2 className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{g.label}</h2>
+                            <ul className="divide-y divide-navy-700/10">
+                                {g.items.map((n) => (
+                                    <NotificationRow
+                                        key={n.id}
+                                        notification={n}
+                                        onMarkAsRead={(id) => markAsRead.mutate(id)}
+                                        onOpen={(to) => navigate(to)}
+                                    />
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
+                </div>
+            )}
+
+            {totalPages > 1 && (
+                <nav aria-label="Pagination des notifications" className="mt-8 pt-6 border-t border-navy-700/10 flex flex-wrap items-center justify-center gap-1.5">
+                    <button type="button" onClick={() => goTo(page - 1)} disabled={page === 1 || isFetching}
+                        className="inline-flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-semibold text-navy-700 hover:bg-navy-700/[0.05] disabled:opacity-30">
+                        <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                        Précédent
+                    </button>
+                    {pageNumbers(page, totalPages).map((n, i) =>
+                        n === '…' ? (
+                            <span key={`gap-${i}`} className="px-1 text-slate-400">…</span>
+                        ) : (
+                            <button key={n} type="button" onClick={() => goTo(n)} aria-current={n === page ? 'page' : undefined}
+                                className={`h-9 min-w-9 px-3 rounded-lg text-sm font-semibold tabular-nums transition-colors ${n === page ? 'bg-navy-700 text-white' : 'text-navy-700 hover:bg-navy-700/[0.05]'}`}>
+                                {n}
+                            </button>
+                        )
+                    )}
+                    <button type="button" onClick={() => goTo(page + 1)} disabled={page === totalPages || isFetching}
+                        className="inline-flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-semibold text-navy-700 hover:bg-navy-700/[0.05] disabled:opacity-30">
+                        Suivant
+                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                </nav>
+            )}
         </div>
     );
 }

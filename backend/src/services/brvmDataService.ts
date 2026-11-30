@@ -6,6 +6,7 @@
 import prisma from '../config/prisma';
 import { adjustForSplits } from './splitAdjust.service';
 import type { AnalystToolName } from '../ai/analystTools';
+import { getSimbaScoreTool } from '../ai/simbaScoreContext';
 import { fmtFCFA, fmtMillionsFCFA, fmtLargeFCFA, marketCapFCFA, plausibleRatio, PLAUSIBLE_RANGES } from '../ai/format';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -318,4 +319,5 @@ export const TOOL_EXECUTORS: Record<AnalystToolName, (args: any) => Promise<any>
   compareStocks,
   getSectorBenchmark,
   getTopPerformers,
+  getSimbaScore: getSimbaScoreTool,
 };

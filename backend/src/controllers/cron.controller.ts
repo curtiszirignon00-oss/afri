@@ -1,3 +1,4 @@
+import { runDailyMarketDataCheck } from '../services/marketDataQuality.service';
 import { log } from '../config/logger';
 import { Request, Response } from 'express';
 import { scrapeStock, scrapeIndex } from '../services/scraping.service';
@@ -23,7 +24,7 @@ import {
 import { updateROIRankStreaks } from '../services/gamification-leaderboard.service';
 import prisma from '../config/prisma';
 import { cacheInvalidatePattern } from '../services/cache.service';
-import { checkWatchlistSignals } from '../services/watchlist-signal.service';
+import { checkMultiCriteriaAlerts } from '../services/alertRules.service';
 import { sendWeeklyWatchlistSummaries } from '../services/watchlist-summary.service';
 import { sendReengagementEmails } from '../services/reengagement.service';
 import { runPulseMarche } from '../jobs/pulse-marche.job';
@@ -83,6 +84,13 @@ export async function cronSaveDailyHistory(req: Request, res: Response) {
         log.debug('[CRON API] Sauvegarde historique du jour (actions + indices)...');
         await saveCurrentDayHistory();
         await saveCurrentDayIndexHistory();
+
+        // Contrôle des données du jour : signale, ne corrige rien
+        try {
+            await runDailyMarketDataCheck();
+        } catch (err: any) {
+            log.error('[CRON API] Erreur contrôle qualité des données de marché:', err?.message ?? err);
+        }
 
         const duration = Date.now() - startTime;
         return res.status(200).json({
@@ -344,7 +352,12 @@ export async function cronCalculateDailyRatios(req: Request, res: Response) {
 // ============================================================
 async function checkPriceAlerts() {
     try {
-        const activeAlerts = await getActiveAlerts();
+        const allActive = await getActiveAlerts();
+        const multi = allActive.filter(a => a.alert_type === 'MULTI');
+        if (multi.length > 0) {
+            await checkMultiCriteriaAlerts(multi).catch(err => log.error('[CRON] Erreur alertes multicritères:', err));
+        }
+        const activeAlerts = allActive.filter(a => a.alert_type !== 'MULTI');
 
         if (activeAlerts.length === 0) return;
 
@@ -429,24 +442,11 @@ async function checkPriceAlerts() {
 // POST /api/cron/check-watchlist-signals
 // Vérification quotidienne des signaux watchlist (18h après clôture BRVM)
 // ============================================================
-export async function cronCheckWatchlistSignals(req: Request, res: Response) {
-    const startTime = Date.now();
-    try {
-        log.debug('[CRON API] Vérification des signaux watchlist...');
-        const result = await checkWatchlistSignals();
-
-        const duration = Date.now() - startTime;
-        log.debug(`[CRON API] Signaux watchlist: ${result.notificationsSent} notifications envoyées sur ${result.usersProcessed} utilisateurs`);
-        return res.status(200).json({
-            success: true,
-            message: 'Signaux watchlist vérifiés',
-            ...result,
-            duration_ms: duration,
-        });
-    } catch (error: any) {
-        log.error('[CRON API] Erreur signaux watchlist:', error.message);
-        return res.status(500).json({ success: false, error: error.message });
-    }
+// Arrêté en nov. 2026 : plus de notifications « Achat fort / Vente forte » sur la watchlist
+// (Score SIMBA affiché + alertes multicritères définies par l'utilisateur). La route reste
+// en place pour ne pas faire échouer un planificateur externe qui l'appellerait encore.
+export async function cronCheckWatchlistSignals(_req: Request, res: Response) {
+    return res.status(200).json({ success: true, disabled: true, message: 'Signaux watchlist désactivés' });
 }
 
 // ============================================================

@@ -124,21 +124,21 @@ export default function RiskProfileStep({ value, quizScore: initialScore, onNext
         return (
             <div className="space-y-6">
                 <div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                    <h2 className="text-2xl font-bold text-navy-900 mb-2">
                         Découvrez votre profil de risque
                     </h2>
-                    <p className="text-gray-600">
+                    <p className="text-slate-600">
                         Répondez à quelques questions pour identifier votre profil d'investisseur
                     </p>
                 </div>
 
-                <div className="bg-blue-50 rounded-lg p-6">
+                <div className="bg-navy-50 rounded-lg p-6">
                     <div className="mb-4">
-                        <span className="text-sm text-blue-600 font-medium">
+                        <span className="text-sm text-navy-700 font-medium">
                             Question {currentQuestion + 1}/{quizQuestions.length}
                         </span>
                     </div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                    <h3 className="text-lg font-semibold text-navy-900 mb-4">
                         {question.question}
                     </h3>
                     <div className="space-y-3">
@@ -146,7 +146,7 @@ export default function RiskProfileStep({ value, quizScore: initialScore, onNext
                             <button
                                 key={index}
                                 onClick={() => handleQuizAnswer(answer.score)}
-                                className="w-full text-left p-4 rounded-lg border-2 border-gray-200 hover:border-blue-500 hover:bg-white transition-all"
+                                className="w-full text-left p-4 rounded-lg border-2 border-slate-200 hover:border-brand-500 hover:bg-white transition-all"
                             >
                                 {answer.text}
                             </button>
@@ -156,7 +156,7 @@ export default function RiskProfileStep({ value, quizScore: initialScore, onNext
 
                 <button
                     onClick={() => setShowQuiz(false)}
-                    className="text-sm text-gray-500 hover:text-gray-700"
+                    className="text-sm text-slate-500 hover:text-slate-700"
                 >
                     Passer le quiz →
                 </button>
@@ -167,10 +167,10 @@ export default function RiskProfileStep({ value, quizScore: initialScore, onNext
     return (
         <div className="space-y-6">
             <div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                <h2 className="text-2xl font-bold text-navy-900 mb-2">
                     Quel est votre profil de risque ?
                 </h2>
-                <p className="text-gray-600">
+                <p className="text-slate-600">
                     Sélectionnez le profil qui correspond le mieux à votre tolérance au risque
                 </p>
             </div>
@@ -186,7 +186,7 @@ export default function RiskProfileStep({ value, quizScore: initialScore, onNext
                             onClick={() => setSelectedProfile(profile.value)}
                             className={`text-left p-6 rounded-xl border-2 transition-all ${isSelected
                                     ? `border-${profile.color}-500 bg-${profile.color}-50 shadow-lg`
-                                    : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
+                                    : 'border-slate-200 hover:border-slate-300 hover:shadow-md'
                                 }`}
                         >
                             <div className="flex items-start gap-4">
@@ -194,17 +194,17 @@ export default function RiskProfileStep({ value, quizScore: initialScore, onNext
                                     <Icon className={`w-6 h-6 text-${profile.color}-600`} />
                                 </div>
                                 <div className="flex-1">
-                                    <h3 className="font-semibold text-gray-900 mb-1">
+                                    <h3 className="font-semibold text-navy-900 mb-1">
                                         {profile.label}
                                     </h3>
-                                    <p className="text-sm text-gray-600 mb-3">
+                                    <p className="text-sm text-slate-600 mb-3">
                                         {profile.description}
                                     </p>
                                     <div className="flex flex-wrap gap-2">
                                         {profile.characteristics.map((char, idx) => (
                                             <span
                                                 key={idx}
-                                                className="text-xs px-2 py-1 bg-white rounded-full border border-gray-200"
+                                                className="text-xs px-2 py-1 bg-white rounded-full border border-slate-200"
                                             >
                                                 {char}
                                             </span>
@@ -220,14 +220,14 @@ export default function RiskProfileStep({ value, quizScore: initialScore, onNext
             <div className="flex justify-between pt-6">
                 <button
                     onClick={() => setShowQuiz(true)}
-                    className="text-blue-600 hover:text-blue-700 font-medium"
+                    className="text-navy-700 hover:text-brand-700 font-medium"
                 >
                     ← Refaire le quiz
                 </button>
                 <button
                     onClick={handleSubmit}
                     disabled={!selectedProfile}
-                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                    className="px-6 py-3 bg-navy-700 text-white rounded-lg hover:bg-navy-800 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
                 >
                     Continuer →
                 </button>

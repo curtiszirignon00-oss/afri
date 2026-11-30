@@ -3,6 +3,7 @@ import * as tmService from '../services/time-machine.service';
 import { log } from '../config/logger';
 import { addXP } from '../services/xp.service';
 import * as streakService from '../services/streak.service';
+import { trackAIFeature } from '../ai/aiAnalytics.service';
 
 // ─── Scénarios ────────────────────────────────────────────────────────────────
 
@@ -208,7 +209,9 @@ export async function getKofiFeedback(req: Request, res: Response) {
     if (typeof stepIndex !== 'number') return res.status(400).json({ error: 'stepIndex requis' });
 
     const userName = user?.name ?? user?.firstname ?? undefined;
+    const t0 = Date.now();
     const feedback = await tmService.generateKofiFeedback(id, user.id, stepIndex, userName);
+    trackAIFeature(user?.id, 'time-machine', t0, true);
     res.json({ feedback });
   } catch (err: any) {
     log.error('[TimeMachine] getKofiFeedback error:', err.message);
@@ -221,7 +224,9 @@ export async function getKofiRecap(req: Request, res: Response) {
     const user = (req as any).user;
     const { id } = req.params;
     const userName = user?.name ?? user?.firstname ?? undefined;
+    const t0 = Date.now();
     const recap = await tmService.generateKofiRecap(id, user.id, userName);
+    trackAIFeature(user?.id, 'time-machine-recap', t0, true);
     res.json({ recap });
   } catch (err: any) {
     log.error('[TimeMachine] getKofiRecap error:', err.message);

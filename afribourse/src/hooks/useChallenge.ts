@@ -211,7 +211,7 @@ export function useCanTrade(walletType: 'SANDBOX' | 'CONCOURS'): {
 
     // Check weekend
     const now = new Date();
-    const day = now.getDay();
+    const day = now.getUTCDay(); // jour GMT, comme le contrôle du serveur
     if (day === 0 || day === 6) {
         return {
             canTrade: false,

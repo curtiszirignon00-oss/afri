@@ -4,6 +4,7 @@ import * as investorProfileService from '../services/investor-profile.service';
 import { computeInvestorScore } from '../services/investor-score.service';
 import { computePassportScore } from '../services/passport-score.service';
 import { generateBRVMAllocation } from '../services/simba-allocation.service';
+import { trackAIFeature } from '../ai/aiAnalytics.service';
 import { saveDiscoverySurvey, skipDiscoverySurvey, getSurveySummary } from '../services/discovery-survey.service';
 
 // Extend Request interface to include user
@@ -177,7 +178,9 @@ export async function generateAllocation(req: AuthRequest, res: Response) {
         const userId = req.user?.id;
         if (!userId) return res.status(401).json({ error: 'Non autorisé' });
 
+        const t0 = Date.now();
         const allocation = await generateBRVMAllocation(req.body);
+        trackAIFeature(userId, 'allocation', t0, true);
         return res.status(200).json({ message: 'Allocation générée', data: { allocation } });
     } catch {
         return res.status(500).json({ error: 'Erreur serveur' });

@@ -1,3 +1,4 @@
+import './config/timezone'; // GMT pour tout le processus — doit rester le premier import
 import path from 'path';
 import Express, { Application, json, urlencoded, Request, Response, NextFunction } from 'express';
 import { Server } from 'http';
@@ -22,6 +23,7 @@ import logger from './config/logger';
 import userRoutes from './routes/user.routes';
 import stockRoutes from './routes/stock.routes';
 import valuationRoutes from './routes/valuation.routes';
+import gscoreRoutes from './routes/gscore.routes';
 import indexRoutes from './routes/index.routes';
 import portfolioRoutes from './routes/portfolio.routes';
 import homepageRoutes from './routes/homepage.routes';
@@ -32,9 +34,11 @@ import './jobs/backup.job';
 import './jobs/notify-users.job';
 import './jobs/gamification.job';
 import './jobs/reengagement.job';
+import './jobs/formation-leads.job'; // Rattrapage PawaPay + relances prospects /formation
 import './jobs/pulse-marche.job';
 import './jobs/weekly-report.job';
 import './jobs/daily-ratios.job';
+import './jobs/gscore.job'; // Classement G : instantané hebdomadaire (suivi en direct)
 import './jobs/email-automation.job';
 import learningRoutes from "./routes/learning.routes";
 import newsRoutes from "./routes/news.routes";
@@ -153,6 +157,9 @@ class App {
       methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
       // X-CSRF-Token requis pour que le middleware CSRF accepte les requêtes cross-origin
       allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
+      // Le navigateur garde la réponse à la requête OPTIONS au lieu de la refaire avant chaque
+      // appel (Chrome plafonne à 2 h, Firefox à 24 h, Safari à 10 min).
+      maxAge: 7200,
     }));
     // --- END CORS Configuration ---
 
@@ -240,6 +247,8 @@ class App {
     const CSRF_PUBLIC_PATHS = new Set([
       '/login', '/register', '/request-password-reset', '/reset-password',
       '/confirm-email', '/resend-confirmation', '/csrf-token',
+      // Retour OAuth — échange du code à usage unique (équivalent d'un login : pas encore de session)
+      '/oauth/exchange',
       // Analytics visiteurs non-authentifiés
       '/analytics/page-view', '/analytics/page-duration',
       // Préinscription webinaire — public, pas d'état auth
@@ -291,6 +300,7 @@ class App {
     this.app?.use('/api/users', userRoutes);
     this.app?.use('/api/stocks', stockRoutes);
     this.app?.use('/api/valuation', valuationRoutes);
+    this.app?.use('/api/gscore', gscoreRoutes);
     this.app?.use('/api/indices', indexRoutes);
     this.app?.use('/api/portfolios', portfolioRoutes);
     this.app?.use('/api/homepage', homepageRoutes);

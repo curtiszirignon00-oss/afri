@@ -6,13 +6,16 @@ import CommentSection from './CommentSection';
 import ReportModal from '../moderation/ReportModal';
 import { Card } from '../ui';
 import { ShareablePortfolioCard, ShareablePerformanceCard, ShareablePositionCard } from '../share';
-import { Zap } from 'lucide-react';
+import { Zap, Flame } from 'lucide-react';
+import AchievementGlyph from '../common/AchievementGlyph';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
 interface PostCardProps {
     post: any;
+    /** 'flat' : publication sans carte, posée dans le flux (page Communauté) */
+    variant?: 'card' | 'flat';
 }
 
 const postTypeConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -24,7 +27,7 @@ const postTypeConfig: Record<string, { label: string; color: string; icon: any }
     ARTICLE: { label: 'Article', color: 'gray', icon: TrendingUp },
 };
 
-export default function PostCard({ post }: PostCardProps) {
+export default function PostCard({ post, variant = 'card' }: PostCardProps) {
     const { userProfile, isLoggedIn } = useAuth();
     const navigate = useNavigate();
     const [showComments, setShowComments] = useState(false);
@@ -140,22 +143,25 @@ export default function PostCard({ post }: PostCardProps) {
         setIsEditing(false);
     };
 
+    // Pas de composant défini dans le rendu (sinon remontage à chaque frappe dans les commentaires)
+    const Wrapper: any = variant === 'flat' ? 'article' : Card;
+
     return (
-        <Card className="p-6">
+        <Wrapper className={variant === 'flat' ? 'py-6' : 'p-6'}>
             {/* Delete Confirmation Modal */}
             {showDeleteConfirm && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 max-w-sm mx-4">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+                    <div className="bg-white rounded-2xl p-6 max-w-sm mx-4">
+                        <h3 className="text-lg font-bold text-navy-700 mb-2">
                             Supprimer ce post ?
                         </h3>
-                        <p className="text-gray-600 mb-4">
+                        <p className="text-slate-600 mb-4">
                             Cette action est irréversible. Le post et tous ses commentaires seront définitivement supprimés.
                         </p>
                         <div className="flex gap-3 justify-end">
                             <button
                                 onClick={() => setShowDeleteConfirm(false)}
-                                className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg"
+                                className="px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-lg"
                             >
                                 Annuler
                             </button>
@@ -173,31 +179,31 @@ export default function PostCard({ post }: PostCardProps) {
             )}
 
             {/* Header */}
-            <div className="flex items-start gap-4 mb-4">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-purple-600 flex items-center justify-center text-white font-bold overflow-hidden">
+            <div className="flex items-start gap-3 mb-3">
+                <div className="w-11 h-11 rounded-full bg-navy-700 flex items-center justify-center text-white text-sm font-bold overflow-hidden flex-shrink-0">
                     {post.author.profile?.avatar_url ? (
                         <img src={post.author.profile.avatar_url} alt="" className="w-full h-full object-cover" />
                     ) : (
                         <>{post.author.name?.[0]}{post.author.lastname?.[0]}</>
                     )}
                 </div>
-                <div className="flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
                         <button
                             onClick={() => navigate(`/profile/${authorId}`)}
-                            className="font-semibold text-gray-900 hover:text-blue-600 hover:underline"
+                            className="font-bold text-navy-700 hover:text-brand-700"
                         >
                             {post.author.name} {post.author.lastname}
                         </button>
                         {post.author.profile?.verified_investor && (
-                            <CheckCircle className="w-4 h-4 text-blue-600" />
+                            <CheckCircle className="w-4 h-4 text-brand-500" aria-label="Investisseur vérifié" />
                         )}
                         {(post.author.profile?.current_streak ?? 0) >= 3 && (
                             <span
-                                className="text-xs font-semibold text-orange-500 flex items-center gap-0.5"
+                                className="text-xs font-semibold text-brand-700 flex items-center gap-0.5"
                                 title={`${post.author.profile!.current_streak} jours consécutifs`}
                             >
-                                🔥 {post.author.profile!.current_streak}j
+                                <Flame className="w-3.5 h-3.5" aria-hidden="true" />{post.author.profile!.current_streak}j
                             </span>
                         )}
                         {/* Follow Button - only show if not owner */}
@@ -205,9 +211,9 @@ export default function PostCard({ post }: PostCardProps) {
                             <button
                                 onClick={handleFollow}
                                 disabled={isFollowLoading}
-                                className={`flex items-center gap-1 px-2 py-0.5 text-xs rounded-full font-medium transition-all ${isFollowing
-                                    ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                                    : 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                                className={`flex items-center gap-1 px-2 py-0.5 text-xs rounded-full font-semibold transition-colors ${isFollowing
+                                    ? 'bg-navy-700/[0.06] text-slate-500 hover:bg-navy-700/10'
+                                    : 'border border-navy-700/20 text-navy-700 hover:border-brand-500 hover:text-brand-700'
                                     } disabled:opacity-50`}
                             >
                                 {isFollowLoading ? (
@@ -225,12 +231,12 @@ export default function PostCard({ post }: PostCardProps) {
                                 )}
                             </button>
                         )}
-                        <span className={`px-2 py-0.5 bg-${typeConfig.color}-100 text-${typeConfig.color}-700 text-xs rounded-full flex items-center gap-1`}>
-                            <TypeIcon className="w-3 h-3" />
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700 flex items-center gap-1">
+                            <TypeIcon className="w-3 h-3" aria-hidden="true" />
                             {typeConfig.label}
                         </span>
                     </div>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-xs text-slate-500 mt-0.5">
                         {new Date(post.created_at).toLocaleDateString('fr-FR', {
                             day: 'numeric',
                             month: 'long',
@@ -239,7 +245,7 @@ export default function PostCard({ post }: PostCardProps) {
                             minute: '2-digit',
                         })}
                         {post.updated_at && post.updated_at !== post.created_at && (
-                            <span className="text-gray-400 ml-1">(modifié)</span>
+                            <span className="text-slate-400 ml-1">(modifié)</span>
                         )}
                     </p>
                 </div>
@@ -250,7 +256,7 @@ export default function PostCard({ post }: PostCardProps) {
                         <>
                             <button
                                 onClick={() => setShowMenu(!showMenu)}
-                                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+                                className="p-2 text-slate-400 hover:text-navy-700 hover:bg-navy-700/[0.06] rounded-lg" aria-label="Options"
                             >
                                 <MoreHorizontal className="w-5 h-5" />
                             </button>
@@ -260,13 +266,13 @@ export default function PostCard({ post }: PostCardProps) {
                                         className="fixed inset-0 z-10"
                                         onClick={() => setShowMenu(false)}
                                     />
-                                    <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+                                    <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-lg border border-navy-700/10 py-1 z-20">
                                         <button
                                             onClick={() => {
                                                 setIsEditing(true);
                                                 setShowMenu(false);
                                             }}
-                                            className="w-full px-4 py-2 text-left text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                                            className="w-full px-4 py-2 text-left text-navy-700 hover:bg-navy-700/[0.06] flex items-center gap-2"
                                         >
                                             <Edit2 className="w-4 h-4" />
                                             Modifier
@@ -289,7 +295,7 @@ export default function PostCard({ post }: PostCardProps) {
                         <>
                             <button
                                 onClick={() => setShowMenu(!showMenu)}
-                                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+                                className="p-2 text-slate-400 hover:text-navy-700 hover:bg-navy-700/[0.06] rounded-lg" aria-label="Options"
                             >
                                 <MoreHorizontal className="w-5 h-5" />
                             </button>
@@ -299,13 +305,13 @@ export default function PostCard({ post }: PostCardProps) {
                                         className="fixed inset-0 z-10"
                                         onClick={() => setShowMenu(false)}
                                     />
-                                    <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+                                    <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-lg border border-navy-700/10 py-1 z-20">
                                         <button
                                             onClick={() => {
                                                 setShowReportModal(true);
                                                 setShowMenu(false);
                                             }}
-                                            className="w-full px-4 py-2 text-left text-orange-600 hover:bg-orange-50 flex items-center gap-2"
+                                            className="w-full px-4 py-2 text-left text-brand-700 hover:bg-brand-50 flex items-center gap-2"
                                         >
                                             <Flag className="w-4 h-4" />
                                             Signaler
@@ -326,18 +332,18 @@ export default function PostCard({ post }: PostCardProps) {
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         placeholder="Titre (optionnel)"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-3 py-2 border border-navy-700/15 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     />
                     <textarea
                         value={editContent}
                         onChange={(e) => setEditContent(e.target.value)}
                         rows={4}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                        className="w-full px-3 py-2 border border-navy-700/15 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                     />
                     <div className="flex gap-2 justify-end">
                         <button
                             onClick={cancelEdit}
-                            className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg flex items-center gap-2"
+                            className="px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-lg flex items-center gap-2"
                         >
                             <X className="w-4 h-4" />
                             Annuler
@@ -345,7 +351,7 @@ export default function PostCard({ post }: PostCardProps) {
                         <button
                             onClick={handleUpdate}
                             disabled={updateMutation.isPending || !editContent.trim()}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
+                            className="px-4 py-2 bg-navy-700 text-white font-semibold rounded-lg hover:bg-navy-800 disabled:opacity-50 flex items-center gap-2"
                         >
                             {updateMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                             Enregistrer
@@ -357,18 +363,18 @@ export default function PostCard({ post }: PostCardProps) {
                     {/* Clickable Post Content */}
                     <div
                         onClick={() => setShowComments(true)}
-                        className="cursor-pointer hover:bg-gray-50 -mx-2 px-2 py-1 rounded-lg transition-colors"
+                        className="cursor-pointer group/content"
                     >
                         {/* Title */}
                         {post.title && (
-                            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                            <h3 className="text-lg font-extrabold leading-snug text-navy-700 group-hover/content:text-brand-700 transition-colors mb-1.5">
                                 {post.title}
                             </h3>
                         )}
 
                         {/* Content */}
-                        <div className="text-gray-700 mb-4 whitespace-pre-wrap">
-                            {post.content}
+                        <div className="text-[15px] leading-relaxed text-slate-700 mb-4 whitespace-pre-wrap break-words">
+                            {post.type === 'ACHIEVEMENT' ? post.content.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '').replace(/[⚡👉]\uFE0F?\s?/gu, '') : post.content}
                         </div>
                     </div>
                 </>
@@ -387,51 +393,38 @@ export default function PostCard({ post }: PostCardProps) {
                 </div>
             )}
 
-            {/* Badge Embed for ACHIEVEMENT posts */}
+            {/* Badge partagé (publication ACHIEVEMENT) */}
             {post.type === 'ACHIEVEMENT' && post.metadata?.achievement && (
                 <div
                     onClick={() => setShowComments(true)}
-                    className="mb-4 p-4 rounded-xl border-2 cursor-pointer hover:shadow-md transition-shadow"
-                    style={{
-                        borderColor: post.metadata.achievement.rarity === 'legendary' ? '#F59E0B' :
-                            post.metadata.achievement.rarity === 'epic' ? '#8B5CF6' :
-                            post.metadata.achievement.rarity === 'rare' ? '#3B82F6' : '#9CA3AF',
-                        background: post.metadata.achievement.rarity === 'legendary' ? 'linear-gradient(135deg, #FFFBEB, #FEF3C7)' :
-                            post.metadata.achievement.rarity === 'epic' ? 'linear-gradient(135deg, #F5F3FF, #EDE9FE)' :
-                            post.metadata.achievement.rarity === 'rare' ? 'linear-gradient(135deg, #EFF6FF, #DBEAFE)' :
-                            'linear-gradient(135deg, #F9FAFB, #F3F4F6)',
-                    }}
+                    className="mb-4 py-4 border-y border-navy-700/10 flex items-center gap-4 cursor-pointer group/badge"
                 >
-                    <div className="flex items-center gap-4">
-                        <div className="text-5xl flex-shrink-0">
-                            {post.metadata.achievement.icon || '🏆'}
+                    <div className={`w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 ${
+                        post.metadata.achievement.rarity === 'legendary' ? 'bg-navy-700 text-brand-400 ring-4 ring-brand-500' :
+                        post.metadata.achievement.rarity === 'epic' ? 'bg-brand-500 text-navy-900' :
+                        post.metadata.achievement.rarity === 'rare' ? 'bg-brand-100 text-brand-700' :
+                        'bg-navy-700/[0.06] text-navy-700'
+                    }`}>
+                        <AchievementGlyph icon={post.metadata.achievement.icon} className="w-7 h-7" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <h4 className="font-bold text-navy-700 truncate group-hover/badge:text-brand-700 transition-colors">
+                                {post.metadata.achievement.name}
+                            </h4>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-700">
+                                {post.metadata.achievement.rarity === 'legendary' ? 'Légendaire' :
+                                 post.metadata.achievement.rarity === 'epic' ? 'Épique' :
+                                 post.metadata.achievement.rarity === 'rare' ? 'Rare' : 'Commun'}
+                            </span>
                         </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                                <h4 className="font-bold text-gray-900 truncate">
-                                    {post.metadata.achievement.name}
-                                </h4>
-                                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                    post.metadata.achievement.rarity === 'legendary' ? 'bg-amber-100 text-amber-700' :
-                                    post.metadata.achievement.rarity === 'epic' ? 'bg-purple-100 text-purple-700' :
-                                    post.metadata.achievement.rarity === 'rare' ? 'bg-blue-100 text-blue-700' :
-                                    'bg-gray-100 text-gray-700'
-                                }`}>
-                                    {post.metadata.achievement.rarity === 'legendary' ? 'Legendaire' :
-                                     post.metadata.achievement.rarity === 'epic' ? 'Epique' :
-                                     post.metadata.achievement.rarity === 'rare' ? 'Rare' : 'Commun'}
-                                </span>
-                            </div>
-                            <p className="text-sm text-gray-600 mb-2">
-                                {post.metadata.achievement.description}
+                        <p className="text-sm text-slate-600">{post.metadata.achievement.description}</p>
+                        {post.metadata.achievement.xp_reward > 0 && (
+                            <p className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-brand-700">
+                                <Zap className="w-4 h-4" aria-hidden="true" />
+                                +{post.metadata.achievement.xp_reward} XP
                             </p>
-                            {post.metadata.achievement.xp_reward > 0 && (
-                                <div className="flex items-center gap-1 text-amber-600">
-                                    <Zap className="w-4 h-4" />
-                                    <span className="text-sm font-semibold">+{post.metadata.achievement.xp_reward} XP</span>
-                                </div>
-                            )}
-                        </div>
+                        )}
                     </div>
                 </div>
             )}
@@ -440,12 +433,12 @@ export default function PostCard({ post }: PostCardProps) {
             {post.stock_symbol && (
                 <div
                     onClick={() => setShowComments(true)}
-                    className="mb-4 p-4 bg-gray-50 rounded-lg flex items-center justify-between cursor-pointer hover:bg-gray-100 transition-colors"
+                    className="mb-4 py-3 border-y border-navy-700/10 flex items-center justify-between cursor-pointer hover:border-brand-500/40 transition-colors"
                 >
                     <div>
-                        <span className="font-semibold text-gray-900">{post.stock_symbol}</span>
+                        <span className="font-mono font-bold text-navy-700">{post.stock_symbol}</span>
                         {post.stock_price && (
-                            <span className="ml-3 text-gray-600">{post.stock_price} FCFA</span>
+                            <span className="ml-3 text-slate-600 tabular-nums">{post.stock_price} FCFA</span>
                         )}
                     </div>
                     {post.stock_change !== undefined && (
@@ -493,7 +486,7 @@ export default function PostCard({ post }: PostCardProps) {
                     {post.tags.map((tag: string) => (
                         <span
                             key={tag}
-                            className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full"
+                            className="px-2 py-0.5 bg-navy-700/[0.06] text-navy-700 text-xs font-medium rounded"
                         >
                             #{tag}
                         </span>
@@ -502,35 +495,38 @@ export default function PostCard({ post }: PostCardProps) {
             )}
 
             {/* Actions */}
-            <div className="flex items-center gap-6 pt-4 border-t border-gray-200">
+            <div className="flex items-center gap-6 pt-1">
                 <button
                     onClick={handleLike}
-                    className={`flex items-center gap-2 ${isLiked ? 'text-red-600' : 'text-gray-600 hover:text-red-600'} transition-colors`}
+                    className={`flex items-center gap-1.5 ${isLiked ? 'text-brand-600' : 'text-slate-500 hover:text-brand-600'} transition-colors`}
+                    aria-pressed={isLiked}
+                    aria-label={isLiked ? 'Ne plus aimer' : 'Aimer'}
                 >
-                    <Heart className={`w-5 h-5 ${isLiked ? 'fill-current' : ''}`} />
+                    <Heart className={`w-[18px] h-[18px] ${isLiked ? 'fill-current' : ''}`} />
                     <span className="text-sm font-medium">{post.likes_count || 0}</span>
                 </button>
 
                 <button
                     onClick={() => setShowComments(!showComments)}
-                    className="flex items-center gap-2 text-gray-600 hover:text-blue-600 transition-colors"
+                    className="flex items-center gap-1.5 text-slate-500 hover:text-navy-700 transition-colors"
+                    aria-label="Commentaires"
                 >
-                    <MessageCircle className="w-5 h-5" />
+                    <MessageCircle className="w-[18px] h-[18px]" />
                     <span className="text-sm font-medium">{post.comments_count || 0}</span>
                 </button>
 
                 <button
                     onClick={handleShare}
-                    className="flex items-center gap-2 text-gray-600 hover:text-green-600 transition-colors"
+                    className="flex items-center gap-1.5 text-slate-500 hover:text-navy-700 transition-colors"
                 >
-                    <Share2 className="w-5 h-5" />
+                    <Share2 className="w-[18px] h-[18px]" />
                     <span className="text-sm font-medium">Partager</span>
                 </button>
             </div>
 
             {/* Comments Section */}
             {showComments && (
-                <div className="mt-4 pt-4 border-t border-gray-200">
+                <div className="mt-4 pt-4 border-t border-navy-700/10">
                     <CommentSection postId={post.id} />
                 </div>
             )}
@@ -544,6 +540,6 @@ export default function PostCard({ post }: PostCardProps) {
                     onClose={() => setShowReportModal(false)}
                 />
             )}
-        </Card>
+        </Wrapper>
     );
 }

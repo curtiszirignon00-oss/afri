@@ -1,4 +1,4 @@
-import cron from 'node-cron';
+import cron from './scheduler';
 import { calculateAndUpdateDailyRatios } from '../services/daily-ratios.service';
 
 // Lun–ven 17:00 UTC (= 17h00 heure Abidjan, UTC+0, après clôture BRVM ~15h30)

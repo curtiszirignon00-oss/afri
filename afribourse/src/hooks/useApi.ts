@@ -2,6 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getCsrfToken, fetchCsrfToken, getAuthToken } from '../config/api';
+import { requestReviewPrompt } from '../lib/reviewPrompt';
 import { SESSION_EXPIRED_EVENT } from '../contexts/AuthContext';
 import { RateLimitError } from '../lib/errors';
 import { toUserMessage, NETWORK_MESSAGE, UNAVAILABLE_MESSAGE } from '../lib/userFacingError';
@@ -35,8 +36,11 @@ export async function apiFetch<T>(endpoint: string, options: FetchOptions = {}):
 
   const csrfToken = getCsrfToken();
   const authToken = getAuthToken();
+  // Pas de Content-Type sur une lecture sans corps : l'API est sur un autre domaine et cet
+  // en-tête obligerait le navigateur à envoyer d'abord une requête OPTIONS (un aller-retour de plus).
+  const sendsJson = !(method === 'GET' || method === 'HEAD') || fetchOptions.body != null;
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(sendsJson ? { 'Content-Type': 'application/json' } : {}),
     ...(fetchOptions.headers as Record<string, string>),
     ...(isMutation && csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
     // Fallback Safari iOS ITP : les cookies cross-site sont bloqués, on utilise le Bearer token en mémoire
@@ -125,8 +129,15 @@ export interface Stock {
   market_cap: number; // unités incohérentes en base : préférer cours × shares_outstanding
   shares_outstanding?: number | null;
   logo_url?: string | null;
+  /** PER recalculé par le serveur : cours du jour / dernier BNPA connu */
+  pe_ratio?: number | null;
+  /** Dernier exercice publié (chiffre d'affaires en MILLIONS de FCFA) */
+  annualFinancials?: Array<{ year: number; revenue?: number | null; eps?: number | null }>;
   fundamentals?: Array<{
     pe_ratio?: number | null;
+    pb_ratio?: number | null;
+    roe?: number | null;                 // en %
+    eps?: number | null;                 // BPA en FCFA
     dividend_yield?: number | null;
     market_cap?: number | null;          // tantôt en millions, tantôt en FCFA
     shares_outstanding?: number | null;
@@ -255,6 +266,7 @@ export function useBuyStock() {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['challenge', 'status'] });
       toast.success('Achat effectué avec succès !');
+      requestReviewPrompt('trade');
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Erreur lors de l\'achat');
@@ -287,6 +299,7 @@ export function useSellStock() {
       queryClient.invalidateQueries({ queryKey: ['portfolio', variables.walletType] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       toast.success('Vente effectuée avec succès !');
+      requestReviewPrompt('trade');
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Erreur lors de la vente');
@@ -314,12 +327,27 @@ export interface WatchlistItem {
   entry_price?: number | null;
   note?: string | null;
   tags?: string[];
+  /** Drapeau de couleur choisi par l'utilisateur */
+  flag?: WatchlistFlag | null;
 }
+
+export type WatchlistFlag = 'red' | 'orange' | 'green' | 'blue' | 'purple';
 
 export interface WatchlistItemEnriched extends WatchlistItem {
   current_price: number | null;
   change_pct: number | null;
   pnl_pct: number | null;
+  // Champs ajoutés en nov. 2026 (absents tant que le serveur n'est pas redéployé)
+  company_name?: string | null;
+  sector?: string | null;
+  logo_url?: string | null;
+  previous_close?: number | null;
+  change_abs?: number | null;
+  volume?: number | null;
+  day_high?: number | null;
+  day_low?: number | null;
+  session_date?: string | null;
+  market_cap?: number | null;
 }
 
 // Hook pour récupérer la watchlist
@@ -345,6 +373,7 @@ export function useAddToWatchlist() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['watchlist'] });
+      queryClient.invalidateQueries({ queryKey: ['watchlist-lists'] });
       toast.success('Ajouté à la watchlist');
     },
     onError: (error: Error) => {
@@ -364,6 +393,7 @@ export function useRemoveFromWatchlist() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['watchlist'] });
+      queryClient.invalidateQueries({ queryKey: ['watchlist-lists'] });
       toast.success('Retiré de la watchlist');
     },
     onError: (error: Error) => {
@@ -410,24 +440,33 @@ export function useWatchlistEnriched() {
   });
 }
 
-// Hook pour mettre à jour un item de watchlist (entry_price, note, tags)
+// Hook pour mettre à jour un item de watchlist (entry_price, note, tags, drapeau)
 export function useUpdateWatchlistItem() {
   const queryClient = useQueryClient();
+  type Patch = { entry_price?: number | null; note?: string | null; tags?: string[]; flag?: WatchlistFlag | null };
 
   return useMutation({
-    mutationFn: ({ stockTicker, data }: {
-      stockTicker: string;
-      data: { entry_price?: number | null; note?: string | null; tags?: string[] }
-    }) =>
+    mutationFn: ({ stockTicker, data }: { stockTicker: string; data: Patch }) =>
       apiFetch<WatchlistItem>(`/watchlist/my/${stockTicker}`, {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['watchlist'] });
+    // Mise à jour immédiate à l'écran (drapeau, note…), annulée si le serveur refuse
+    onMutate: async ({ stockTicker, data }) => {
+      await queryClient.cancelQueries({ queryKey: ['watchlist', 'enriched'] });
+      const prev = queryClient.getQueryData<WatchlistItemEnriched[]>(['watchlist', 'enriched']);
+      if (prev) {
+        queryClient.setQueryData<WatchlistItemEnriched[]>(['watchlist', 'enriched'],
+          prev.map(i => (i.stock_ticker === stockTicker ? { ...i, ...data } : i)));
+      }
+      return { prev };
     },
-    onError: (error: Error) => {
+    onError: (error: Error, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['watchlist', 'enriched'], ctx.prev);
       toast.error(error.message);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['watchlist'] });
     },
   });
 }
@@ -443,10 +482,13 @@ export interface NewsArticle {
   category: string | null;
   image_url: string | null;
   published_at: string | null;
+  slug?: string | null;
+  is_featured?: boolean;
 }
 
 export interface HomePageData {
   topStocks: Stock[];
+  flopStocks?: Stock[];
   featuredNews: NewsArticle[];
 }
 

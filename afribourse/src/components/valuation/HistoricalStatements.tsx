@@ -39,8 +39,8 @@ const ROWS: Row[] = [
 export default function HistoricalStatements({ history }: { history: HistoricalYear[] }) {
   if (history.length === 0) {
     return (
-      <section className="rounded-xl border border-gray-200 bg-white p-6">
-        <p className="text-sm text-gray-500">Aucun état financier historique disponible.</p>
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <p className="text-sm text-slate-500">Aucun état financier historique disponible.</p>
       </section>
     );
   }
@@ -53,12 +53,12 @@ export default function HistoricalStatements({ history }: { history: HistoricalY
   };
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6">
+    <section className="rounded-xl border border-slate-200 bg-white p-6">
       <header>
         <h3 className="text-lg font-bold" style={{ color: NAVY }}>
           États financiers
         </h3>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-slate-500">
           Historique publié et retraité — montants en millions de FCFA, valeurs par action en FCFA.
           C'est sur ces exercices que les drivers de la projection sont calibrés.
         </p>
@@ -67,14 +67,14 @@ export default function HistoricalStatements({ history }: { history: HistoricalY
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
-            <tr className="border-b border-gray-200">
-              <th className="py-2 pr-4 text-left text-xs font-bold uppercase tracking-wide text-gray-500">
+            <tr className="border-b border-slate-200">
+              <th className="py-2 pr-4 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
                 Poste
               </th>
               {history.map((y) => (
                 <th
                   key={y.year}
-                  className="py-2 px-2 text-right text-xs font-bold uppercase tracking-wide text-gray-500"
+                  className="py-2 px-2 text-right text-xs font-bold uppercase tracking-wide text-slate-500"
                 >
                   {y.year}
                 </th>
@@ -83,10 +83,10 @@ export default function HistoricalStatements({ history }: { history: HistoricalY
           </thead>
           <tbody>
             {ROWS.map((row) => (
-              <tr key={row.key} className="border-b border-gray-50 last:border-0">
+              <tr key={row.key} className="border-b border-slate-50 last:border-0">
                 <td
                   className={`py-1.5 pr-4 whitespace-nowrap ${
-                    row.emphasis ? 'font-bold' : row.indent ? 'pl-4 text-gray-500' : 'text-gray-700'
+                    row.emphasis ? 'font-bold' : row.indent ? 'pl-4 text-slate-500' : 'text-slate-700'
                   }`}
                   style={row.emphasis ? { color: NAVY } : undefined}
                 >
@@ -99,7 +99,7 @@ export default function HistoricalStatements({ history }: { history: HistoricalY
                     <td
                       key={y.year}
                       className={`py-1.5 px-2 text-right tabular-nums ${
-                        row.emphasis ? 'font-bold' : row.indent ? 'text-gray-500' : 'text-gray-800'
+                        row.emphasis ? 'font-bold' : row.indent ? 'text-slate-500' : 'text-navy-900'
                       } ${row.key === 'fcff' && numeric !== null && numeric < 0 ? 'text-red-600' : ''}`}
                       style={
                         row.emphasis && !(row.key === 'fcff' && numeric !== null && numeric < 0)
@@ -117,7 +117,7 @@ export default function HistoricalStatements({ history }: { history: HistoricalY
         </table>
       </div>
 
-      <p className="mt-3 text-[11px] text-gray-400">
+      <p className="mt-3 text-[11px] text-slate-400">
         Le capex est reconstruit (Δ immobilisations + amortissements ± cessions) ; la dette nette
         inclut les concours bancaires courants, hors BFR d'exploitation.
       </p>

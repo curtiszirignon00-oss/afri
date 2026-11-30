@@ -6,7 +6,10 @@ const RESERVED_USERNAMES = new Set([
     'help', 'contact', 'info', 'service', 'team',
 ]);
 
-const urlOrEmpty = zod.string().url('URL invalide').optional().or(zod.literal(''));
+// http(s) uniquement : zod.url() accepte aussi « javascript:… », qui s'exécuterait au clic
+const urlOrEmpty = zod.string().url('URL invalide')
+    .refine((value) => /^https?:\/\//i.test(value), 'Le lien doit commencer par http:// ou https://')
+    .optional().or(zod.literal(''));
 
 export const updateProfileSchema = zod.object({
     name: zod.string().min(1).max(50, 'Le prénom ne peut pas dépasser 50 caractères').optional(),

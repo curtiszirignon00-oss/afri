@@ -59,11 +59,11 @@ function ScoreRing({ score }: { score: number }) {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-bold text-emerald-600">{score}</span>
-          <span className="text-xs text-gray-400">/100</span>
+          <span className="text-3xl font-bold text-green-600">{score}</span>
+          <span className="text-xs text-slate-400">/100</span>
         </div>
       </div>
-      <p className="text-lg font-semibold text-gray-900">{getProfileLabel(score)}</p>
+      <p className="text-lg font-semibold text-navy-900">{getProfileLabel(score)}</p>
     </div>
   );
 }
@@ -106,12 +106,12 @@ export default function AIScoreStep({ formData, onNext, onBack }: Props) {
     return (
       <div className="flex flex-col items-center justify-center py-16 space-y-6">
         <div className="relative w-20 h-20">
-          <div className="w-20 h-20 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin" />
+          <div className="w-20 h-20 rounded-full border-4 border-green-200 border-t-emerald-600 animate-spin" />
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-emerald-600 font-bold text-xs">AI</span>
+            <span className="text-green-600 font-bold text-xs">AI</span>
           </div>
         </div>
-        <p className="text-gray-600 text-sm font-medium text-center">{loadingLabel}</p>
+        <p className="text-slate-600 text-sm font-medium text-center">{loadingLabel}</p>
       </div>
     );
   }
@@ -121,7 +121,7 @@ export default function AIScoreStep({ formData, onNext, onBack }: Props) {
       <div className="space-y-6 text-center">
         <p className="text-red-500">Une erreur est survenue lors du calcul du score.</p>
         <div className="flex gap-3 justify-center">
-          <button onClick={onBack} className="px-6 py-2 border border-gray-300 rounded-xl text-gray-700">
+          <button onClick={onBack} className="px-6 py-2 border border-slate-300 rounded-xl text-slate-700">
             Retour
           </button>
         </div>
@@ -132,8 +132,8 @@ export default function AIScoreStep({ formData, onNext, onBack }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Votre score investisseur</h2>
-        <p className="text-gray-600 mt-1">Calculé sur 5 piliers selon votre profil BRVM</p>
+        <h2 className="text-2xl font-bold text-navy-900">Votre score investisseur</h2>
+        <p className="text-slate-600 mt-1">Calculé sur 5 piliers selon votre profil BRVM</p>
       </div>
 
       <ScoreRing score={score} />
@@ -147,12 +147,12 @@ export default function AIScoreStep({ formData, onNext, onBack }: Props) {
             return (
               <div key={pillar.key}>
                 <div className="flex justify-between text-sm mb-1">
-                  <span className="text-gray-700">{pillar.label}</span>
-                  <span className="font-medium text-gray-900">
+                  <span className="text-slate-700">{pillar.label}</span>
+                  <span className="font-medium text-navy-900">
                     {val} / {pillar.max}
                   </span>
                 </div>
-                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-700"
                     style={{ width: `${pct}%`, backgroundColor: pillar.color }}
@@ -164,21 +164,21 @@ export default function AIScoreStep({ formData, onNext, onBack }: Props) {
         </div>
       )}
 
-      <p className="text-xs text-gray-400 italic text-center">
+      <p className="text-xs text-slate-400 italic text-center">
         Ce score est indicatif et basé sur vos réponses. Il ne constitue pas un conseil en investissement.
       </p>
 
       <div className="flex gap-3">
         <button
           onClick={onBack}
-          className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50"
+          className="flex-1 py-3 border border-slate-300 text-slate-700 rounded-xl font-medium hover:bg-slate-50"
         >
           Retour
         </button>
         <button
           onClick={() => breakdown && onNext(score, breakdown)}
           disabled={!breakdown}
-          className="flex-1 py-3 bg-emerald-600 text-white rounded-xl font-medium disabled:opacity-40 hover:bg-emerald-700"
+          className="flex-1 py-3 bg-green-600 text-white rounded-xl font-medium disabled:opacity-40 hover:bg-green-700"
         >
           Voir ma stratégie
         </button>

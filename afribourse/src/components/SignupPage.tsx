@@ -2,8 +2,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { Mail, Lock, AlertCircle, CheckCircle, User as UserIcon, Phone, ChevronDown, ChevronLeft, ChevronRight, GraduationCap, TrendingUp, Bot, Unlock, Globe } from 'lucide-react';
 import { Button, Input, Card } from './ui';
-import { API_BASE_URL, authFetch } from '../config/api';
+import { API_BASE_URL, authFetch, fetchCsrfToken, setAuthToken } from '../config/api';
 import { useNavigate } from 'react-router-dom';
+import { apiClient } from '../lib/api-client';
+import { useAuth } from '../contexts/AuthContext';
 import OAuthButtons from './auth/OAuthButtons';
 import { trackSignUp } from '../lib/amplitude';
 import { metaPixel } from '../utils/metaPixel';
@@ -116,8 +118,8 @@ function PhoneInput({
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        Numéro de téléphone <span className="text-gray-400 font-normal">(optionnel)</span>
+      <label className="block text-sm font-medium text-slate-700 mb-1">
+        Numéro de téléphone <span className="text-slate-400 font-normal">(optionnel)</span>
       </label>
       <div className="flex gap-2">
         {/* Sélecteur indicatif */}
@@ -126,39 +128,39 @@ function PhoneInput({
             type="button"
             disabled={disabled}
             onClick={() => setOpen(o => !o)}
-            className="flex items-center gap-1.5 h-10 px-3 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+            className="flex items-center gap-1.5 h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-navy-700 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
           >
             <span className="text-base leading-none">{selected.flag}</span>
-            <span className="text-gray-600">{selected.dial}</span>
-            <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+            <span className="text-slate-600">{selected.dial}</span>
+            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
 
           {open && (
-            <div className="absolute z-50 mt-1 w-64 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
-              <div className="p-2 border-b border-gray-100">
+            <div className="absolute z-50 mt-1 w-64 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+              <div className="p-2 border-b border-slate-100">
                 <input
                   ref={searchRef}
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Rechercher un pays..."
-                  className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
               <ul className="max-h-52 overflow-y-auto py-1">
                 {filtered.length === 0 && (
-                  <li className="px-4 py-2 text-sm text-gray-400">Aucun résultat</li>
+                  <li className="px-4 py-2 text-sm text-slate-400">Aucun résultat</li>
                 )}
                 {filtered.map(c => (
                   <li key={c.code}>
                     <button
                       type="button"
                       onClick={() => { onDialChange(c.dial); setOpen(false); setSearch(''); }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-indigo-50 text-left transition-colors ${c.dial === dialCode ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-gray-700'}`}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-navy-700/[0.06] text-left transition-colors ${c.dial === dialCode ? 'bg-navy-50 font-semibold text-navy-700' : 'text-slate-700'}`}
                     >
                       <span className="text-base">{c.flag}</span>
                       <span className="flex-1">{c.name}</span>
-                      <span className="text-gray-400 text-xs">{c.dial}</span>
+                      <span className="text-slate-400 text-xs">{c.dial}</span>
                     </button>
                   </li>
                 ))}
@@ -169,14 +171,14 @@ function PhoneInput({
 
         {/* Champ numéro */}
         <div className="relative flex-1">
-          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input
             type="tel"
             value={value}
             onChange={e => onChange(e.target.value.replace(/[^\d\s\-()]/g, ''))}
             placeholder="07 00 00 00 00"
             disabled={disabled}
-            className="w-full h-10 pl-9 pr-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full h-10 pl-9 pr-3 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-navy-700 disabled:opacity-50 disabled:cursor-not-allowed"
           />
         </div>
       </div>
@@ -212,22 +214,22 @@ const BENEFITS = [
     icon: <GraduationCap className="w-5 h-5" />,
     title: 'Apprends à ton rythme',
     desc: 'Des modules clairs, sans jargon, pour maîtriser la BRVM.',
-    color: 'text-blue-300',
-    bg: 'bg-blue-500/20',
+    color: 'text-white/75',
+    bg: 'bg-navy-700/20',
   },
   {
     icon: <TrendingUp className="w-5 h-5" />,
     title: 'Pratique sans risquer un franc',
     desc: '10 000 000 FCFA virtuels pour tester tes stratégies.',
-    color: 'text-emerald-300',
-    bg: 'bg-emerald-500/20',
+    color: 'text-green-300',
+    bg: 'bg-green-500/20',
   },
   {
     icon: <Bot className="w-5 h-5" />,
     title: 'SIMBA t\'accompagne à chaque étape',
     desc: 'Ton coach IA disponible 24h/24 pour répondre à tes questions.',
-    color: 'text-purple-300',
-    bg: 'bg-purple-500/20',
+    color: 'text-white/75',
+    bg: 'bg-navy-700/20',
   },
   {
     icon: <Unlock className="w-5 h-5" />,
@@ -240,6 +242,7 @@ const BENEFITS = [
 
 export default function SignupPage() {
   const navigate = useNavigate();
+  const { initAuthFromLogin } = useAuth();
   const [slide, setSlide] = useState(0);
   const touchStartX = useRef(0);
   const [name, setName] = useState('');
@@ -309,6 +312,24 @@ export default function SignupPage() {
       trackSignUp('email');
       metaPixel.completeRegistration();
 
+      // TEMPORAIRE (tests) — inscription « paresseuse » : le serveur (LAZY_REGISTRATION=true)
+      // laisse un compte non confirmé se connecter. On ouvre la session tout de suite et on
+      // enchaîne sur l'onboarding. À retirer avec isLazyRegistration côté serveur.
+      if (data.lazyRegistration) {
+        try {
+          const loginResponse = await apiClient.post('/login', { email, password });
+          const { user, token, refreshToken } = loginResponse.data;
+          if (token) setAuthToken(token);
+          await fetchCsrfToken();
+          initAuthFromLogin(user, token, refreshToken);
+          const surveyCompleted = loginResponse.data.gamification?.survey_completed ?? false;
+          navigate(surveyCompleted ? '/dashboard' : '/survey');
+          return;
+        } catch {
+          // Connexion automatique ratée : on retombe sur le parcours normal (vérifier l'e-mail).
+        }
+      }
+
       setTimeout(() => {
         navigate('/verifier-email', { state: { email } });
       }, 1000);
@@ -329,7 +350,7 @@ export default function SignupPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jean"
-                icon={<UserIcon className="w-5 h-5 text-gray-400" />}
+                icon={<UserIcon className="w-5 h-5 text-slate-400" />}
                 disabled={loading}
                 required
               />
@@ -340,7 +361,7 @@ export default function SignupPage() {
                 value={lastname}
                 onChange={(e) => setLastname(e.target.value)}
                 placeholder="Dupont"
-                icon={<UserIcon className="w-5 h-5 text-gray-400" />}
+                icon={<UserIcon className="w-5 h-5 text-slate-400" />}
                 disabled={loading}
                 required
               />
@@ -352,7 +373,7 @@ export default function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="votre@email.com"
-              icon={<Mail className="w-5 h-5 text-gray-400" />}
+              icon={<Mail className="w-5 h-5 text-slate-400" />}
               disabled={loading}
               required
             />
@@ -372,7 +393,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                icon={<Lock className="w-5 h-5 text-gray-400" />}
+                icon={<Lock className="w-5 h-5 text-slate-400" />}
                 disabled={loading}
                 required
               />
@@ -385,7 +406,7 @@ export default function SignupPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••••"
-              icon={<Lock className="w-5 h-5 text-gray-400" />}
+              icon={<Lock className="w-5 h-5 text-slate-400" />}
               helperText="Saisissez à nouveau votre mot de passe"
               disabled={loading}
               required
@@ -422,9 +443,9 @@ export default function SignupPage() {
   const oauthAndLinks = (
     <>
       <div className="mt-2"><OAuthButtons mode="register" /></div>
-      <div className="mt-6 text-center text-sm text-gray-600">
+      <div className="mt-6 text-center text-sm text-slate-600">
         Déjà un compte ?{' '}
-        <button onClick={() => navigate('/login')} className="text-indigo-600 font-semibold hover:underline" disabled={loading}>
+        <button onClick={() => navigate('/login')} className="text-navy-700 font-semibold hover:underline" disabled={loading}>
           Se connecter
         </button>
       </div>
@@ -448,7 +469,7 @@ export default function SignupPage() {
 
           {/* ── Slide 1 : Bénéfices ── */}
           <div
-            className="flex flex-col bg-gradient-to-br from-indigo-900 via-blue-900 to-slate-900"
+            className="flex flex-col bg-navy-700"
             style={{ width: '100vw', height: '100%' }}
           >
             {/* Logo — cliquable → accueil */}
@@ -485,14 +506,14 @@ export default function SignupPage() {
             {/* Social proof + CTA */}
             <div className="px-5 pb-8 flex flex-col gap-4">
               <div className="flex items-center gap-2">
-                <Globe className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-                <p className="text-blue-200 text-xs font-medium">+3 000 investisseurs de 8 pays UEMOA</p>
+                <Globe className="w-3.5 h-3.5 text-white/75 shrink-0" />
+                <p className="text-white/75 text-xs font-medium">+3 000 investisseurs de 8 pays UEMOA</p>
               </div>
 
               {/* Bouton CTA principal */}
               <button
                 onClick={() => setSlide(1)}
-                className="w-full bg-white text-indigo-900 font-extrabold text-base py-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-transform shadow-lg shadow-indigo-950/40"
+                className="w-full bg-white text-navy-700 font-extrabold text-base py-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-transform shadow-navy-900/10 border border-navy-700/10"
               >
                 S'inscrire maintenant
                 <ChevronRight className="w-5 h-5" />
@@ -526,16 +547,16 @@ export default function SignupPage() {
               </button>
               <div className="flex gap-2 mx-auto">
                 <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                <span className="w-5 h-1.5 rounded-full bg-indigo-600" />
+                <span className="w-5 h-1.5 rounded-full bg-navy-700" />
               </div>
               <div className="w-14" />
             </div>
 
             {/* Formulaire scrollable */}
             <div className="flex-1 overflow-y-auto px-4 py-5">
-              <h2 className="text-xl font-bold text-gray-900 mb-0.5">Créer un compte</h2>
-              <p className="text-gray-500 text-sm mb-5">Commencez votre aventure d'investissement</p>
-              <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+              <h2 className="text-xl font-bold text-navy-900 mb-0.5">Créer un compte</h2>
+              <p className="text-slate-500 text-sm mb-5">Commencez votre aventure d'investissement</p>
+              <div className="bg-white rounded-2xl border border-slate-100 p-5">
                 {formContent}
                 {oauthAndLinks}
               </div>
@@ -551,14 +572,14 @@ export default function SignupPage() {
       </div>
 
       {/* ── DESKTOP : layout existant inchangé ─────────────────────── */}
-      <div className="hidden lg:flex min-h-screen bg-gradient-to-br from-indigo-50 via-white to-blue-50 items-center justify-center px-4">
+      <div className="hidden lg:flex min-h-screen bg-gradient-to-br from-navy-50 via-white to-navy-50 items-center justify-center px-4">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-2xl mb-4 shadow-md">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-white rounded-2xl mb-4 border border-navy-700/10">
               <img src="/images/logo_afribourse.png" alt="AfriBourse Logo" className="w-16 h-16 object-contain" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Créer un compte</h1>
-            <p className="text-gray-600">Commencez votre aventure d'investissement</p>
+            <h1 className="text-3xl font-bold text-navy-900 mb-2">Créer un compte</h1>
+            <p className="text-slate-600">Commencez votre aventure d'investissement</p>
           </div>
           <Card>
             {formContent}

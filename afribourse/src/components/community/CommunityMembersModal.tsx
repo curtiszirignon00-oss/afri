@@ -85,14 +85,14 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                 );
             case 'ADMIN':
                 return (
-                    <span className="flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded-full text-xs">
+                    <span className="flex items-center gap-1 px-2 py-1 bg-navy-50 text-navy-700 rounded-full text-xs">
                         <Shield className="w-3 h-3" />
                         Admin
                     </span>
                 );
             case 'MODERATOR':
                 return (
-                    <span className="flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">
+                    <span className="flex items-center gap-1 px-2 py-1 bg-navy-50 text-navy-700 rounded-full text-xs">
                         <Shield className="w-3 h-3" />
                         Modo
                     </span>
@@ -103,12 +103,12 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
             <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b">
-                    <h2 className="text-lg font-bold text-gray-900">Membres</h2>
-                    <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
+                    <h2 className="text-lg font-bold text-navy-900">Membres</h2>
+                    <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-lg">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
@@ -120,8 +120,8 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                             onClick={() => setActiveTab('members')}
                             className={`flex-1 py-3 font-medium text-sm ${
                                 activeTab === 'members'
-                                    ? 'text-indigo-600 border-b-2 border-indigo-600'
-                                    : 'text-gray-500'
+                                    ? 'text-navy-700 border-b-2 border-navy-700'
+                                    : 'text-slate-500'
                             }`}
                         >
                             Membres
@@ -130,8 +130,8 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                             onClick={() => setActiveTab('requests')}
                             className={`flex-1 py-3 font-medium text-sm relative ${
                                 activeTab === 'requests'
-                                    ? 'text-indigo-600 border-b-2 border-indigo-600'
-                                    : 'text-gray-500'
+                                    ? 'text-navy-700 border-b-2 border-navy-700'
+                                    : 'text-slate-500'
                             }`}
                         >
                             Demandes
@@ -151,12 +151,12 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                         <>
                             {membersLoading && (
                                 <div className="flex justify-center py-8">
-                                    <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+                                    <Loader2 className="w-6 h-6 animate-spin text-navy-700" />
                                 </div>
                             )}
 
                             {!membersLoading && members.length === 0 && (
-                                <div className="p-8 text-center text-gray-500">
+                                <div className="p-8 text-center text-slate-500">
                                     Aucun membre
                                 </div>
                             )}
@@ -166,11 +166,11 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                     {members.map((member: any) => (
                                         <div
                                             key={member.id}
-                                            className="flex items-center gap-3 p-4 hover:bg-gray-50"
+                                            className="flex items-center gap-3 p-4 hover:bg-slate-50"
                                         >
                                             <Link
                                                 to={`/profile/${member.user.id}`}
-                                                className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden"
+                                                className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center overflow-hidden"
                                             >
                                                 {member.user.profile?.avatar_url ? (
                                                     <img
@@ -179,19 +179,19 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                                         className="w-full h-full object-cover"
                                                     />
                                                 ) : (
-                                                    <Users className="w-5 h-5 text-gray-400" />
+                                                    <Users className="w-5 h-5 text-slate-400" />
                                                 )}
                                             </Link>
 
                                             <div className="flex-1 min-w-0">
                                                 <Link
                                                     to={`/profile/${member.user.id}`}
-                                                    className="font-medium text-gray-900 hover:underline truncate block"
+                                                    className="font-medium text-navy-900 hover:underline truncate block"
                                                 >
                                                     {member.user.name} {member.user.lastname}
                                                 </Link>
                                                 {member.user.profile?.username && (
-                                                    <p className="text-sm text-gray-500 truncate">
+                                                    <p className="text-sm text-slate-500 truncate">
                                                         @{member.user.profile.username}
                                                     </p>
                                                 )}
@@ -209,7 +209,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                                                     : member.user.id
                                                             )
                                                         }
-                                                        className="p-1 hover:bg-gray-200 rounded"
+                                                        className="p-1 hover:bg-slate-200 rounded"
                                                     >
                                                         <ChevronDown className="w-4 h-4" />
                                                     </button>
@@ -225,7 +225,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                                                     onClick={() =>
                                                                         handleUpdateRole(member.user.id, 'ADMIN')
                                                                     }
-                                                                    className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50"
+                                                                    className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50"
                                                                 >
                                                                     Promouvoir Admin
                                                                 </button>
@@ -233,7 +233,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                                                     onClick={() =>
                                                                         handleUpdateRole(member.user.id, 'MODERATOR')
                                                                     }
-                                                                    className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50"
+                                                                    className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50"
                                                                 >
                                                                     Promouvoir Modo
                                                                 </button>
@@ -241,7 +241,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                                                     onClick={() =>
                                                                         handleUpdateRole(member.user.id, 'MEMBER')
                                                                     }
-                                                                    className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50"
+                                                                    className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50"
                                                                 >
                                                                     Retrograder
                                                                 </button>
@@ -270,7 +270,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                     <button
                                         onClick={() => setPage((p) => Math.max(1, p - 1))}
                                         disabled={page === 1}
-                                        className="px-3 py-1 text-sm border rounded hover:bg-gray-50 disabled:opacity-50"
+                                        className="px-3 py-1 text-sm border rounded hover:bg-slate-50 disabled:opacity-50"
                                     >
                                         Prec
                                     </button>
@@ -280,7 +280,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                     <button
                                         onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                                         disabled={page === totalPages}
-                                        className="px-3 py-1 text-sm border rounded hover:bg-gray-50 disabled:opacity-50"
+                                        className="px-3 py-1 text-sm border rounded hover:bg-slate-50 disabled:opacity-50"
                                     >
                                         Suiv
                                     </button>
@@ -294,12 +294,12 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                         <>
                             {requestsLoading && (
                                 <div className="flex justify-center py-8">
-                                    <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+                                    <Loader2 className="w-6 h-6 animate-spin text-navy-700" />
                                 </div>
                             )}
 
                             {!requestsLoading && requests.length === 0 && (
-                                <div className="p-8 text-center text-gray-500">
+                                <div className="p-8 text-center text-slate-500">
                                     Aucune demande en attente
                                 </div>
                             )}
@@ -311,7 +311,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                             <div className="flex items-center gap-3">
                                                 <Link
                                                     to={`/profile/${request.user.id}`}
-                                                    className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden"
+                                                    className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center overflow-hidden"
                                                 >
                                                     {request.user.profile?.avatar_url ? (
                                                         <img
@@ -320,19 +320,19 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                                             className="w-full h-full object-cover"
                                                         />
                                                     ) : (
-                                                        <Users className="w-5 h-5 text-gray-400" />
+                                                        <Users className="w-5 h-5 text-slate-400" />
                                                     )}
                                                 </Link>
 
                                                 <div className="flex-1">
                                                     <Link
                                                         to={`/profile/${request.user.id}`}
-                                                        className="font-medium text-gray-900 hover:underline"
+                                                        className="font-medium text-navy-900 hover:underline"
                                                     >
                                                         {request.user.name} {request.user.lastname}
                                                     </Link>
                                                     {request.user.profile?.level && (
-                                                        <p className="text-sm text-gray-500">
+                                                        <p className="text-sm text-slate-500">
                                                             Niveau {request.user.profile.level}
                                                         </p>
                                                     )}
@@ -340,7 +340,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                             </div>
 
                                             {request.message && (
-                                                <p className="mt-2 text-sm text-gray-600 bg-gray-50 p-2 rounded">
+                                                <p className="mt-2 text-sm text-slate-600 bg-slate-50 p-2 rounded">
                                                     {request.message}
                                                 </p>
                                             )}
@@ -356,7 +356,7 @@ export default function CommunityMembersModal({ communityId, canManage, onClose 
                                                 <button
                                                     onClick={() => handleReject(request.id)}
                                                     disabled={processRequest.isPending}
-                                                    className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50 text-sm"
+                                                    className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 disabled:opacity-50 text-sm"
                                                 >
                                                     Refuser
                                                 </button>

@@ -80,15 +80,15 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
     const totalVotes = voteCounts.reduce((a, b) => a + b, 0);
 
     return (
-        <div className="mt-3 border border-indigo-100 rounded-xl overflow-hidden bg-indigo-50/30">
-            <div className="px-4 py-3 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
+        <div className="mt-3 border border-navy-700/10 rounded-xl overflow-hidden bg-navy-700/[0.02]">
+            <div className="px-4 py-3 bg-navy-700/[0.04] border-b border-navy-700/10 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     {survey.survey_type === 'multiple_choice' ? (
-                        <BarChart2 className="w-4 h-4 text-indigo-600" />
+                        <BarChart2 className="w-4 h-4 text-navy-700" />
                     ) : (
-                        <MessageSquare className="w-4 h-4 text-indigo-600" />
+                        <MessageSquare className="w-4 h-4 text-navy-700" />
                     )}
-                    <span className="text-sm font-semibold text-indigo-800">
+                    <span className="text-sm font-semibold text-navy-700">
                         {survey.survey_type === 'multiple_choice' ? 'Sondage' : 'Question ouverte'}
                     </span>
                 </div>
@@ -96,7 +96,7 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
                     <button
                         onClick={handleTogglePublic}
                         disabled={togglePublic.isPending}
-                        className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 transition-colors"
+                        className="flex items-center gap-1 text-xs text-navy-700 hover:text-navy-700 transition-colors"
                         title={isPublic ? 'Masquer les réponses' : 'Rendre les réponses publiques'}
                     >
                         {togglePublic.isPending ? (
@@ -112,7 +112,7 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
 
             <div className="px-4 py-3">
                 {/* Question */}
-                <p className="text-sm font-medium text-gray-900 mb-3">{survey.question}</p>
+                <p className="text-sm font-medium text-navy-700 mb-3">{survey.question}</p>
 
                 {/* Input zone — caché si déjà répondu */}
                 {!hasAnswered ? (
@@ -125,8 +125,8 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
                                         onClick={() => setSelectedOption(i)}
                                         className={`w-full text-left px-3 py-2 rounded-lg border text-sm transition-colors ${
                                             selectedOption === i
-                                                ? 'border-indigo-500 bg-indigo-50 text-indigo-800'
-                                                : 'border-gray-200 bg-white hover:border-indigo-300 text-gray-700'
+                                                ? 'border-brand-500 bg-navy-700/[0.04] text-navy-700'
+                                                : 'border-navy-700/15 bg-white hover:border-brand-500 text-slate-700'
                                         }`}
                                     >
                                         {opt}
@@ -139,14 +139,14 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
                                 onChange={(e) => setOpenAnswer(e.target.value)}
                                 placeholder="Écrivez votre réponse…"
                                 rows={3}
-                                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none mb-3"
+                                className="w-full px-3 py-2 text-sm border border-navy-700/15 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none mb-3"
                             />
                         )}
 
                         <button
                             onClick={handleSubmit}
                             disabled={submitResponse.isPending}
-                            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                            className="flex items-center gap-2 px-4 py-2 bg-navy-700 text-white rounded-lg text-sm hover:bg-navy-800 disabled:opacity-50 transition-colors"
                         >
                             {submitResponse.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
                             Répondre
@@ -163,7 +163,7 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
                     <div className="mt-2">
                         <button
                             onClick={() => setShowResponses((v) => !v)}
-                            className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 transition-colors"
+                            className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 transition-colors"
                         >
                             {showResponses ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                             {isManager && !isPublic && '(Admin) '}
@@ -174,7 +174,7 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
                             <div className="mt-3 space-y-2">
                                 {loadingResponses ? (
                                     <div className="flex justify-center py-3">
-                                        <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+                                        <Loader2 className="w-4 h-4 animate-spin text-brand-500" />
                                     </div>
                                 ) : survey.survey_type === 'multiple_choice' && survey.options ? (
                                     // Affichage QCM : barres de progression
@@ -184,44 +184,44 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
                                             const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
                                             return (
                                                 <div key={i}>
-                                                    <div className="flex justify-between text-xs text-gray-600 mb-1">
+                                                    <div className="flex justify-between text-xs text-slate-600 mb-1">
                                                         <span>{opt}</span>
                                                         <span>{count} vote{count !== 1 ? 's' : ''} ({pct}%)</span>
                                                     </div>
-                                                    <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                                                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                                                         <div
-                                                            className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                                                            className="h-full bg-navy-700/[0.04]0 rounded-full transition-all duration-500"
                                                             style={{ width: `${pct}%` }}
                                                         />
                                                     </div>
                                                 </div>
                                             );
                                         })}
-                                        <p className="text-xs text-gray-400">{totalVotes} réponse{totalVotes !== 1 ? 's' : ''} au total</p>
+                                        <p className="text-xs text-slate-400">{totalVotes} réponse{totalVotes !== 1 ? 's' : ''} au total</p>
                                     </div>
                                 ) : (
                                     // Affichage question ouverte
                                     <div className="space-y-2 max-h-60 overflow-y-auto">
                                         {responses.length === 0 ? (
-                                            <p className="text-xs text-gray-400">Aucune réponse pour l'instant</p>
+                                            <p className="text-xs text-slate-400">Aucune réponse pour l'instant</p>
                                         ) : (
                                             responses.map((r: SurveyResponse) => (
-                                                <div key={r.id} className="bg-white border border-gray-100 rounded-lg px-3 py-2">
+                                                <div key={r.id} className="bg-white border border-slate-100 rounded-lg px-3 py-2">
                                                     <div className="flex items-center gap-2 mb-1">
-                                                        <div className="w-5 h-5 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+                                                        <div className="w-5 h-5 rounded-full bg-slate-200 overflow-hidden flex-shrink-0">
                                                             {r.user.profile?.avatar_url ? (
                                                                 <img src={r.user.profile.avatar_url} alt="" className="w-full h-full object-cover" />
                                                             ) : (
-                                                                <span className="text-xs flex items-center justify-center h-full font-medium text-gray-600">
+                                                                <span className="text-xs flex items-center justify-center h-full font-medium text-slate-600">
                                                                     {r.user.name[0]}
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        <span className="text-xs font-medium text-gray-700">
+                                                        <span className="text-xs font-medium text-slate-700">
                                                             {r.user.profile?.username || `${r.user.name} ${r.user.lastname}`}
                                                         </span>
                                                     </div>
-                                                    <p className="text-sm text-gray-800">{(r.answer as any).text}</p>
+                                                    <p className="text-sm text-navy-900">{(r.answer as any).text}</p>
                                                 </div>
                                             ))
                                         )}
@@ -234,7 +234,7 @@ export default function CommunitySurveyBlock({ postId, survey, canModerate, auth
 
                 {/* Message pour les membres si réponses non publiques */}
                 {!isPublic && !isManager && hasAnswered && (
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-slate-400 mt-2">
                         Les résultats seront visibles quand l'admin les rendra publics.
                     </p>
                 )}

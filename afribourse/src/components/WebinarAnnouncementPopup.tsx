@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { X, ShieldCheck, Users, Zap } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useOnboardingGuideContext } from '../context/OnboardingGuideContext';
 import { installmentFirst } from '../config/packInstallments';
+import AchievementGlyph from './common/AchievementGlyph';
 
 // Versionné — incrémenter pour forcer le re-affichage sur tous les comptes
 const POPUP_KEY = 'afb_webinar_announcement_v6'; // v6 = cohorte Décembre 2026 (ré-affiche une fois)
@@ -14,7 +16,7 @@ const PACKS = [
     emoji: '🌱',
     price: 70000,
     installmentAmount: 25000,
-    gradient: 'from-blue-600 to-indigo-700',
+    gradient: '',
     popular: false,
     summary: '5 webinaires live W1→W5 · Certificat · Communauté',
   },
@@ -24,7 +26,7 @@ const PACKS = [
     emoji: '⭐',
     price: 100000,
     installmentAmount: 35000,
-    gradient: 'from-violet-600 to-purple-700',
+    gradient: '',
     popular: true,
     summary: 'Starter + W6 (portefeuille) · W7 (risque) · Q&A live mensuel',
   },
@@ -34,7 +36,7 @@ const PACKS = [
     emoji: '🏆',
     price: 150000,
     installmentAmount: 53000,
-    gradient: 'from-amber-500 to-orange-600',
+    gradient: '',
     popular: false,
     summary: 'Parcours + W8, W9 (IA & Finance) · Appel 1:1 Curtis · IPS',
   },
@@ -47,15 +49,22 @@ function formatPrice(n: number) {
 export default function WebinarAnnouncementPopup() {
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { isActive: journeyActive } = useOnboardingGuideContext();
   const [visible, setVisible] = useState(false);
+  // Pas de promotion pendant l'inscription ni pendant le parcours de démarrage (premier achat, module 0),
+  // fenêtre de félicitations finale comprise : la promo attend que le parcours soit refermé.
+  const inOnboarding = ['/survey', '/bienvenue', '/onboarding', '/premier-trade'].some((p) => pathname.startsWith(p))
+    || journeyActive
+    || (() => { try { return sessionStorage.getItem('afribourse_journey_finished') === '1'; } catch { return false; } })();
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || inOnboarding) return;
     const dismissed = localStorage.getItem(POPUP_KEY);
     if (dismissed) return;
     const t = setTimeout(() => setVisible(true), 900);
     return () => clearTimeout(t);
-  }, [isLoggedIn]);
+  }, [isLoggedIn, inOnboarding]);
 
   const dismiss = () => {
     localStorage.setItem(POPUP_KEY, '1');
@@ -67,7 +76,7 @@ export default function WebinarAnnouncementPopup() {
     navigate('/webinaires-eco');
   };
 
-  if (!visible) return null;
+  if (!visible || inOnboarding) return null;
 
   return (
     <div
@@ -91,17 +100,17 @@ export default function WebinarAnnouncementPopup() {
         </button>
 
         {/* Header */}
-        <div className="bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 px-6 pt-6 pb-5 text-white">
+        <div className="bg-navy-700 px-6 pt-6 pb-5 text-white">
           <div className="flex items-center gap-2 mb-3">
-            <span className="bg-blue-500/30 border border-blue-400/40 text-blue-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-widest">
+            <span className="bg-navy-700/30 border border-navy-700/40 text-white/75 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-widest">
               Cohorte Décembre 2026
             </span>
-            <span className="text-blue-300 text-[10px] font-medium">Formation live · BRVM</span>
+            <span className="text-white/75 text-[10px] font-medium">Formation live · BRVM</span>
           </div>
           <h2 className="text-xl font-extrabold leading-snug mb-1">
-            Formation investissement BRVM 🎓
+            Formation investissement BRVM
           </h2>
-          <p className="text-blue-200 text-sm leading-relaxed">
+          <p className="text-white/75 text-sm leading-relaxed">
             3 niveaux disponibles — du <strong className="text-white">Starter ({formatPrice(70000)})</strong> à
             l'<strong className="text-white">Investisseur ({formatPrice(150000)})</strong>.
             Payable en 1 fois ou en 3 fois.
@@ -115,26 +124,26 @@ export default function WebinarAnnouncementPopup() {
             <div
               key={p.id}
               className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
-                p.popular ? 'bg-violet-50 border-violet-200' : 'bg-gray-50 border-gray-100 hover:bg-gray-100'
+                p.popular ? 'bg-navy-50 border-navy-700/15' : 'bg-slate-50 border-slate-100 hover:bg-slate-100'
               }`}
             >
-              <div className={`flex-shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br ${p.gradient} flex items-center justify-center text-base`}>
-                {p.emoji}
+              <div className={`flex-shrink-0 w-9 h-9 rounded-xl bg-navy-700 flex items-center justify-center text-base`}>
+                <AchievementGlyph icon={p.emoji} className="w-[1em] h-[1em] inline-block text-brand-400" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className={`text-sm font-extrabold ${p.popular ? 'text-violet-800' : 'text-gray-800'}`}>{p.label}</p>
+                  <p className={`text-sm font-extrabold ${p.popular ? 'text-navy-700' : 'text-navy-900'}`}>{p.label}</p>
                   {p.popular && (
-                    <span className="bg-violet-100 text-violet-700 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wide">
+                    <span className="bg-navy-50 text-navy-700 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wide">
                       Populaire
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-gray-400 leading-snug truncate">{p.summary}</p>
+                <p className="text-[10px] text-slate-400 leading-snug truncate">{p.summary}</p>
               </div>
               <div className="text-right flex-shrink-0">
-                <p className={`text-sm font-extrabold ${p.popular ? 'text-violet-800' : 'text-gray-900'}`}>{formatPrice(p.price)}</p>
-                <p className="text-[10px] text-gray-400">ou 3 × dès {formatPrice(installmentFirst(p.id))}</p>
+                <p className={`text-sm font-extrabold ${p.popular ? 'text-navy-700' : 'text-navy-900'}`}>{formatPrice(p.price)}</p>
+                <p className="text-[10px] text-slate-400">ou 3 × dès {formatPrice(installmentFirst(p.id))}</p>
               </div>
             </div>
           ))}
@@ -142,12 +151,12 @@ export default function WebinarAnnouncementPopup() {
 
         {/* Pied de card */}
         <div className="px-5 pb-2 flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-gray-500">
-            <Users className="w-3.5 h-3.5 text-gray-400" />
-            <span>Places limitées · 50 par session</span>
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <Users className="w-3.5 h-3.5 text-slate-400" />
+            <span>Places limitées · 20 par pack</span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 ml-auto">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-green-700 ml-auto">
+            <ShieldCheck className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
             <span className="font-medium">Satisfait ou remboursé</span>
           </div>
         </div>
@@ -156,14 +165,14 @@ export default function WebinarAnnouncementPopup() {
         <div className="px-5 pb-5 pt-3 flex gap-3">
           <button
             onClick={goToWebinars}
-            className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm rounded-xl transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1.5"
+            className="flex-1 py-3 bg-navy-700 text-white font-bold text-sm rounded-xl transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1.5"
           >
             <Zap className="w-4 h-4" />
             Voir les offres →
           </button>
           <button
             onClick={dismiss}
-            className="px-4 py-3 border border-gray-200 hover:bg-gray-50 text-gray-500 text-sm rounded-xl transition-colors"
+            className="px-4 py-3 border border-slate-200 hover:bg-slate-50 text-slate-500 text-sm rounded-xl transition-colors"
           >
             Plus tard
           </button>

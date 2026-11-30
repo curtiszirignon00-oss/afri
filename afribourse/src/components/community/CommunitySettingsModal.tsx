@@ -75,12 +75,12 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
     ];
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
             <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b">
-                    <h2 className="text-lg font-bold text-gray-900">Parametres</h2>
-                    <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
+                    <h2 className="text-lg font-bold text-navy-900">Parametres</h2>
+                    <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-lg">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
@@ -91,8 +91,8 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                         onClick={() => setActiveTab('general')}
                         className={`flex-1 py-3 font-medium text-sm ${
                             activeTab === 'general'
-                                ? 'text-indigo-600 border-b-2 border-indigo-600'
-                                : 'text-gray-500'
+                                ? 'text-navy-700 border-b-2 border-navy-700'
+                                : 'text-slate-500'
                         }`}
                     >
                         General
@@ -102,7 +102,7 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                         className={`flex-1 py-3 font-medium text-sm ${
                             activeTab === 'danger'
                                 ? 'text-red-600 border-b-2 border-red-600'
-                                : 'text-gray-500'
+                                : 'text-slate-500'
                         }`}
                     >
                         Zone de danger
@@ -116,20 +116,20 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                         <div className="space-y-4">
                             {/* Name */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
                                     Nom
                                 </label>
                                 <input
                                     type="text"
                                     value={formData.name}
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                             </div>
 
                             {/* Description */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
                                     Description
                                 </label>
                                 <textarea
@@ -138,13 +138,13 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                                         setFormData({ ...formData, description: e.target.value })
                                     }
                                     rows={3}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                                 />
                             </div>
 
                             {/* Visibility */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label className="block text-sm font-medium text-slate-700 mb-2">
                                     Visibilite
                                 </label>
                                 <div className="grid grid-cols-3 gap-2">
@@ -157,8 +157,8 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                                             }
                                             className={`p-3 border rounded-lg text-center transition-colors ${
                                                 formData.visibility === option.value
-                                                    ? 'border-indigo-500 bg-indigo-50'
-                                                    : 'border-gray-200 hover:border-gray-300'
+                                                    ? 'border-navy-700 bg-navy-50'
+                                                    : 'border-slate-200 hover:border-slate-300'
                                             }`}
                                         >
                                             <div className="flex justify-center mb-1">{option.icon}</div>
@@ -170,7 +170,7 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
 
                             {/* Category */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
                                     Categorie
                                 </label>
                                 <select
@@ -178,7 +178,7 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                                     onChange={(e) =>
                                         setFormData({ ...formData, category: e.target.value })
                                     }
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 >
                                     <option value="">Selectionner</option>
                                     {COMMUNITY_CATEGORIES.map((cat) => (
@@ -191,11 +191,11 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
 
                             {/* Settings */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label className="block text-sm font-medium text-slate-700 mb-2">
                                     Parametres
                                 </label>
                                 <div className="space-y-2">
-                                    <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer">
+                                    <label className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg cursor-pointer">
                                         <input
                                             type="checkbox"
                                             checked={formData.settings.require_post_approval}
@@ -208,19 +208,19 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                                                     },
                                                 })
                                             }
-                                            className="w-4 h-4 text-indigo-600 rounded"
+                                            className="w-4 h-4 text-navy-700 rounded"
                                         />
                                         <div>
-                                            <p className="font-medium text-gray-900 text-sm">
+                                            <p className="font-medium text-navy-900 text-sm">
                                                 Moderation des posts
                                             </p>
-                                            <p className="text-xs text-gray-500">
+                                            <p className="text-xs text-slate-500">
                                                 Les posts doivent etre approuves
                                             </p>
                                         </div>
                                     </label>
 
-                                    <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer">
+                                    <label className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg cursor-pointer">
                                         <input
                                             type="checkbox"
                                             checked={formData.settings.allow_invitations}
@@ -233,13 +233,13 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                                                     },
                                                 })
                                             }
-                                            className="w-4 h-4 text-indigo-600 rounded"
+                                            className="w-4 h-4 text-navy-700 rounded"
                                         />
                                         <div>
-                                            <p className="font-medium text-gray-900 text-sm">
+                                            <p className="font-medium text-navy-900 text-sm">
                                                 Autoriser les invitations
                                             </p>
-                                            <p className="text-xs text-gray-500">
+                                            <p className="text-xs text-slate-500">
                                                 Les membres peuvent inviter
                                             </p>
                                         </div>
@@ -262,7 +262,7 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                                     commentaires seront supprimes.
                                 </p>
 
-                                <p className="text-sm text-gray-700 mb-2">
+                                <p className="text-sm text-slate-700 mb-2">
                                     Tapez <strong>{community.name}</strong> pour confirmer:
                                 </p>
                                 <input
@@ -296,14 +296,14 @@ export default function CommunitySettingsModal({ community, onClose }: Props) {
                     <div className="flex items-center justify-end gap-3 p-4 border-t">
                         <button
                             onClick={onClose}
-                            className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg"
+                            className="px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-lg"
                         >
                             Annuler
                         </button>
                         <button
                             onClick={handleSave}
                             disabled={updateCommunity.isPending}
-                            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                            className="flex items-center gap-2 px-4 py-2 bg-navy-700 text-white rounded-lg hover:bg-navy-800 disabled:opacity-50"
                         >
                             {updateCommunity.isPending && (
                                 <Loader2 className="w-4 h-4 animate-spin" />

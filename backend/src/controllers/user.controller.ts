@@ -71,9 +71,6 @@ export async function updateUserProfile(req: Request, res: Response, next: NextF
     // Séparer les données: User (name, lastname) vs UserProfile (tout le reste)
     const { name, lastname, telephone, address, ...profileFields } = profileData;
 
-  // Debug logs to help trace incoming payloads (will appear in server logs)
-  console.debug('[updateUserProfile] userId =', userId);
-  console.debug('[updateUserProfile] profileFields =', JSON.stringify(profileFields));
 
     // --- 1. Mettre à jour les champs du Modèle User (name, lastname, etc.) ---
     const userUpdate = await usersService.updateUser(userId, { name, lastname, telephone, address });

@@ -125,23 +125,23 @@ export default function GlossaryPage() {
       </Helmet>
       <div className="text-center mb-12">
         <div className="flex items-center justify-center space-x-3 mb-4">
-          <Book className="w-12 h-12 text-orange-600" />
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900">Glossaire de l'Investisseur</h1>
+          <Book className="w-12 h-12 text-brand-700" />
+          <h1 className="text-4xl md:text-3xl md:text-4xl font-extrabold tracking-tight text-navy-900">Glossaire de l'Investisseur</h1>
         </div>
-        <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+        <p className="text-xl text-slate-600 max-w-3xl mx-auto">
           Le dictionnaire complet des termes financiers expliqués simplement. Plus de jargon incompréhensible !
         </p>
       </div>
 
       <div className="max-w-2xl mx-auto mb-12">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
           <input
             type="text"
             placeholder="Rechercher un terme (ex: action, dividende...)"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl text-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+            className="w-full pl-12 pr-4 py-4 border-2 border-slate-200 rounded-xl text-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
           />
         </div>
       </div>
@@ -150,13 +150,13 @@ export default function GlossaryPage() {
         {filteredTerms.map((item) => (
           <div
             key={item.term}
-            className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
+            className="bg-white rounded-xl border border-navy-700/10 p-6 hover:shadow-md transition-shadow"
           >
-            <h3 className="text-2xl font-bold text-orange-600 mb-3">{item.term}</h3>
-            <p className="text-gray-700 mb-4 leading-relaxed">{item.definition}</p>
-            <div className="bg-orange-50 rounded-lg p-4 border-l-4 border-orange-500">
-              <p className="text-sm font-semibold text-orange-700 mb-1">Exemple pratique :</p>
-              <p className="text-sm text-gray-700">{item.example}</p>
+            <h3 className="text-2xl font-bold text-brand-700 mb-3">{item.term}</h3>
+            <p className="text-slate-700 mb-4 leading-relaxed">{item.definition}</p>
+            <div className="bg-brand-50 rounded-lg p-4 border-l-4 border-brand-500">
+              <p className="text-sm font-semibold text-brand-700 mb-1">Exemple pratique :</p>
+              <p className="text-sm text-slate-700">{item.example}</p>
             </div>
           </div>
         ))}
@@ -164,24 +164,28 @@ export default function GlossaryPage() {
 
       {filteredTerms.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-gray-500 text-lg">Aucun terme trouvé. Essayez un autre mot-clé.</p>
+          <p className="text-slate-500 text-lg">Aucun terme trouvé. Essayez un autre mot-clé.</p>
         </div>
       )}
 
-      <div className="mt-16 bg-gradient-to-br from-orange-50 to-red-50 rounded-2xl p-8 border border-orange-200">
+      <div className="mt-16 bg-slate-50 rounded-2xl p-8 border border-brand-200">
         <div className="text-center max-w-2xl mx-auto">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Vous ne trouvez pas un terme ?</h2>
-          <p className="text-gray-700 mb-6">
+          <h2 className="text-2xl font-bold text-navy-900 mb-4">Vous ne trouvez pas un terme ?</h2>
+          <p className="text-slate-700 mb-6">
             Nous enrichissons constamment notre glossaire. Si un terme vous échappe, n'hésitez pas à nous le signaler !
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button className="px-8 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-semibold">
+            <Link
+              to="/contact"
+              state={{ prefilledMessage: 'Bonjour, je suggère d’ajouter ce terme au glossaire : ' }}
+              className="px-8 py-3 bg-brand-500 text-navy-900 rounded-lg hover:bg-brand-600 transition-colors font-semibold"
+            >
               Suggérer un terme
-            </button>
-            <Link to="/learn" className="px-8 py-3 bg-white text-orange-600 border border-orange-600 rounded-lg hover:bg-orange-50 transition-colors font-semibold">
+            </Link>
+            <Link to="/learn" className="px-8 py-3 bg-white text-brand-700 border border-brand-500 rounded-lg hover:bg-brand-50 transition-colors font-semibold">
               Voir les modules de formation
             </Link>
-            <Link to="/markets" className="px-8 py-3 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-semibold">
+            <Link to="/markets" className="px-8 py-3 bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors font-semibold">
               Explorer les marchés BRVM
             </Link>
           </div>

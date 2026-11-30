@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Clock, ChevronRight, X, Filter, Star,
-  TrendingUp, TrendingDown, Minus, ExternalLink,
+  TrendingUp, TrendingDown, ExternalLink,
   BarChart2, Tag,
 } from 'lucide-react';
 import { BRVM_NEWS, BRVMArticle, ImpactType, BRVM_CATEGORIES } from '../data/brvm2026News';
@@ -25,29 +25,29 @@ function isNew(iso: string): boolean {
 }
 
 const IMPACT_STYLES: Record<ImpactType, string> = {
-  Positif: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Positif: 'bg-green-50 text-green-700 border-green-200',
   Négatif: 'bg-red-50 text-red-700 border-red-200',
   Neutre:  'bg-slate-50 text-slate-500 border-slate-200',
   Mixte:   'bg-amber-50 text-amber-700 border-amber-200',
 };
 
 const IMPACT_DOT: Record<ImpactType, string> = {
-  Positif: 'bg-emerald-500',
+  Positif: 'bg-green-500',
   Négatif: 'bg-red-500',
   Neutre:  'bg-slate-400',
   Mixte:   'bg-amber-500',
 };
 
 const CAT_COLORS: Record<string, string> = {
-  'Marché':                   'bg-blue-50 text-blue-700 border-blue-200',
-  'Macroéconomie':            'bg-violet-50 text-violet-700 border-violet-200',
+  'Marché':                   'bg-navy-50 text-navy-700 border-navy-700/15',
+  'Macroéconomie':            'bg-navy-50 text-navy-700 border-navy-700/15',
   'Matières premières':       'bg-amber-50 text-amber-700 border-amber-200',
-  'Secteur bancaire':         'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'Télécoms':                 'bg-cyan-50 text-cyan-700 border-cyan-200',
+  'Secteur bancaire':         'bg-green-50 text-green-700 border-green-200',
+  'Télécoms':                 'bg-navy-50 text-navy-700 border-navy-700/15',
   'Dividendes':               'bg-[#00D4A8]/10 text-[#00868A] border-[#00D4A8]/30',
   'Réglementation':           'bg-slate-100 text-slate-600 border-slate-300',
   'Agro-industrie':           'bg-lime-50 text-lime-700 border-lime-200',
-  'Analyse':                 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  'Analyse':                 'bg-navy-50 text-navy-700 border-navy-700/15',
 };
 
 // ── DetailPanel ───────────────────────────────────────────────────────────────
@@ -56,7 +56,7 @@ function DetailPanel({ article, onClose }: { article: BRVMArticle; onClose: () =
   const catCls = CAT_COLORS[article.category] ?? 'bg-slate-100 text-slate-600 border-slate-300';
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[60] flex justify-end">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
       <div
         className="relative w-full max-w-2xl bg-white shadow-2xl overflow-y-auto flex flex-col"
@@ -267,7 +267,7 @@ function ArticleCard({ article, onOpen }: { article: BRVMArticle; onOpen: () => 
         <div className="flex items-center justify-between mt-auto pt-3 border-t border-slate-100">
           <div className="flex items-center gap-3 text-[10px]">
             {posCount > 0 && (
-              <span className="flex items-center gap-0.5 text-emerald-600">
+              <span className="flex items-center gap-0.5 text-green-600">
                 <TrendingUp size={10} /> {posCount} positif{posCount > 1 ? 's' : ''}
               </span>
             )}
@@ -326,7 +326,7 @@ export default function BRVMNewsGrid() {
         </div>
         <div className="w-px h-8 bg-slate-200" />
         <div className="text-center">
-          <p className="text-xl font-bold text-emerald-600">26</p>
+          <p className="text-xl font-bold text-green-600">26</p>
           <p className="text-[11px] text-slate-500">impacts positifs</p>
         </div>
         <div className="ml-auto hidden sm:flex items-center gap-1.5 text-[11px] text-slate-400">

@@ -6,6 +6,10 @@ import {
   initiateDeposit,
   initiateRefund,
   initiatePaymentPageSession,
+  getDeposit,
+  getRefund,
+  resolveChargeCurrency,
+  UNSUPPORTED_COUNTRY_MESSAGE,
   type PawaPayDepositCallback,
   type PawaPayRefundCallback,
 } from '../services/pawapay.service';
@@ -35,19 +39,22 @@ const PLAN_TIER_MAP: Record<string, string> = {
 const PLAN_PRICES: Record<string, number> = {
   'investisseur-plus': 9900,
   'pro': 300000,
-  'premium-modules': 15000,
+  'premium-modules': 14700,
 };
 
-// Pack Pack Parcours — prix officiels (R5: calcul serveur)
+// Pack Parcours — prix officiels (R5: calcul serveur)
 const PACK_ID = 'pack-parcours-investisseur';
-const PACK_PRICE_FULL = 35000;
-const PACK_PRICE_REFERRAL = 24500;
 
 const COHORT_REG_ID = 'cohorte-juillet-2026';
 
 // Prix par pack (good-better-best) — comptant, plein tarif sur les deux pages webinaires.
 // Le paiement en 3 fois est géré par installment.controller (plein tarif + 5 000 de frais).
 const PACK_TIER_FULL: Record<string, number> = { starter: 70000, parcours: 100000, investisseur: 150000 };
+type PackTier = 'starter' | 'parcours' | 'investisseur';
+/** Pack demandé, ou Starter par défaut (même règle que le paiement en 3 fois). */
+function resolvePackTier(pack: unknown): PackTier {
+  return pack === 'parcours' || pack === 'investisseur' ? pack : 'starter';
+}
 
 // Webinaires à l'unité + événements présentiels — prix officiels (source de vérité côté serveur)
 export const INDIVIDUAL_WEBINAR_PRICES: Record<string, number> = {
@@ -232,227 +239,364 @@ async function handleInstallmentCompleted(payment: any, depositId: string, paylo
 }
 
 // ============================================================
-// WEBHOOK — Deposit callback
-// POST /api/pawapay/webhook/deposit
-// Appelé par PawaPay quand un dépôt change de statut.
-// Pas d'auth JWT, pas de CSRF — vérifié par signature HMAC.
+// Traitement d'un dépôt VÉRIFIÉ auprès de PawaPay
+// Appelé par le webhook, par la consultation de statut (polling du front)
+// et par le job de rattrapage : un seul point d'entrée, idempotent.
 // ============================================================
-export async function handleDepositCallback(req: Request, res: Response) {
-  const payload = req.body as PawaPayDepositCallback;
-  const { depositId, status } = payload;
+const FINAL_STATUSES = new Set(['COMPLETED', 'FAILED']);
 
-  if (!depositId || !status) {
-    return res.status(400).json({ error: 'Payload invalide' });
+/**
+ * Échec posé par NOUS (le job de rattrapage) quand PawaPay ne connaît toujours pas le dépôt
+ * après RECONCILE_GIVE_UP_MS (page Wave abandonnée, initiation jamais arrivée…). Ce n'est pas
+ * un verdict de PawaPay : si PawaPay finit par connaître et finaliser le dépôt, il est rouvert.
+ */
+export const NOT_RECEIVED_REASON = 'NOT_RECEIVED_BY_PAWAPAY';
+const RECONCILE_GIVE_UP_MS = 60 * 60_000;
+
+export async function processVerifiedDeposit(
+  depositId: string,
+  verified: PawaPayDepositCallback,
+): Promise<'processed' | 'already' | 'not-final' | 'not-found'> {
+  const payment = await prisma.payment.findUnique({ where: { depositId } });
+  if (!payment) return 'not-found';
+  const reopenable = payment.status === 'FAILED' && payment.failureReason === NOT_RECEIVED_REASON;
+  if (FINAL_STATUSES.has(payment.status) && !reopenable) return 'already';
+
+  const status = verified.status;
+  if (!FINAL_STATUSES.has(status)) return 'not-final';
+  const payload = verified;
+
+  if (reopenable) {
+    // PawaPay a finalement reçu ce dépôt : on annule notre échec « jamais reçu » et on le traite normalement
+    const reopened = await prisma.payment.updateMany({
+      where: { depositId, status: 'FAILED', failureReason: NOT_RECEIVED_REASON },
+      data: { status: 'PENDING', failureReason: null },
+    });
+    if (reopened.count === 0) return 'already';
+    log.warn('[PawaPay] Dépôt marqué « jamais reçu » finalement connu de PawaPay — rouvert', { depositId, status });
   }
 
-  log.info('[PawaPay] Callback dépôt reçu', { depositId, status });
+  if (status === 'FAILED') {
+    await prisma.payment.updateMany({
+      where: { depositId, status: 'PENDING' },
+      data: {
+        status: 'FAILED',
+        failureReason: payload.failureReason?.failureCode ?? 'UNKNOWN',
+        metadata: payload as any,
+      },
+    });
+    log.info('[PawaPay] Dépôt échoué', { depositId, reason: payload.failureReason?.failureCode });
+    return 'processed';
+  }
+
+  // COMPLETED : le montant réellement encaissé doit couvrir le prix enregistré
+  const paid = Number(payload.depositedAmount ?? payload.requestedAmount);
+  const expected = Number(payment.amount);
+  if (!Number.isFinite(paid) || paid < expected || (payload.currency && payload.currency !== payment.currency)) {
+    await prisma.payment.updateMany({
+      where: { depositId, status: 'PENDING' },
+      data: { status: 'FAILED', failureReason: 'AMOUNT_MISMATCH', metadata: payload as any },
+    });
+    log.error('[PawaPay] Montant encaissé incohérent — accès NON accordé', {
+      depositId, paid, expected, currency: payload.currency, expectedCurrency: payment.currency,
+    });
+    return 'processed';
+  }
+
+  // Verrou atomique : webhook, polling et job peuvent arriver en même temps
+  const claim = await prisma.payment.updateMany({
+    where: { depositId, status: 'PENDING' },
+    data: { status: 'COMPLETED', metadata: payload as any },
+  });
+  if (claim.count === 0) return 'already';
 
   try {
-    const payment = await prisma.payment.findUnique({ where: { depositId } });
+    // Meta API Conversions — Purchase (serveur). Couvre abonnements, échelonné et webinaires/pack.
+    void firePurchaseEvent(payment);
 
-    if (!payment) {
-      // PawaPay renverra peut-être si on répond 404 — on log mais on répond 200
-      log.warn('[PawaPay] Paiement introuvable pour ce depositId', { depositId });
-      return res.status(200).json({ received: true });
-    }
+        const tier = PLAN_TIER_MAP[payment.planId];
 
-    // Idempotence : ne pas retraiter un paiement déjà finalisé
-    if (payment.status === 'COMPLETED' || payment.status === 'FAILED') {
-      return res.status(200).json({ received: true });
-    }
+        if (tier) {
+          // Plan d'abonnement → mettre à jour le tier en transaction atomique
+          const ops: any[] = [
+            prisma.payment.update({
+              where: { depositId },
+              data: { status: 'COMPLETED', metadata: payload as any },
+            }),
+            prisma.user.update({
+              where: { id: payment.userId },
+              data: { subscriptionTier: tier },
+            }),
+          ];
 
-    if (status === 'COMPLETED') {
-      // Meta API Conversions — Purchase (serveur). Couvre abonnements, échelonné et webinaires/pack.
-      void firePurchaseEvent(payment);
+          // Incrémenter l'usage de la promo si ce paiement en bénéficiait
+          if (payment.userPromoId) {
+            ops.push(
+              prisma.userPromo.update({
+                where: { id: payment.userPromoId },
+                data: { usedCount: { increment: 1 } },
+              })
+            );
+          }
 
-      const tier = PLAN_TIER_MAP[payment.planId];
-
-      if (tier) {
-        // Plan d'abonnement → mettre à jour le tier en transaction atomique
-        const ops: any[] = [
-          prisma.payment.update({
+          await prisma.$transaction(ops);
+          log.info('[PawaPay] Abonnement activé', { depositId, userId: payment.userId, tier, promoUsed: !!payment.userPromoId });
+        } else if ((payment.metadata as any)?.installmentPlanId) {
+          // ── Paiement échelonné : progression d'une mensualité ──────────────
+          await handleInstallmentCompleted(payment, depositId, payload);
+        } else {
+          // Webinaire ou pack → marquer le paiement COMPLETED + lier l'inscription
+          await prisma.payment.update({
             where: { depositId },
             data: { status: 'COMPLETED', metadata: payload as any },
-          }),
-          prisma.user.update({
-            where: { id: payment.userId },
-            data: { subscriptionTier: tier },
-          }),
-        ];
+          });
 
-        // Incrémenter l'usage de la promo si ce paiement en bénéficiait
-        if (payment.userPromoId) {
-          ops.push(
-            prisma.userPromo.update({
-              where: { id: payment.userPromoId },
-              data: { usedCount: { increment: 1 } },
-            })
-          );
-        }
+          // Trouver l'inscription et la marquer comme payée
+          const meta = payment.metadata as Record<string, string> | null;
+          const registrationEmail = meta?.registrationEmail;
+          const where = registrationEmail
+            ? { webinarId: payment.planId, email: registrationEmail }
+            : payment.userId
+              ? { webinarId: payment.planId, userId: payment.userId }
+              : null;
 
-        await prisma.$transaction(ops);
-        log.info('[PawaPay] Abonnement activé', { depositId, userId: payment.userId, tier, promoUsed: !!payment.userPromoId });
-      } else if ((payment.metadata as any)?.installmentPlanId) {
-        // ── Paiement échelonné : progression d'une mensualité ──────────────
-        await handleInstallmentCompleted(payment, depositId, payload);
-      } else {
-        // Webinaire ou pack → marquer le paiement COMPLETED + lier l'inscription
-        await prisma.payment.update({
-          where: { depositId },
-          data: { status: 'COMPLETED', metadata: payload as any },
-        });
-
-        // Trouver l'inscription et la marquer comme payée
-        const meta = payment.metadata as Record<string, string> | null;
-        const registrationEmail = meta?.registrationEmail;
-        const where = registrationEmail
-          ? { webinarId: payment.planId, email: registrationEmail }
-          : payment.userId
-            ? { webinarId: payment.planId, userId: payment.userId }
-            : null;
-
-        if (where) {
-          let reg = await prisma.webinarRegistration.findFirst({ where });
-          // Filet de sécurité : aucun inscrit trouvé mais paiement pack reçu (ex: acheteur sans compte
-          // dont la pré-inscription a échoué) → on crée l'inscription à partir des métadonnées du paiement.
-          if (!reg && registrationEmail && (payment.planId === PACK_ID || payment.planId === ANALYSIS_PACK_ID || INDIVIDUAL_WEBINAR_PRICES[payment.planId])) {
-            const isPackReg = payment.planId === PACK_ID;
-            const isAnalysisReg = payment.planId === ANALYSIS_PACK_ID;
-            reg = await prisma.webinarRegistration.create({
-              data: {
-                webinarId: payment.planId,
-                type: isAnalysisReg ? 'analyses' : isPackReg ? 'pack' : 'webinar',
-                firstName: meta?.registrationName ?? null,
-                email: registrationEmail,
-                phone: payment.phone || null,
-                userId: payment.userId ?? null,
-                paymentStatus: 'pending',
-                pack: isPackReg && ['starter', 'parcours', 'investisseur'].includes(meta?.pack as string)
-                  ? (meta?.pack as string)
-                  : isAnalysisReg && isAnalysisPack(meta?.pack)
+          if (where) {
+            let reg = await prisma.webinarRegistration.findFirst({ where });
+            // Filet de sécurité : aucun inscrit trouvé mais paiement pack reçu (ex: acheteur sans compte
+            // dont la pré-inscription a échoué) → on crée l'inscription à partir des métadonnées du paiement.
+            if (!reg && registrationEmail && (payment.planId === PACK_ID || payment.planId === ANALYSIS_PACK_ID || INDIVIDUAL_WEBINAR_PRICES[payment.planId])) {
+              const isPackReg = payment.planId === PACK_ID;
+              const isAnalysisReg = payment.planId === ANALYSIS_PACK_ID;
+              reg = await prisma.webinarRegistration.create({
+                data: {
+                  webinarId: payment.planId,
+                  type: isAnalysisReg ? 'analyses' : isPackReg ? 'pack' : 'webinar',
+                  firstName: meta?.registrationName ?? null,
+                  email: registrationEmail,
+                  phone: payment.phone || null,
+                  userId: payment.userId ?? null,
+                  paymentStatus: 'pending',
+                  pack: isPackReg && ['starter', 'parcours', 'investisseur'].includes(meta?.pack as string)
                     ? (meta?.pack as string)
-                    : null,
-                variant: meta?.variant === 'budget' ? 'budget' : null,
-                cohort: isAnalysisReg ? CURRENT_ANALYSIS_SERIES : meta?.variant === 'budget' ? CURRENT_COHORT : null,
-              },
-            });
-            log.info('[PawaPay] Inscription créée depuis le paiement (filet de sécurité)', { depositId, planId: payment.planId, email: registrationEmail });
-          }
-          if (reg) {
-            await prisma.webinarRegistration.update({
-              where: { id: reg.id },
-              data: { paymentStatus: 'paid', depositId, paidAt: new Date() },
-            });
-
-            // Après paiement → email de CONFIRMATION D'INSCRIPTION (bienvenue + programme complet)
-            if (payment.planId === ANALYSIS_PACK_ID) {
-              // Étagère 2 — packs d'analyses : email de confirmation dédié
-              sendAnalysisPackConfirmationEmail({
-                email: reg.email,
-                firstName: reg.firstName ?? '',
-                pack: (reg.pack ?? (meta?.pack as string)) as AnalysisPackId,
-                amount: Number(payment.amount) || undefined,
-              }).catch((err) => log.error('[ANALYSES] Échec email confirmation pack analyses', { err, depositId }));
-            } else if (payment.planId === PACK_ID) {
-              sendWebinarConfirmationEmail({
-                email: reg.email,
-                firstName: reg.firstName ?? '',
-                webinarId: reg.webinarId,
-                earlyBird: false,
-                registrationId: reg.id,
-                pack: reg.pack ?? undefined,
-                amount: Number(payment.amount) || undefined, // montant réellement payé (full/promo/budget)
-              }).catch((err) => log.error('[PawaPay] Échec email confirmation inscription', { err, depositId }));
-            } else {
-              sendWebinarPaymentConfirmEmail({
-                email: reg.email,
-                firstName: reg.firstName ?? '',
-                webinarId: reg.webinarId,
-                amount: payment.amount,
-                currency: payment.currency,
-              }).catch((err) => log.error('[PawaPay] Échec email confirmation paiement', { err, depositId }));
+                    : isAnalysisReg && isAnalysisPack(meta?.pack)
+                      ? (meta?.pack as string)
+                      : null,
+                  variant: meta?.variant === 'budget' ? 'budget' : null,
+                  cohort: isAnalysisReg ? CURRENT_ANALYSIS_SERIES : meta?.variant === 'budget' ? CURRENT_COHORT : null,
+                },
+              });
+              log.info('[PawaPay] Inscription créée depuis le paiement (filet de sécurité)', { depositId, planId: payment.planId, email: registrationEmail });
             }
+            if (reg) {
+              await prisma.webinarRegistration.update({
+                where: { id: reg.id },
+                data: { paymentStatus: 'paid', depositId, paidAt: new Date() },
+              });
 
-            // Réconcilier la pré-inscription cohorte (si la personne s'était pré-inscrite)
-            if (payment.planId === PACK_ID) {
-              await reconcileCohortPreregistration(reg.email, depositId);
-            }
-
-            // ── Logique parrainage Pack Parcours ──────────────────────────
-            if (payment.planId === PACK_ID) {
-              // 1. Marquer l'acheteur comme participant au pack
-              if (payment.userId) {
-                await prisma.user.update({
-                  where: { id: payment.userId },
-                  data: { isPackParticipant: true },
-                }).catch(() => {});
+              // Après paiement → email de CONFIRMATION D'INSCRIPTION (bienvenue + programme complet)
+              if (payment.planId === ANALYSIS_PACK_ID) {
+                // Étagère 2 — packs d'analyses : email de confirmation dédié
+                sendAnalysisPackConfirmationEmail({
+                  email: reg.email,
+                  firstName: reg.firstName ?? '',
+                  pack: (reg.pack ?? (meta?.pack as string)) as AnalysisPackId,
+                  amount: Number(payment.amount) || undefined,
+                }).catch((err) => log.error('[ANALYSES] Échec email confirmation pack analyses', { err, depositId }));
+              } else if (payment.planId === PACK_ID) {
+                sendWebinarConfirmationEmail({
+                  email: reg.email,
+                  firstName: reg.firstName ?? '',
+                  webinarId: reg.webinarId,
+                  earlyBird: false,
+                  registrationId: reg.id,
+                  pack: reg.pack ?? undefined,
+                  amount: Number(payment.amount) || undefined, // montant réellement payé (full/promo/budget)
+                }).catch((err) => log.error('[PawaPay] Échec email confirmation inscription', { err, depositId }));
+              } else {
+                sendWebinarPaymentConfirmEmail({
+                  email: reg.email,
+                  firstName: reg.firstName ?? '',
+                  webinarId: reg.webinarId,
+                  amount: payment.amount,
+                  currency: payment.currency,
+                }).catch((err) => log.error('[PawaPay] Échec email confirmation paiement', { err, depositId }));
               }
 
-              // 2. Traitement du code ambassadeur utilisé
-              const usedCode = reg.referralCode ?? (payment.metadata as Record<string, string> | null)?.referralCode;
-              if (usedCode) {
-                try {
-                  const refCode = await prisma.packReferralCode.findUnique({ where: { code: usedCode } });
-                  if (refCode && refCode.status === 'active') {
-                    // R1 — Anti auto-parrainage
-                    if (payment.userId && refCode.referrerId === payment.userId) {
-                      log.warn('[REFERRAL] Auto-parrainage bloqué', { userId: payment.userId, code: usedCode });
-                    } else {
-                      // R2 — Un seul parrainage par email
-                      const alreadyUsed = await prisma.packReferral.findFirst({
-                        where: { refereeEmail: reg.email, discountApplied: true },
-                      });
-                      if (!alreadyUsed) {
-                        await prisma.packReferral.create({
-                          data: {
-                            referralCodeId: refCode.id,
-                            referrerId: refCode.referrerId,
-                            refereeEmail: reg.email,
-                            status: 'purchased',
-                            discountApplied: true,
-                            bonusGrantedAt: new Date(),
-                            purchasedAt: new Date(),
-                          },
+              // Réconcilier la pré-inscription cohorte (si la personne s'était pré-inscrite)
+              if (payment.planId === PACK_ID) {
+                await reconcileCohortPreregistration(reg.email, depositId);
+              }
+
+              // ── Logique parrainage Pack Parcours ──────────────────────────
+              if (payment.planId === PACK_ID) {
+                // 1. Marquer l'acheteur comme participant au pack
+                if (payment.userId) {
+                  await prisma.user.update({
+                    where: { id: payment.userId },
+                    data: { isPackParticipant: true },
+                  }).catch(() => {});
+                }
+
+                // 2. Traitement du code ambassadeur utilisé
+                const usedCode = reg.referralCode ?? (payment.metadata as Record<string, string> | null)?.referralCode;
+                if (usedCode) {
+                  try {
+                    const refCode = await prisma.packReferralCode.findUnique({ where: { code: usedCode } });
+                    if (refCode && refCode.status === 'active') {
+                      // R1 — Anti auto-parrainage
+                      if (payment.userId && refCode.referrerId === payment.userId) {
+                        log.warn('[REFERRAL] Auto-parrainage bloqué', { userId: payment.userId, code: usedCode });
+                      } else {
+                        // R2 — Un seul parrainage par email
+                        const alreadyUsed = await prisma.packReferral.findFirst({
+                          where: { refereeEmail: reg.email, discountApplied: true },
                         });
-                        // Incrémenter compteurs du code
-                        await prisma.packReferralCode.update({
-                          where: { id: refCode.id },
-                          data: { totalPurchases: { increment: 1 }, bonusMonthsEarned: { increment: 1 } },
-                        });
-                        // Créditer le parrain
-                        await prisma.user.update({
-                          where: { id: refCode.referrerId },
-                          data: { bonusAccompagnementMonths: { increment: 1 } },
-                        });
-                        log.info('[REFERRAL] Parrainage confirmé — +1 mois accompagnement crédité', {
-                          referrerId: refCode.referrerId, code: usedCode, refereeEmail: reg.email,
-                        });
+                        if (!alreadyUsed) {
+                          await prisma.packReferral.create({
+                            data: {
+                              referralCodeId: refCode.id,
+                              referrerId: refCode.referrerId,
+                              refereeEmail: reg.email,
+                              status: 'purchased',
+                              discountApplied: true,
+                              bonusGrantedAt: new Date(),
+                              purchasedAt: new Date(),
+                            },
+                          });
+                          // Incrémenter compteurs du code
+                          await prisma.packReferralCode.update({
+                            where: { id: refCode.id },
+                            data: { totalPurchases: { increment: 1 }, bonusMonthsEarned: { increment: 1 } },
+                          });
+                          // Créditer le parrain
+                          await prisma.user.update({
+                            where: { id: refCode.referrerId },
+                            data: { bonusAccompagnementMonths: { increment: 1 } },
+                          });
+                          log.info('[REFERRAL] Parrainage confirmé — +1 mois accompagnement crédité', {
+                            referrerId: refCode.referrerId, code: usedCode, refereeEmail: reg.email,
+                          });
+                        }
                       }
                     }
+                  } catch (err) {
+                    log.error('[REFERRAL] Erreur traitement parrainage', { err, code: usedCode, depositId });
                   }
-                } catch (err) {
-                  log.error('[REFERRAL] Erreur traitement parrainage', { err, code: usedCode, depositId });
                 }
               }
             }
           }
+
+          log.info('[PawaPay] Paiement webinaire confirmé', { depositId, planId: payment.planId });
         }
+  } catch (err) {
+    // Échec en cours de route : on rend le paiement à nouveau traitable (PawaPay / le job réessaieront)
+    await prisma.payment.update({ where: { depositId }, data: { status: 'PENDING' } }).catch(() => {});
+    throw err;
+  }
+  return 'processed';
+}
 
-        log.info('[PawaPay] Paiement webinaire confirmé', { depositId, planId: payment.planId });
-      }
-    } else if (status === 'FAILED') {
-      await prisma.payment.update({
-        where: { depositId },
-        data: {
-          status: 'FAILED',
-          failureReason: payload.failureReason?.failureCode ?? 'UNKNOWN',
-          metadata: payload as any,
-        },
+/**
+ * Relit un dépôt chez PawaPay et le traite s'il est finalisé.
+ * Sert de filet quand le webhook n'arrive pas (réseau, URL mal configurée…).
+ */
+export async function reconcileDeposit(depositId: string): Promise<string> {
+  const verified = await getDeposit(depositId);
+  if (!verified) return 'unknown-at-pawapay';
+  return processVerifiedDeposit(depositId, verified);
+}
+
+/**
+ * Rattrapage : dépôts restés PENDING entre 3 minutes et 48 h (webhook manqué, onglet fermé…).
+ * Parcourt TOUTE la file (du plus récent au plus ancien, par pages), pas seulement 100 lignes.
+ * Un dépôt que PawaPay ne connaît toujours pas après 1 h est marqué FAILED (NOT_RECEIVED_REASON)
+ * pour qu'il quitte la file ; il sera rouvert si PawaPay le finalise malgré tout.
+ */
+let reconcileRunning = false;
+const RECONCILE_PAGE = 100;
+const RECONCILE_MAX_PER_RUN = 2000;
+
+export async function reconcilePendingDeposits(): Promise<{ checked: number; processed: number; expired: number }> {
+  if (reconcileRunning) return { checked: 0, processed: 0, expired: 0 }; // passage précédent encore en cours
+  reconcileRunning = true;
+  try {
+    const now = Date.now();
+    const where = {
+      status: 'PENDING',
+      created_at: { lte: new Date(now - 3 * 60_000), gte: new Date(now - 48 * 3600_000) },
+    };
+    let checked = 0;
+    let processed = 0;
+    let expired = 0;
+    let cursor: string | undefined;
+    while (checked < RECONCILE_MAX_PER_RUN) {
+      const page = await prisma.payment.findMany({
+        where,
+        select: { id: true, depositId: true, created_at: true },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: RECONCILE_PAGE,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
+      if (page.length === 0) break;
+      cursor = page[page.length - 1].id;
 
-      log.info('[PawaPay] Dépôt échoué', { depositId });
+      for (const { depositId, created_at } of page) {
+        checked++;
+        try {
+          const outcome = await reconcileDeposit(depositId);
+          if (outcome === 'processed') processed++;
+          else if (outcome === 'unknown-at-pawapay' && now - created_at.getTime() > RECONCILE_GIVE_UP_MS) {
+            const res = await prisma.payment.updateMany({
+              where: { depositId, status: 'PENDING' },
+              data: { status: 'FAILED', failureReason: NOT_RECEIVED_REASON },
+            });
+            expired += res.count;
+          }
+        } catch (err) {
+          log.warn('[PawaPay] Rattrapage impossible pour ce dépôt', { depositId, err: err instanceof Error ? err.message : String(err) });
+        }
+      }
+      if (page.length < RECONCILE_PAGE) break;
     }
+    if (processed || expired) log.info('[PawaPay] Rattrapage', { processed, expired, checked });
+    if (checked >= RECONCILE_MAX_PER_RUN) log.warn('[PawaPay] Rattrapage : plafond atteint, suite au prochain passage', { checked });
+    return { checked, processed, expired };
+  } finally {
+    reconcileRunning = false;
+  }
+}
 
+// ============================================================
+// WEBHOOK — Deposit callback
+// POST /api/pawapay/webhook/deposit
+// L'URL est publique : le corps reçu ne sert qu'à connaître le depositId.
+// Le statut et le montant sont RELUS chez PawaPay avant toute activation.
+// ============================================================
+export async function handleDepositCallback(req: Request, res: Response) {
+  const depositId = (req.body as Partial<PawaPayDepositCallback> | undefined)?.depositId;
+  if (!depositId || typeof depositId !== 'string') {
+    return res.status(400).json({ error: 'Payload invalide' });
+  }
+
+  log.info('[PawaPay] Callback dépôt reçu', { depositId, claimedStatus: (req.body as any)?.status });
+
+  let verified: PawaPayDepositCallback | null;
+  try {
+    verified = await getDeposit(depositId);
+  } catch (error) {
+    log.error('[PawaPay] Vérification du dépôt impossible — PawaPay réessaiera', { depositId, error });
+    return res.status(500).json({ error: 'Vérification impossible' });
+  }
+
+  if (!verified) {
+    log.warn('[PawaPay] Callback pour un dépôt inconnu de PawaPay — ignoré (appel suspect ?)', { depositId });
+    return res.status(200).json({ received: true });
+  }
+
+  try {
+    const outcome = await processVerifiedDeposit(depositId, verified);
+    if (outcome === 'not-found') log.warn('[PawaPay] Paiement introuvable pour ce depositId', { depositId });
     return res.status(200).json({ received: true });
   } catch (error) {
     log.error('[PawaPay] Erreur traitement callback dépôt', { error, depositId });
@@ -466,14 +610,32 @@ export async function handleDepositCallback(req: Request, res: Response) {
 // POST /api/pawapay/webhook/refund
 // ============================================================
 export async function handleRefundCallback(req: Request, res: Response) {
-  const payload = req.body as PawaPayRefundCallback;
-  const { refundId, status } = payload;
+  const refundId = (req.body as Partial<PawaPayRefundCallback> | undefined)?.refundId;
 
-  if (!refundId || !status) {
+  if (!refundId || typeof refundId !== 'string') {
     return res.status(400).json({ error: 'Payload invalide' });
   }
 
-  log.info('[PawaPay] Callback remboursement reçu', { refundId, status });
+  log.info('[PawaPay] Callback remboursement reçu', { refundId, claimedStatus: (req.body as any)?.status });
+
+  // L'URL est publique : le corps reçu ne sert qu'à connaître le refundId.
+  // Le statut est RELU chez PawaPay avant toute mise à jour.
+  let payload: PawaPayRefundCallback | null;
+  try {
+    payload = await getRefund(refundId);
+  } catch (error) {
+    log.error('[PawaPay] Vérification du remboursement impossible — PawaPay réessaiera', { refundId, error });
+    return res.status(500).json({ error: 'Vérification impossible' });
+  }
+  if (!payload) {
+    log.warn('[PawaPay] Callback pour un remboursement inconnu de PawaPay — ignoré (appel suspect ?)', { refundId });
+    return res.status(200).json({ received: true });
+  }
+  const status = payload.status;
+  if (status !== 'COMPLETED' && status !== 'FAILED') {
+    // Pas encore finalisé chez PawaPay : rien à enregistrer pour l'instant
+    return res.status(200).json({ received: true });
+  }
 
   try {
     const refund = await prisma.refund.findUnique({ where: { refundId } });
@@ -512,7 +674,7 @@ export async function handleRefundCallback(req: Request, res: Response) {
 export async function createDeposit(req: AuthenticatedRequest, res: Response) {
   const userId = req.user?.id ?? null;
 
-  const { planId, planName, currency, correspondent, phone, registrationEmail, registrationName, referralCode } = req.body;
+  const { planId, planName, correspondent, phone, registrationEmail, registrationName, referralCode } = req.body;
   // `variant: 'budget'` identifie seulement la page d'origine (/webinaires-eco) pour le
   // comptage des places — il n'a plus d'effet sur le prix.
   const isBudgetVariant = req.body.variant === 'budget';
@@ -521,8 +683,17 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
   // il n'est donc pas requis côté API.
   const isWavePayment = String(correspondent ?? '').toUpperCase().startsWith('WAVE');
 
-  if (!planId || !planName || !currency || !correspondent || (!phone && !isWavePayment)) {
+  if (!planId || !planName || !correspondent || (!phone && !isWavePayment)) {
     return res.status(400).json({ error: 'Champs manquants' });
+  }
+  if (typeof planId !== 'string' || typeof planName !== 'string' || typeof correspondent !== 'string') {
+    return res.status(400).json({ error: 'Champs invalides' });
+  }
+
+  // Devise déduite du pays de l'opérateur — jamais celle envoyée par le client
+  const currency = resolveChargeCurrency(correspondent);
+  if (!currency) {
+    return res.status(400).json({ error: UNSUPPORTED_COUNTRY_MESSAGE });
   }
 
   // Vérifier que le numéro est numérique et > 8 chiffres (sauf Wave : numéro saisi sur la page Wave)
@@ -549,20 +720,10 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
       finalAmount = officialPrice;
     }
   } else if (planId === PACK_ID) {
-    // R5 — Pack Parcours : montant toujours calculé côté serveur (plein tarif par pack)
-    const tier = ['starter', 'parcours', 'investisseur'].includes(req.body.pack) ? (req.body.pack as string) : null;
-    if (referralCode) {
-      const refCode = await prisma.packReferralCode.findUnique({ where: { code: String(referralCode).toUpperCase() } });
-      const isValidCode = refCode && refCode.status === 'active' && refCode.expiresAt > new Date() && refCode.referrerId !== userId;
-      finalAmount = isValidCode ? PACK_PRICE_REFERRAL : PACK_PRICE_FULL;
-      if (isValidCode) {
-        log.info('[REFERRAL] Code ambassadeur appliqué au paiement', { userId, code: referralCode, finalAmount });
-      }
-    } else if (tier) {
-      finalAmount = PACK_TIER_FULL[tier];
-    } else {
-      finalAmount = PACK_PRICE_FULL;
-    }
+    // R5 — Pack Parcours : montant toujours calculé côté serveur = plein tarif du pack demandé.
+    // Un code ambassadeur ne réduit PAS le prix : il reste noté dans les métadonnées et sert
+    // uniquement, une fois le paiement confirmé, à créditer le mois bonus du parrain.
+    finalAmount = PACK_TIER_FULL[resolvePackTier(req.body.pack)];
   } else if (planId === ANALYSIS_PACK_ID) {
     // Étagère 2 — packs d'analyses : prix toujours calculé côté serveur
     // (tarif de lancement tant que l'offre court, plein tarif ensuite).
@@ -577,11 +738,10 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
     // Webinaire à l'unité : prix fixé côté serveur
     finalAmount = INDIVIDUAL_WEBINAR_PRICES[planId];
   } else {
-    // Plan non référencé (webinaire individuel, etc.) : on accepte le montant du frontend
-    const raw = req.body.amount;
-    if (!raw) return res.status(400).json({ error: 'amount requis' });
-    finalAmount = Number(raw);
-    if (isNaN(finalAmount) || finalAmount <= 0) return res.status(400).json({ error: 'amount invalide' });
+    // Offre absente du catalogue serveur : refusée. Le montant n'est jamais pris chez le client
+    // (pour un montant sur mesure, l'admin crée un lien de paiement).
+    log.warn('[PawaPay] Dépôt refusé — offre inconnue', { planId, userId });
+    return res.status(400).json({ error: "Cette offre n'est plus disponible." });
   }
 
   // Présentiel : refuser si l'événement est complet (20 places payées)
@@ -599,8 +759,8 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
       const isPack = planId === PACK_ID;
       const isAnalysisOrder = planId === ANALYSIS_PACK_ID;
       const regEmail = String(registrationEmail).trim().toLowerCase();
-      const regTier = isPack && ['starter', 'parcours', 'investisseur'].includes(req.body.pack)
-        ? String(req.body.pack)
+      const regTier = isPack
+        ? resolvePackTier(req.body.pack)
         : isAnalysisOrder && isAnalysisPack(req.body.pack)
           ? String(req.body.pack)
           : null;
@@ -662,11 +822,11 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
         phone: phone ?? '',
         status: 'PENDING',
         userPromoId: activePromoId ?? undefined,
-        metadata: (registrationEmail || registrationName || referralCode || isBudgetVariant || ((planId === PACK_ID || planId === ANALYSIS_PACK_ID) && req.body.pack)) ? {
-          ...(registrationEmail ? { registrationEmail } : {}),
+        metadata: (registrationEmail || registrationName || referralCode || isBudgetVariant || planId === PACK_ID || (planId === ANALYSIS_PACK_ID && req.body.pack)) ? {
+          ...(registrationEmail && typeof registrationEmail === 'string' ? { registrationEmail } : {}),
           ...(registrationName ? { registrationName: String(registrationName).trim() } : {}),
-          ...(referralCode ? { referralCode: String(referralCode).toUpperCase() } : {}),
-          ...(planId === PACK_ID && ['starter', 'parcours', 'investisseur'].includes(req.body.pack) ? { pack: String(req.body.pack) } : {}),
+          ...(referralCode && typeof referralCode === 'string' ? { referralCode: referralCode.toUpperCase().slice(0, 40) } : {}),
+          ...(planId === PACK_ID ? { pack: resolvePackTier(req.body.pack) } : {}),
           ...(planId === ANALYSIS_PACK_ID && isAnalysisPack(req.body.pack) ? { pack: String(req.body.pack) } : {}),
           ...(isBudgetVariant ? { variant: 'budget' } : {}),
         } : undefined,
@@ -785,6 +945,8 @@ export async function createRefund(req: AuthenticatedRequest, res: Response) {
 // Statut d'un paiement (frontend)
 // GET /api/pawapay/deposit/:depositId/status
 // ============================================================
+const lastReconcileAt = new Map<string, number>();
+
 export async function getDepositStatus(req: AuthenticatedRequest, res: Response) {
   const userId = req.user?.id;
   const { depositId } = req.params;
@@ -798,9 +960,27 @@ export async function getDepositStatus(req: AuthenticatedRequest, res: Response)
     return res.status(403).json({ error: 'Accès refusé' });
   }
 
+  // Webhook en retard ou perdu : passé 20 s, on interroge PawaPay (au plus toutes les 15 s par dépôt)
+  let status = payment.status;
+  const awaitingPawaPay = status === 'PENDING' || (status === 'FAILED' && payment.failureReason === NOT_RECEIVED_REASON);
+  if (awaitingPawaPay && Date.now() - payment.created_at.getTime() > 20_000) {
+    const last = lastReconcileAt.get(depositId) ?? 0;
+    if (Date.now() - last > 15_000) {
+      lastReconcileAt.set(depositId, Date.now());
+      if (lastReconcileAt.size > 5000) lastReconcileAt.clear();
+      try {
+        await reconcileDeposit(depositId);
+        const fresh = await prisma.payment.findUnique({ where: { depositId }, select: { status: true } });
+        status = fresh?.status ?? status;
+      } catch (err) {
+        log.warn('[PawaPay] Vérification de statut impossible', { depositId, err: err instanceof Error ? err.message : String(err) });
+      }
+    }
+  }
+
   return res.json({
     depositId: payment.depositId,
-    status: payment.status,
+    status,
     planId: payment.planId,
     amount: payment.amount,
     currency: payment.currency,

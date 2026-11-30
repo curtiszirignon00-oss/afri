@@ -78,16 +78,16 @@ export function AchievementGallery({
             <Trophy className="w-8 h-8 text-amber-600" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-gray-800">Badges débloqués</h3>
-            <p className="text-sm text-gray-600">
+            <h3 className="text-lg font-bold text-navy-900">Badges débloqués</h3>
+            <p className="text-sm text-slate-600">
               Collectez des badges en progressant sur AfriBourse
             </p>
           </div>
         </div>
         <div className="text-right">
           <span className="text-3xl font-bold text-amber-600">{stats.unlocked}</span>
-          <span className="text-xl text-gray-400">/{stats.total}</span>
-          <p className="text-sm text-gray-500">
+          <span className="text-xl text-slate-400">/{stats.total}</span>
+          <p className="text-sm text-slate-500">
             {Math.round((stats.unlocked / stats.total) * 100)}% complété
           </p>
         </div>
@@ -103,14 +103,14 @@ export function AchievementGallery({
               flex items-center gap-1.5 px-3 py-2 rounded-lg
               text-sm font-medium transition-all
               ${selectedCategory === cat.key
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}
+                ? 'bg-navy-700 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}
             `}
           >
             {cat.icon}
             <span>{cat.label}</span>
             {cat.key !== 'all' && (
-              <span className={`ml-1 text-xs ${selectedCategory === cat.key ? 'text-blue-200' : 'text-gray-400'}`}>
+              <span className={`ml-1 text-xs ${selectedCategory === cat.key ? 'text-white/75' : 'text-slate-400'}`}>
                 ({stats.categoryStats.find(s => s.category === cat.key)?.unlocked || 0}/
                 {stats.categoryStats.find(s => s.category === cat.key)?.total || 0})
               </span>
@@ -135,8 +135,8 @@ export function AchievementGallery({
 
       {/* Message si aucun badge */}
       {sortedAchievements.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          <Trophy className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+        <div className="text-center py-12 text-slate-500">
+          <Trophy className="w-12 h-12 mx-auto mb-3 text-slate-300" />
           <p>Aucun badge dans cette catégorie</p>
         </div>
       )}

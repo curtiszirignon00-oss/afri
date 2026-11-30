@@ -1,6 +1,6 @@
 // src/hooks/usePortfolio.ts
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Portfolio, Position, PortfolioHistoryPoint, Stock } from '../types';
+import { Portfolio, PortfolioHistoryPoint, Stock } from '../types';
 import toast from 'react-hot-toast';
 import { apiFetch } from './useApi';
 
@@ -31,6 +31,8 @@ export function usePortfolio(params?: UsePortfolioParams): UsePortfolioReturn {
   const [portfolioHistory, setPortfolioHistory] = useState<PortfolioHistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Titres détenus mais radiés de la cote : absents de /stocks, fournis avec le portefeuille
+  const inactiveStocksRef = useRef<{ [key: string]: Stock }>({});
 
   // Fonction pour charger le portfolio
   const loadPortfolio = useCallback(async () => {
@@ -42,7 +44,7 @@ export function usePortfolio(params?: UsePortfolioParams): UsePortfolioReturn {
 
     try {
       const [portfolioData, historyData, allStocks] = await Promise.all([
-        apiFetch<Portfolio>(`/portfolios/my?wallet_type=${walletType}`).catch(err => {
+        apiFetch<Portfolio & { inactive_stocks?: Stock[] }>(`/portfolios/my?wallet_type=${walletType}`).catch(err => {
           const msg = err.message?.toLowerCase() || '';
           if (msg.includes('404') || msg.includes('non trouvé') || msg.includes('not found')) {
             return null;
@@ -56,12 +58,17 @@ export function usePortfolio(params?: UsePortfolioParams): UsePortfolioReturn {
         apiFetch<Stock[]>('/stocks').catch(() => []),
       ]);
 
-      // Créer le map des stocks immédiatement
+      inactiveStocksRef.current = (portfolioData?.inactive_stocks ?? []).reduce((acc, stock) => {
+        acc[stock.symbol] = { ...stock, is_active: false };
+        return acc;
+      }, {} as { [key: string]: Stock });
+
+      // Créer le map des stocks immédiatement (titres actifs + titres radiés encore détenus)
       if (allStocks && allStocks.length > 0) {
         const stockDataMap = allStocks.reduce((acc, stock) => {
           acc[stock.symbol] = stock;
           return acc;
-        }, {} as { [key: string]: Stock });
+        }, { ...inactiveStocksRef.current } as { [key: string]: Stock });
         setStocksData(stockDataMap);
       }
 
@@ -120,7 +127,7 @@ export function usePortfolio(params?: UsePortfolioParams): UsePortfolioReturn {
         const stockDataMap = allStocks.reduce((acc, stock) => {
           acc[stock.symbol] = stock;
           return acc;
-        }, {} as { [key: string]: Stock });
+        }, { ...inactiveStocksRef.current } as { [key: string]: Stock });
         setStocksData(stockDataMap);
       }
     } catch {

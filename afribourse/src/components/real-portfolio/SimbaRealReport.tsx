@@ -47,7 +47,7 @@ export default function SimbaRealReport() {
         className="w-full flex items-center justify-between px-5 py-4 text-white hover:bg-white/5 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <div className="bg-white/15 border border-white/15 p-1.5 rounded-full text-orange-200"><Bot className="w-5 h-5" /></div>
+          <div className="bg-white/15 border border-white/15 p-1.5 rounded-full text-brand-400"><Bot className="w-5 h-5" /></div>
           <div className="text-left">
             <div className="flex items-center gap-2">
               <span className="font-bold text-base">SIMBA — Reporting</span>
@@ -68,7 +68,7 @@ export default function SimbaRealReport() {
               Reporting factuel sur données déclarées — ni conseil en investissement, ni recommandation personnalisée.
             </p>
             {hasConversation && (
-              <button onClick={resetConversation} className="flex items-center gap-1 text-[11px] text-orange-300 hover:text-orange-200 whitespace-nowrap">
+              <button onClick={resetConversation} className="flex items-center gap-1 text-[11px] text-brand-400 hover:text-brand-400 whitespace-nowrap">
                 <RotateCcw className="w-3 h-3" /> Nouvelle conversation
               </button>
             )}
@@ -91,7 +91,7 @@ export default function SimbaRealReport() {
 
           <div className="p-3 border-t border-white/10">
             {paywallHit ? (
-              <a href="/subscriptions" className="flex items-center justify-center gap-2 w-full bg-white text-stone-900 hover:bg-white/90 font-semibold text-sm py-3 rounded-full">
+              <a href="/subscriptions" className="flex items-center justify-center gap-2 w-full bg-white text-navy-900 hover:bg-white/90 font-semibold text-sm py-3 rounded-full">
                 <Zap className="w-4 h-4" /> Passer à Premium pour continuer
               </a>
             ) : (
@@ -105,7 +105,7 @@ export default function SimbaRealReport() {
                   maxLength={1000}
                   className="glass-input w-full pl-4 pr-12 py-3 rounded-full text-sm"
                 />
-                <button onClick={() => handleSend()} disabled={!input.trim() || isStreaming} className="absolute right-2 p-1.5 bg-white text-stone-900 rounded-full disabled:opacity-40" aria-label="Envoyer">
+                <button onClick={() => handleSend()} disabled={!input.trim() || isStreaming} className="absolute right-2 p-1.5 bg-white text-navy-900 rounded-full disabled:opacity-40" aria-label="Envoyer">
                   <Send className="w-4 h-4" />
                 </button>
               </div>

@@ -25,11 +25,11 @@ interface Props {
 }
 
 function PerfPill({ value }: { value: number | undefined | null }) {
-  if (value === undefined || value === null || isNaN(value)) return <span className="text-xs text-gray-400">—</span>;
+  if (value === undefined || value === null || isNaN(value)) return <span className="text-xs text-slate-400">—</span>;
   const pos = value >= 0;
   return (
     <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${
-      pos ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'
+      pos ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-600 border-red-200'
     }`}>
       {pos ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
       {pos ? '+' : ''}{value.toFixed(2)}%
@@ -43,18 +43,18 @@ function CoursMove({ move, held }: { move: MarketMove; held: boolean }) {
     <div className={`flex flex-col gap-1.5 p-3 rounded-xl border transition-all ${
       held
         ? pos
-          ? 'bg-emerald-50 border-emerald-200'
+          ? 'bg-green-50 border-green-200'
           : 'bg-red-50 border-red-200'
-        : 'bg-gray-50 border-gray-200'
+        : 'bg-slate-50 border-slate-200'
     }`}>
       {/* Ticker + badge "détenu" */}
       <div className="flex items-center justify-between gap-1">
-        <span className={`text-xs font-extrabold ${held ? (pos ? 'text-emerald-800' : 'text-red-700') : 'text-gray-700'}`}>
+        <span className={`text-xs font-extrabold ${held ? (pos ? 'text-green-800' : 'text-red-700') : 'text-slate-700'}`}>
           {move.ticker}
         </span>
         {held && (
           <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full border ${
-            pos ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-red-100 text-red-600 border-red-200'
+            pos ? 'bg-green-100 text-green-700 border-green-200' : 'bg-red-100 text-red-600 border-red-200'
           }`}>
             détenu
           </span>
@@ -62,16 +62,16 @@ function CoursMove({ move, held }: { move: MarketMove; held: boolean }) {
       </div>
 
       {/* Prix précédent → prix actuel */}
-      <div className="flex items-center gap-1 text-[10px] text-gray-500">
+      <div className="flex items-center gap-1 text-[10px] text-slate-500">
         <span className="tabular-nums">{move.prevCours.toLocaleString('fr-FR')}</span>
-        <ArrowRight className="w-2.5 h-2.5 shrink-0 text-gray-400" />
-        <span className={`font-semibold tabular-nums ${pos ? 'text-emerald-700' : 'text-red-600'}`}>
+        <ArrowRight className="w-2.5 h-2.5 shrink-0 text-slate-400" />
+        <span className={`font-semibold tabular-nums ${pos ? 'text-green-700' : 'text-red-600'}`}>
           {move.currCours.toLocaleString('fr-FR')}
         </span>
       </div>
 
       {/* % évolution */}
-      <span className={`self-start inline-flex items-center gap-0.5 text-[11px] font-bold ${pos ? 'text-emerald-700' : 'text-red-600'}`}>
+      <span className={`self-start inline-flex items-center gap-0.5 text-[11px] font-bold ${pos ? 'text-green-700' : 'text-red-600'}`}>
         {pos ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
         {pos ? '+' : ''}{move.pct.toFixed(1)}%
       </span>
@@ -86,13 +86,13 @@ export default function PerformanceSnapshot({ perf, year, capital: _capital, pre
     <div className="space-y-5">
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="bg-white border border-gray-100 shadow-sm rounded-xl p-3 text-center">
+        <div className="bg-white border border-slate-100 rounded-xl p-3 text-center">
           <div className="flex items-center justify-center gap-1 mb-1">
-            <Wallet className="w-3 h-3 text-gray-400" />
-            <p className="text-[9px] text-gray-400 uppercase font-bold tracking-widest">Valeur PF</p>
+            <Wallet className="w-3 h-3 text-slate-400" />
+            <p className="text-[9px] text-slate-400 uppercase font-bold tracking-widest">Valeur PF</p>
           </div>
-          <p className="text-base font-extrabold text-gray-900 tabular-nums">{Math.round(perf.pfVal ?? 0).toLocaleString('fr-FR')}</p>
-          <p className="text-[9px] text-gray-400 mt-0.5">FCFA</p>
+          <p className="text-base font-extrabold text-navy-900 tabular-nums">{Math.round(perf.pfVal ?? 0).toLocaleString('fr-FR')}</p>
+          <p className="text-[9px] text-slate-400 mt-0.5">FCFA</p>
         </div>
 
         <div className="bg-amber-50 border border-amber-100 shadow-sm rounded-xl p-3 text-center">
@@ -104,13 +104,13 @@ export default function PerformanceSnapshot({ perf, year, capital: _capital, pre
           <p className="text-[9px] text-amber-400 mt-0.5">FCFA cumulés</p>
         </div>
 
-        <div className="bg-white border border-gray-100 shadow-sm rounded-xl p-3 flex flex-col items-center justify-center gap-2">
-          <p className="text-[9px] text-gray-400 uppercase font-bold tracking-widest">Perf. capital</p>
+        <div className="bg-white border border-slate-100 rounded-xl p-3 flex flex-col items-center justify-center gap-2">
+          <p className="text-[9px] text-slate-400 uppercase font-bold tracking-widest">Perf. capital</p>
           <PerfPill value={perf.perfCapital} />
         </div>
 
-        <div className="bg-white border border-gray-100 shadow-sm rounded-xl p-3 flex flex-col items-center justify-center gap-2">
-          <p className="text-[9px] text-gray-400 uppercase font-bold tracking-widest">Perf. totale</p>
+        <div className="bg-white border border-slate-100 rounded-xl p-3 flex flex-col items-center justify-center gap-2">
+          <p className="text-[9px] text-slate-400 uppercase font-bold tracking-widest">Perf. totale</p>
           <PerfPill value={perf.perfTotal} />
         </div>
       </div>
@@ -119,11 +119,11 @@ export default function PerformanceSnapshot({ perf, year, capital: _capital, pre
       {marketEvolution.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <p className="text-xs font-bold text-gray-700 uppercase tracking-widest">
+            <p className="text-xs font-bold text-slate-700 uppercase tracking-widest">
               Évolution des cours
             </p>
             {prevYear && (
-              <span className="text-[10px] text-gray-400 font-medium">
+              <span className="text-[10px] text-slate-400 font-medium">
                 {prevYear} → {year}
               </span>
             )}
@@ -151,37 +151,37 @@ export default function PerformanceSnapshot({ perf, year, capital: _capital, pre
       {/* By ticker table — positions détenues */}
       {perf.byTicker && perf.byTicker.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-bold text-gray-700 uppercase tracking-widest">Vos positions</p>
-          <div className="bg-white border border-gray-100 shadow-sm rounded-xl overflow-hidden">
+          <p className="text-xs font-bold text-slate-700 uppercase tracking-widest">Vos positions</p>
+          <div className="bg-white border border-slate-100 rounded-xl overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="text-left px-4 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Titre</th>
-                  <th className="text-right px-4 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Qté</th>
-                  <th className="text-right px-4 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Valeur</th>
-                  <th className="text-right px-4 py-2.5 text-[10px] text-gray-500 uppercase font-bold tracking-widest">Gain / Perte</th>
+                <tr className="bg-slate-50 border-b border-slate-100">
+                  <th className="text-left px-4 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Titre</th>
+                  <th className="text-right px-4 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Qté</th>
+                  <th className="text-right px-4 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Valeur</th>
+                  <th className="text-right px-4 py-2.5 text-[10px] text-slate-500 uppercase font-bold tracking-widest">Gain / Perte</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-slate-50">
                 {perf.byTicker.map(row => {
                   const gainPos = (row.pnl ?? 0) >= 0;
                   const hasGain = row.pnl !== undefined && row.pnl !== null;
                   return (
-                    <tr key={row.ticker} className={`transition-colors ${hasGain ? (gainPos ? 'hover:bg-emerald-50/40' : 'hover:bg-red-50/40') : 'hover:bg-gray-50'}`}>
-                      <td className="px-4 py-2.5 font-bold text-gray-900">{row.ticker}</td>
-                      <td className="px-4 py-2.5 text-right text-gray-500 tabular-nums">{row.qty}</td>
-                      <td className="px-4 py-2.5 text-right text-gray-600 tabular-nums font-medium">
+                    <tr key={row.ticker} className={`transition-colors ${hasGain ? (gainPos ? 'hover:bg-green-50/40' : 'hover:bg-red-50/40') : 'hover:bg-slate-50'}`}>
+                      <td className="px-4 py-2.5 font-bold text-navy-900">{row.ticker}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-500 tabular-nums">{row.qty}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-600 tabular-nums font-medium">
                         {Math.round(row.valeur ?? 0).toLocaleString('fr-FR')}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         {hasGain ? (
                           <div className="flex flex-col items-end gap-0.5">
-                            <span className={`text-xs font-bold tabular-nums ${gainPos ? 'text-emerald-600' : 'text-red-500'}`}>
+                            <span className={`text-xs font-bold tabular-nums ${gainPos ? 'text-green-600' : 'text-red-500'}`}>
                               {gainPos ? '+' : ''}{Math.round(row.pnl).toLocaleString('fr-FR')} F
                             </span>
                           </div>
                         ) : (
-                          <span className="text-xs text-gray-300">—</span>
+                          <span className="text-xs text-slate-300">—</span>
                         )}
                       </td>
                     </tr>

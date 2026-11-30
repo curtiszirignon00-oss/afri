@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Trophy, Globe, MapPin, Users, Flame, Zap, Medal, Crown } from 'lucide-react';
 import { LevelBadge } from './LevelBadge';
 import RareBadgeIcon from '../common/RareBadgeIcon';
-import type { GamificationLeaderboardResponse, GamificationLeaderboardEntry } from '../../types';
+import type { GamificationLeaderboardResponse } from '../../types';
 
 type LeaderboardType = 'global' | 'country' | 'friends' | 'streak';
 
@@ -44,18 +44,18 @@ export function GamificationLeaderboard({
   // Médaille selon le rang
   const getRankDisplay = (rank: number): React.ReactNode => {
     if (rank === 1) return <Crown className="w-6 h-6 text-yellow-500" />;
-    if (rank === 2) return <Medal className="w-6 h-6 text-gray-400" />;
+    if (rank === 2) return <Medal className="w-6 h-6 text-slate-400" />;
     if (rank === 3) return <Medal className="w-6 h-6 text-amber-600" />;
-    return <span className="text-lg font-bold text-gray-500">#{rank}</span>;
+    return <span className="text-lg font-bold text-slate-500">#{rank}</span>;
   };
 
   // Style de ligne selon le rang
   const getRowStyle = (rank: number, isCurrentUser: boolean): string => {
-    if (isCurrentUser) return 'bg-blue-50 border-blue-300';
+    if (isCurrentUser) return 'bg-navy-50 border-navy-700/15';
     if (rank === 1) return 'bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-300';
-    if (rank === 2) return 'bg-gradient-to-r from-gray-50 to-slate-50 border-gray-300';
-    if (rank === 3) return 'bg-gradient-to-r from-orange-50 to-amber-50 border-orange-300';
-    return 'bg-white border-gray-200 hover:bg-gray-50';
+    if (rank === 2) return 'bg-slate-50 border-slate-300';
+    if (rank === 3) return 'bg-slate-50 border-brand-200';
+    return 'bg-white border-slate-200 hover:bg-slate-50';
   };
 
   return (
@@ -71,8 +71,8 @@ export function GamificationLeaderboard({
                 flex items-center gap-1.5 px-4 py-2 rounded-lg
                 text-sm font-medium transition-all
                 ${selectedType === lt.key
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}
+                  ? 'bg-navy-700 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}
               `}
             >
               {lt.icon}
@@ -84,15 +84,15 @@ export function GamificationLeaderboard({
 
       {/* Stats utilisateur */}
       {data.user_entry && (
-        <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200">
+        <div className="mb-6 p-4 bg-slate-50 rounded-xl border border-navy-700/15">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full">
-                <Trophy className="w-6 h-6 text-blue-600" />
+              <div className="flex items-center justify-center w-12 h-12 bg-navy-50 rounded-full">
+                <Trophy className="w-6 h-6 text-navy-700" />
               </div>
               <div>
-                <p className="text-sm text-gray-600">Votre position</p>
-                <p className="text-2xl font-bold text-blue-600">
+                <p className="text-sm text-slate-600">Votre position</p>
+                <p className="text-2xl font-bold text-navy-700">
                   #{data.user_rank || '-'}
                 </p>
               </div>
@@ -100,7 +100,7 @@ export function GamificationLeaderboard({
 
             {data.percentile && (
               <div className="text-right">
-                <p className="text-sm text-gray-600">Percentile</p>
+                <p className="text-sm text-slate-600">Percentile</p>
                 <p className="text-xl font-bold text-green-600">
                   Top {(100 - data.percentile).toFixed(1)}%
                 </p>
@@ -108,7 +108,7 @@ export function GamificationLeaderboard({
             )}
 
             <div className="text-right">
-              <p className="text-sm text-gray-600">Total XP</p>
+              <p className="text-sm text-slate-600">Total XP</p>
               <div className="flex items-center gap-1 text-amber-600">
                 <Zap className="w-5 h-5" />
                 <span className="text-xl font-bold">
@@ -121,7 +121,7 @@ export function GamificationLeaderboard({
       )}
 
       {/* En-tête du tableau */}
-      <div className="hidden sm:grid grid-cols-12 gap-4 px-4 py-2 text-sm font-medium text-gray-500 border-b border-gray-200">
+      <div className="hidden sm:grid grid-cols-12 gap-4 px-4 py-2 text-sm font-medium text-slate-500 border-b border-slate-200">
         <div className="col-span-1">Rang</div>
         <div className="col-span-5">Utilisateur</div>
         <div className="col-span-2 text-center">Niveau</div>
@@ -130,16 +130,16 @@ export function GamificationLeaderboard({
       </div>
 
       {/* Liste des entrées */}
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-slate-100">
         {loading ? (
           // Skeleton loading
           Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="animate-pulse grid grid-cols-12 gap-4 px-4 py-4">
-              <div className="col-span-1 h-6 bg-gray-200 rounded" />
-              <div className="col-span-5 h-6 bg-gray-200 rounded" />
-              <div className="col-span-2 h-6 bg-gray-200 rounded" />
-              <div className="col-span-2 h-6 bg-gray-200 rounded" />
-              <div className="col-span-2 h-6 bg-gray-200 rounded" />
+              <div className="col-span-1 h-6 bg-slate-200 rounded" />
+              <div className="col-span-5 h-6 bg-slate-200 rounded" />
+              <div className="col-span-2 h-6 bg-slate-200 rounded" />
+              <div className="col-span-2 h-6 bg-slate-200 rounded" />
+              <div className="col-span-2 h-6 bg-slate-200 rounded" />
             </div>
           ))
         ) : (
@@ -161,7 +161,7 @@ export function GamificationLeaderboard({
 
                 {/* Utilisateur */}
                 <div className="col-span-5 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden flex-shrink-0">
                     {entry.avatar_url ? (
                       <img
                         src={entry.avatar_url}
@@ -169,20 +169,20 @@ export function GamificationLeaderboard({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400 font-medium">
+                      <div className="w-full h-full flex items-center justify-center text-slate-400 font-medium">
                         {entry.username?.charAt(0)?.toUpperCase() || '?'}
                       </div>
                     )}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className={`font-medium truncate ${isCurrentUser ? 'text-blue-700' : 'text-gray-800'}`}>
+                      <p className={`font-medium truncate ${isCurrentUser ? 'text-navy-700' : 'text-navy-900'}`}>
                         {entry.username || 'Anonyme'}
-                        {isCurrentUser && <span className="ml-1 text-xs text-blue-500">(vous)</span>}
+                        {isCurrentUser && <span className="ml-1 text-xs text-brand-500">(vous)</span>}
                       </p>
                       <RareBadgeIcon badge={entry.rare_badge} size="xs" />
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-slate-500">
                       {entry.title_emoji} {entry.title}
                     </p>
                   </div>
@@ -204,7 +204,7 @@ export function GamificationLeaderboard({
                 </div>
 
                 {/* Pays */}
-                <div className="col-span-2 text-right text-gray-500">
+                <div className="col-span-2 text-right text-slate-500">
                   {entry.country || '-'}
                 </div>
               </div>
@@ -214,7 +214,7 @@ export function GamificationLeaderboard({
       </div>
 
       {/* Total participants */}
-      <div className="mt-4 text-center text-sm text-gray-500">
+      <div className="mt-4 text-center text-sm text-slate-500">
         {data.total_participants.toLocaleString()} participants au total
       </div>
     </div>

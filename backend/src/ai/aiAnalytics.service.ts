@@ -27,6 +27,11 @@ export interface AICallEvent {
   question?: string;        // premiers 200 chars (anonymisé)
   success: boolean;
   errorMessage?: string;    // cause de l'échec (status / message provider)
+  model?: string;           // route ayant répondu, ex. « groq:openai/gpt-oss-120b »
+  /** Contrôle des chiffres (numberCheck) : nombres cités / nombres introuvables dans les données fournies */
+  numbersCited?: number;
+  numbersUngrounded?: number;
+  ungroundedSample?: string; // exemples, pour relecture
 }
 
 export interface AIFeedbackEvent {
@@ -50,6 +55,10 @@ export async function trackAICall(event: AICallEvent): Promise<void> {
         metadata: {
           endpoint: event.endpoint,
           provider: event.provider,
+          model: event.model ?? null,
+          numbersCited: event.numbersCited ?? null,
+          numbersUngrounded: event.numbersUngrounded ?? null,
+          ungroundedSample: event.ungroundedSample ?? null,
           responseTimeMs: event.responseTimeMs,
           tokensUsed: event.tokensUsed ?? null,
           blocked: event.blocked,
@@ -63,6 +72,25 @@ export async function trackAICall(event: AICallEvent): Promise<void> {
   } catch {
     // Ne jamais bloquer la réponse IA pour une erreur de tracking
   }
+}
+
+/**
+ * Raccourci pour les fonctions IA hors chat (allocation, Time Machine, lecture de relevé) :
+ * une ligne « cet utilisateur a utilisé cette fonction ». Les tokens et le modèle sont
+ * dans le journal d'usage (usageLog.ts). Ne bloque jamais la réponse.
+ */
+export function trackAIFeature(userId: string | undefined, endpoint: string, startedAt: number, success: boolean, errorMessage?: string): void {
+  if (!userId) return;
+  trackAICall({
+    userId,
+    sessionId: 'feature',
+    endpoint,
+    provider: success ? 'groq' : 'fallback',
+    responseTimeMs: Date.now() - startedAt,
+    blocked: false,
+    success,
+    errorMessage,
+  }).catch(() => {});
 }
 
 // ─── Track un feedback (👍 / 👎) ──────────────────────────────────────────────

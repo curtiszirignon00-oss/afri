@@ -21,6 +21,7 @@ import { TOOL_EXECUTORS } from '../services/brvmDataService';
 import { buildContextBlock } from '../ai/tutorRAG';
 import { SIMBA_COACH_MODEL, createAnalystCompletion, trackedCompletion, tokensOf, reasoningParams, stripReasoning } from '../ai/models';
 import { loadAdvisorContext, buildPortfolioAdvisorPrompt, AdvisorWalletType } from '../ai/portfolioAdvisor';
+import { buildAnalystSystemPrompt } from '../ai/analystContext';
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY ?? '' });
 
@@ -287,7 +288,7 @@ export async function analyzeMarket(req: AuthenticatedRequest, res: Response, ne
       userId: req.user!.id,
       sessionId: String(req.id ?? req.ip ?? 'unknown'),
       endpoint: 'market-analysis',
-      provider: result ? 'groq' : 'fallback',
+      provider: !result ? 'fallback' : result.cached ? 'cache' : 'groq',
       responseTimeMs: Date.now() - t0,
       blocked: false,
       question: ticker,
@@ -472,7 +473,8 @@ export async function coachAnalyst(req: AuthenticatedRequest, res: Response, nex
     const cleanMessage = 'processedMessage' in preCheck ? preCheck.processedMessage : message.trim();
     const currentSymbol = typeof symbol === 'string' ? symbol.toUpperCase().trim() : null;
 
-    const systemPrompt = buildAnalystPrompt(currentSymbol, typeof scoreContext === 'string' ? scoreContext : undefined);
+    // Ancienne route (plus appelée par le site) : même prompt serveur que le chat en streaming
+    const systemPrompt = await buildAnalystSystemPrompt(req.user!.id, currentSymbol);
 
     // any[] requis : la boucle tool-calling ajoute des messages role:'tool' non couverts par Message
     const messages: any[] = [

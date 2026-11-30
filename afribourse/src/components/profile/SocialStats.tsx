@@ -1,6 +1,5 @@
 // src/components/profile/SocialStats.tsx
 import { Users, UserPlus, FileText, Lock } from 'lucide-react';
-import { Card } from '../ui';
 
 interface SocialStatsProps {
     profile: any;
@@ -36,28 +35,28 @@ export default function SocialStats({ profile }: SocialStatsProps) {
     ];
 
     return (
-        <Card className="p-6">
-            <h3 className="font-semibold text-gray-900 mb-4">Statistiques</h3>
+        <section className="py-6">
+            <h3 className="font-extrabold text-navy-700 mb-4">Statistiques</h3>
             <div className="space-y-3">
                 {stats.map((stat) => {
                     const Icon = stat.icon;
                     return (
                         <div key={stat.label} className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className={`p-2 bg-${stat.color}-100 rounded-lg`}>
-                                    <Icon className={`w-4 h-4 text-${stat.color}-600`} />
+                                <div className="p-2 bg-navy-700/[0.06] rounded-lg">
+                                    <Icon className="w-4 h-4 text-navy-700" aria-hidden="true" />
                                 </div>
-                                <span className="text-sm text-gray-600">{stat.label}</span>
+                                <span className="text-sm text-slate-600">{stat.label}</span>
                             </div>
                             {stat.visible ? (
-                                <span className="font-semibold text-gray-900">{stat.value}</span>
+                                <span className="font-extrabold text-navy-700">{stat.value}</span>
                             ) : (
-                                <Lock className="w-4 h-4 text-gray-400" />
+                                <Lock className="w-4 h-4 text-slate-400" />
                             )}
                         </div>
                     );
                 })}
             </div>
-        </Card>
+        </section>
     );
 }

@@ -6,6 +6,7 @@ import { BRVMDetailPanel, BRVMArticleCard } from '../BRVMNewsGrid';
 import { BlockRenderer } from '../BlockRenderer';
 import ArticleInteractions from '../ArticleInteractions';
 import HtmlArticleRenderer from '../HtmlArticleRenderer';
+import StockNewsFallback from './StockNewsFallback';
 
 type NewsItem = {
   id: string;
@@ -21,6 +22,9 @@ type StockNewsProps = {
   news: NewsItem[];
   isLoading?: boolean;
   ticker?: string;
+  /** Secteur du titre et symboles des autres valeurs du secteur (pour « À lire aussi ») */
+  sector?: string | null;
+  sectorPeers?: string[];
 };
 
 // ── Helpers fondamentaux ──────────────────────────────────────────────────────
@@ -56,7 +60,7 @@ const COUNTRY_FLAG: Record<string, string> = { CI: "🇨🇮", BF: "🇧🇫", S
 
 function FundTrendBadge({ trend }: { trend: "hausse" | "baisse" | "stable" }) {
   if (trend === "hausse") return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-0.5">
       <TrendingUp size={9} /> Hausse
     </span>
   );
@@ -81,7 +85,7 @@ function DivBar({ history }: { history: FundamentalsNews["history"] }) {
         const pct = Math.round((h.dividend / maxDiv) * 100);
         return (
           <div key={h.year} className="flex flex-col items-center gap-0.5 flex-1">
-            <div className="w-full rounded-sm" style={{ height: `${Math.max(pct * 0.28, 3)}px`, background: isLast ? "#00D4A8" : "#CBD5E1" }} />
+            <div className="w-full rounded-sm" style={{ height: `${Math.max(pct * 0.28, 3)}px`, background: isLast ? "#F48418" : "#CBD5E1" }} />
             <span className="text-[8px] text-slate-400">{String(h.year).slice(2)}</span>
           </div>
         );
@@ -120,7 +124,7 @@ function FundDetailPanel({ news, onClose }: { news: FundamentalsNews; onClose: (
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[60] flex justify-end">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-xl bg-white shadow-2xl overflow-y-auto flex flex-col" style={{ animation: "slideIn 0.25s cubic-bezier(0.16,1,0.3,1)" }}>
         <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-5 z-10">
@@ -154,9 +158,9 @@ function FundDetailPanel({ news, onClose }: { news: FundamentalsNews; onClose: (
               { label: "Var. BNPA",  value: fmtPct(news.bnpaVar),          accent: news.bnpaVar > 0 },
               { label: "Payout",     value: fmtPct(news.payout, false),    accent: false },
             ].map(k => (
-              <div key={k.label} className="bg-slate-50 rounded-lg p-3 text-center">
+              <div key={k.label} className="py-2 text-center">
                 <p className="text-[10px] text-slate-400 mb-1 uppercase tracking-wide">{k.label}</p>
-                <p className={`text-sm font-bold ${k.accent ? "text-[#00D4A8]" : "text-slate-900"}`}>{k.value}</p>
+                <p className={`text-sm font-bold ${k.accent ? "text-brand-700" : "text-slate-900"}`}>{k.value}</p>
               </div>
             ))}
           </div>
@@ -169,7 +173,7 @@ function FundDetailPanel({ news, onClose }: { news: FundamentalsNews; onClose: (
                   <tr className="bg-slate-800 text-white">
                     <th className="text-left px-3 py-2 font-medium">Indicateur</th>
                     {news.history.map(h => (
-                      <th key={h.year} className={`px-3 py-2 font-medium text-right ${h.year === 2025 ? "text-[#00D4A8]" : ""}`}>{h.year}</th>
+                      <th key={h.year} className={`px-3 py-2 font-medium text-right ${h.year === 2025 ? "text-brand-700" : ""}`}>{h.year}</th>
                     ))}
                   </tr>
                 </thead>
@@ -189,9 +193,9 @@ function FundDetailPanel({ news, onClose }: { news: FundamentalsNews; onClose: (
                         const isUp   = prevVal !== null && (val as number) > (prevVal as number);
                         const isDown = prevVal !== null && (val as number) < (prevVal as number);
                         return (
-                          <td key={h.year} className={`px-3 py-2 text-right font-mono ${isLast ? "font-bold text-[#00D4A8]" : "text-slate-700"}`}>
+                          <td key={h.year} className={`px-3 py-2 text-right font-mono ${isLast ? "font-bold text-brand-700" : "text-slate-700"}`}>
                             <span className="flex items-center justify-end gap-1">
-                              {isLast && isUp   && <ArrowUpRight   size={9} className="text-emerald-500" />}
+                              {isLast && isUp   && <ArrowUpRight   size={9} className="text-green-500" />}
                               {isLast && isDown && <ArrowDownRight size={9} className="text-red-400" />}
                               {row.key === "dy" ? `${(val as number).toFixed(1)}%`
                                 : row.key === "dividend" ? (val as number).toLocaleString("fr-FR")
@@ -208,13 +212,13 @@ function FundDetailPanel({ news, onClose }: { news: FundamentalsNews; onClose: (
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-slate-50 rounded-lg p-3">
+            <div className="border-l-2 border-navy-700/15 pl-3 py-1">
               <p className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">Résultat net — tendance</p>
               <Sparkline values={rnValues} color={incomeVar >= 0 ? "#10b981" : "#ef4444"} />
             </div>
-            <div className="bg-slate-50 rounded-lg p-3">
+            <div className="border-l-2 border-navy-700/15 pl-3 py-1">
               <p className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">Dividende — tendance</p>
-              <Sparkline values={divValues} color="#00D4A8" />
+              <Sparkline values={divValues} color="#F48418" />
             </div>
           </div>
 
@@ -223,15 +227,15 @@ function FundDetailPanel({ news, onClose }: { news: FundamentalsNews; onClose: (
             <ul className="space-y-2">
               {news.keyFacts.map((fact, i) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#00D4A8] shrink-0" />
+                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0" />
                   {fact}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="border-l-2 border-[#00D4A8] pl-4 py-1">
-            <p className="text-[10px] font-semibold text-[#00D4A8] uppercase tracking-wide mb-1">Note analytique</p>
+          <div className="border-l-2 border-brand-500 pl-4 py-1">
+            <p className="text-[10px] font-semibold text-brand-700 uppercase tracking-wide mb-1">Note analytique</p>
             <p className="text-sm text-slate-600 leading-relaxed italic">{news.analyst_note}</p>
           </div>
 
@@ -254,14 +258,14 @@ function FundCard({ news, onOpen }: { news: FundamentalsNews; onOpen: () => void
 
   return (
     <article
-      className="group bg-white border border-slate-200 rounded-xl hover:border-[#00D4A8] hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden mb-6"
+      className="group border-b border-navy-700/10 hover:bg-white transition-colors duration-200 cursor-pointer overflow-hidden mb-6"
       onClick={onOpen}
     >
-      <div className="h-0.5 bg-[#00D4A8]" />
+      <div className="h-0.5 bg-brand-500" />
       <div className="p-4">
         <div className="flex items-start justify-between gap-3 mb-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#00D4A8] bg-[#00D4A8]/10 border border-[#00D4A8]/20 rounded-full px-2 py-0.5">
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-brand-700 bg-brand-50 border border-brand-200 rounded-full px-2 py-0.5">
               <BarChart2 size={10} /> Résultats 2025
             </span>
             <span className="font-mono text-sm font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">{news.ticker}</span>
@@ -275,7 +279,7 @@ function FundCard({ news, onOpen }: { news: FundamentalsNews; onOpen: () => void
           </div>
         </div>
 
-        <h3 className="text-sm font-semibold text-slate-900 leading-snug mb-2 group-hover:text-[#00D4A8] transition-colors">
+        <h3 className="text-sm font-semibold text-slate-900 leading-snug mb-2 group-hover:text-brand-700 transition-colors">
           {news.headline}
         </h3>
         <p className="text-xs text-slate-500 leading-relaxed line-clamp-2 mb-3">{news.summary}</p>
@@ -289,19 +293,19 @@ function FundCard({ news, onOpen }: { news: FundamentalsNews; onOpen: () => void
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-slate-400">DY</span>
-                <span className="text-xs font-bold text-[#00D4A8]">{fmtPct(news.dyAnnual, false)}</span>
+                <span className="text-xs font-bold text-brand-700">{fmtPct(news.dyAnnual, false)}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-slate-400">DIV</span>
                 <span className="text-xs font-semibold text-slate-700">{last.dividend.toLocaleString("fr-FR")} XOF</span>
-                <span className={`text-[10px] font-medium ${divVar >= 0 ? "text-emerald-600" : "text-red-500"}`}>
+                <span className={`text-[10px] font-medium ${divVar >= 0 ? "text-green-600" : "text-red-500"}`}>
                   {divVar >= 0 ? "+" : ""}{divVar.toFixed(1)}%
                 </span>
               </div>
               <FundTrendBadge trend={news.dividendTrend} />
             </div>
           </div>
-          <span className="text-[11px] text-[#00D4A8] font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <span className="text-[11px] text-brand-700 font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
             Détails <ChevronRight size={12} />
           </span>
         </div>
@@ -322,19 +326,30 @@ type DBArticle = {
   is_featured: boolean;
   published_at?: string | null;
   rich_content?: string | null;
+  image_url?: string | null;
 };
 
 function DBArticleCard({ article, onOpen }: { article: DBArticle; onOpen: () => void }) {
   return (
     <article
       onClick={onOpen}
-      className="group bg-white border border-slate-200 rounded-xl hover:border-[#00D4A8] hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden"
+      className="group border-b border-navy-700/10 hover:bg-white transition-colors duration-200 cursor-pointer overflow-hidden"
     >
-      <div className="h-0.5 bg-[#00D4A8]" />
-      <div className="p-4">
+      <div className="h-0.5 bg-brand-500" />
+      <div className="p-4 flex gap-4">
+        {article.image_url && (
+          <img
+            src={article.image_url}
+            alt=""
+            loading="lazy"
+            className="w-28 h-20 sm:w-36 sm:h-24 rounded-lg object-cover shrink-0 bg-slate-100"
+            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+          />
+        )}
+        <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap mb-2">
           {article.category && (
-            <span className="inline-flex items-center text-[10px] font-medium text-[#00D4A8] bg-[#00D4A8]/10 border border-[#00D4A8]/20 rounded-full px-2 py-0.5">
+            <span className="inline-flex items-center text-[10px] font-medium text-brand-700 bg-brand-50 border border-brand-200 rounded-full px-2 py-0.5">
               {article.category}
             </span>
           )}
@@ -345,7 +360,7 @@ function DBArticleCard({ article, onOpen }: { article: DBArticle; onOpen: () => 
             <span key={t} className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">{t}</span>
           ))}
         </div>
-        <h3 className="text-sm font-semibold text-slate-900 leading-snug mb-1 group-hover:text-[#00D4A8] transition-colors">
+        <h3 className="text-sm font-semibold text-slate-900 leading-snug mb-1 group-hover:text-brand-700 transition-colors">
           {article.title}
         </h3>
         {article.summary && (
@@ -357,9 +372,10 @@ function DBArticleCard({ article, onOpen }: { article: DBArticle; onOpen: () => 
               {new Date(article.published_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
             </span>
           )}
-          <span className="text-[11px] text-[#00D4A8] font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-auto">
+          <span className="text-[11px] text-brand-700 font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-auto">
             Lire <ChevronRight size={12} />
           </span>
+        </div>
         </div>
       </div>
     </article>
@@ -373,13 +389,13 @@ function DBArticlePanel({ article, onClose }: { article: DBArticle; onClose: () 
   })();
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[60] flex justify-end">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-xl bg-white shadow-2xl overflow-y-auto flex flex-col" style={{ animation: 'slideIn 0.25s cubic-bezier(0.16,1,0.3,1)' }}>
         <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-5 z-10">
           <div className="flex items-start justify-between">
             <div className="flex-1 pr-4">
-              <span className="text-xs font-semibold text-[#00D4A8] uppercase tracking-wide">{article.category}</span>
+              <span className="text-xs font-semibold text-brand-700 uppercase tracking-wide">{article.category}</span>
               <h2 className="font-bold text-slate-900 text-base leading-snug mt-0.5">{article.title}</h2>
               {article.published_at && (
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -393,13 +409,17 @@ function DBArticlePanel({ article, onClose }: { article: DBArticle; onClose: () 
           </div>
         </div>
         <div className="flex-1 px-6 py-6">
+          {article.image_url && (
+            <img src={article.image_url} alt="" className="w-full max-h-64 object-cover rounded-lg mb-5 bg-slate-100"
+              onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+          )}
           {article.summary && (
             <p className="text-sm text-slate-600 leading-relaxed mb-5 pb-5 border-b border-slate-100">{article.summary}</p>
           )}
           {blocks ? (
             <BlockRenderer blocks={blocks} variant="news" />
           ) : article.content ? (
-            <HtmlArticleRenderer html={article.content} />
+            <HtmlArticleRenderer html={article.content} brandTheme />
           ) : (
             <p className="text-sm text-slate-500 italic">Aucun contenu disponible.</p>
           )}
@@ -414,7 +434,7 @@ function DBArticlePanel({ article, onClose }: { article: DBArticle; onClose: () 
   );
 }
 
-export default function StockNews({ news, isLoading = false, ticker }: StockNewsProps) {
+export default function StockNews({ news, isLoading = false, ticker, sector, sectorPeers = [] }: StockNewsProps) {
   const [fundDetail, setFundDetail] = useState<FundamentalsNews | null>(null);
   const [selectedBRVM, setSelectedBRVM] = useState<BRVMArticle | null>(null);
   const [selectedDB, setSelectedDB] = useState<DBArticle | null>(null);
@@ -462,11 +482,11 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
     return (
       <div className="space-y-4 py-8">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="bg-white border border-gray-200 rounded-lg p-6 animate-pulse">
-            <div className="h-6 bg-gray-200 rounded w-3/4 mb-3"></div>
-            <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
-            <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+          <div key={i} className="py-6 border-b border-navy-700/10 animate-pulse">
+            <div className="h-6 bg-slate-200 rounded w-3/4 mb-3"></div>
+            <div className="h-4 bg-slate-200 rounded w-1/4 mb-4"></div>
+            <div className="h-4 bg-slate-200 rounded w-full mb-2"></div>
+            <div className="h-4 bg-slate-200 rounded w-5/6"></div>
           </div>
         ))}
       </div>
@@ -485,7 +505,7 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
         {brvmArticles.length > 0 && (
           <div className="mb-4">
             <div className="flex items-center gap-1.5 mb-3">
-              <Star size={13} className="text-indigo-500 fill-indigo-500" />
+              <Star size={13} className="text-navy-600 fill-navy-600" />
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Analyses AfriBourse</span>
             </div>
             <div className="grid grid-cols-1 gap-3">
@@ -500,7 +520,7 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
         {dbArticles.length > 0 && (
           <div className="mb-4">
             <div className="flex items-center gap-1.5 mb-3">
-              <Star size={13} className="text-teal-500 fill-teal-500" />
+              <Star size={13} className="text-navy-600 fill-navy-600" />
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Analyses publiées</span>
             </div>
             <div className="grid grid-cols-1 gap-3">
@@ -511,15 +531,7 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
           </div>
         )}
         {!fundamentalsNews && brvmArticles.length === 0 && dbArticles.length === 0 && (
-          <div className="py-8 text-center">
-            <div className="flex flex-col items-center justify-center text-gray-400">
-              <Newspaper className="w-16 h-16 mb-4" />
-              <p className="text-lg font-medium text-gray-600">Aucune actualité disponible</p>
-              <p className="text-sm text-gray-500 mt-2">
-                Les actualités concernant cette action apparaîtront ici.
-              </p>
-            </div>
-          </div>
+          <StockNewsFallback symbol={(ticker ?? '').split(' ')[0]} sector={sector} sectorPeers={sectorPeers} />
         )}
       </div>
     );
@@ -537,7 +549,7 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
       {brvmArticles.length > 0 && (
         <div className="mb-2">
           <div className="flex items-center gap-1.5 mb-3">
-            <Star size={13} className="text-indigo-500 fill-indigo-500" />
+            <Star size={13} className="text-navy-600 fill-navy-600" />
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Analyses AfriBourse</span>
           </div>
           <div className="grid grid-cols-1 gap-3">
@@ -554,7 +566,7 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
       {dbArticles.length > 0 && (
         <div className="mb-2">
           <div className="flex items-center gap-1.5 mb-3">
-            <Star size={13} className="text-teal-500 fill-teal-500" />
+            <Star size={13} className="text-navy-600 fill-navy-600" />
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Analyses publiées</span>
           </div>
           <div className="grid grid-cols-1 gap-3">
@@ -565,23 +577,23 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
         </div>
       )}
 
-      <h3 className="text-xl font-bold text-gray-900 mb-6">
+      <h3 className="text-xl font-bold text-navy-900 mb-6">
         Dernières Actualités ({news.length})
       </h3>
 
       {news.map((item) => (
         <article
           key={item.id}
-          className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow"
+          className="py-5 border-b border-navy-700/10"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
-              <h4 className="text-lg font-semibold text-gray-900 mb-2 hover:text-blue-600 transition-colors">
+              <h4 className="text-lg font-semibold text-navy-900 mb-2 hover:text-navy-700 transition-colors">
                 {item.title}
               </h4>
 
-              <div className="flex items-center space-x-3 text-sm text-gray-600 mb-3">
-                <span className="font-medium text-blue-600">{item.source}</span>
+              <div className="flex items-center space-x-3 text-sm text-slate-600 mb-3">
+                <span className="font-medium text-navy-700">{item.source}</span>
                 <span>•</span>
                 <time dateTime={item.published_at.toString()}>
                   {getTimeAgo(item.published_at)}
@@ -589,7 +601,7 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
               </div>
 
               {item.summary && (
-                <p className="text-gray-700 leading-relaxed mb-4">{item.summary}</p>
+                <p className="text-slate-700 leading-relaxed mb-4">{item.summary}</p>
               )}
 
               {item.url && (
@@ -597,7 +609,7 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-700 font-medium text-sm"
+                  className="inline-flex items-center space-x-2 text-navy-700 hover:text-navy-700 font-medium text-sm"
                 >
                   <span>Lire l'article complet</span>
                   <ExternalLink className="w-4 h-4" />
@@ -606,8 +618,8 @@ export default function StockNews({ news, isLoading = false, ticker }: StockNews
             </div>
 
             <div className="flex-shrink-0">
-              <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                <Newspaper className="w-6 h-6 text-blue-600" />
+              <div className="w-12 h-12 bg-navy-50 rounded-lg flex items-center justify-center">
+                <Newspaper className="w-6 h-6 text-navy-700" />
               </div>
             </div>
           </div>

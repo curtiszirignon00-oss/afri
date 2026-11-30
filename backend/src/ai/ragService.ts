@@ -195,6 +195,7 @@ async function loadNews(): Promise<KnowledgeDoc[]> {
   if (cached) return cached;
 
   const articles = await prisma.newsArticle.findMany({
+    where: { NOT: { category: 'prive' } },
     orderBy: { published_at: 'desc' },
     take: 20,
     select: {

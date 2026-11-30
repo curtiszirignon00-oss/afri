@@ -9,7 +9,7 @@
  * service, mais un garde-fou empêche l'envoi en double le même jour.
  */
 
-import cron from 'node-cron';
+import cron from './scheduler';
 import { sendWeeklyReports } from '../services/weekly-report.service';
 import { log } from '../config/logger';
 

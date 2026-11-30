@@ -8,6 +8,7 @@
 //   - persister des ValuationRun versionnes, instantanes traçables d'un calcul
 //   - agreger les runs publies d'un meme secteur pour la valorisation relative
 
+import { resolveCountryPremium, risklessRateFCFA } from '../config/countryRisk';
 import prisma from '../config/prisma';
 import { adjustHistoryRows } from './splitAdjust.service';
 import { Prisma, StatementPeriod } from '@prisma/client';
@@ -77,18 +78,12 @@ export async function getValuationInputs(symbol: string) {
     if (!latestBySet.has(b.dataset)) latestBySet.set(b.dataset, b);
   }
 
-  // On cherche la fiche du pays du titre puis, a defaut, celle du pays par defaut :
-  // la plupart des fiches Stock ne renseignent pas le pays.
-  let countryPremium = await prisma.countryRiskPremium.findFirst({
-    where: { country: stock.country ?? DEFAULT_COUNTRY },
-    orderBy: { as_of: 'desc' }
-  });
-  if (!countryPremium && stock.country && stock.country !== DEFAULT_COUNTRY) {
-    countryPremium = await prisma.countryRiskPremium.findFirst({
-      where: { country: DEFAULT_COUNTRY },
-      orderBy: { as_of: 'desc' }
-    });
-  }
+  // Prime du pays du titre (marché mature + pays) et taux sans risque FCFA : même règle que la
+  // valorisation automatique (config/countryRisk.ts, correction du double comptage du 24/11/2026).
+  const premiumRows = await prisma.countryRiskPremium.findMany({ orderBy: { as_of: 'desc' } });
+  const resolved = resolveCountryPremium(stock.country, premiumRows);
+  const countryPremium = { erp: resolved.erp, crp: resolved.crp, as_of: resolved.asOf, country: resolved.country, rating: resolved.rating, default_spread: resolved.defaultSpread };
+  const risklessRate = risklessRateFCFA(premiumRows);
 
   return {
     stock: {
@@ -105,6 +100,7 @@ export async function getValuationInputs(symbol: string) {
     damodaranSector,
     sectorBetas: [...latestBySet.values()],
     countryPremium,
+    risklessRate,
     latestVersion: latestRun?.version ?? 0
   };
 }

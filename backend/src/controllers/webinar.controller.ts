@@ -67,27 +67,35 @@ export async function checkAnalysisSeat(pack: AnalysisPackId, email?: string | n
 export const PRESENTIEL_LIMIT = 20;
 const PRESENTIEL_IDS = ['presentiel-calavi-benin', 'presentiel-ouaga-bf'];
 
-// Preuve sociale : places déjà affichées comme prises à l'ouverture de la cohorte (5 à 9,
-// différent selon l'offre). Elles s'ajoutent aux vraies réservations et occupent réellement
-// une place → capacité réelle restante = 20 − base. Remettre à 0 pour une cohorte « vierge ».
-const SOCIAL_PROOF_SEED: Record<string, number> = {
-  starter: 7,
-  parcours: 9,
-  investisseur: 5,
+// Places restantes fixées à la main au 30/11/2026 (Starter 2, Parcours 4, Investisseur 9).
+// À partir de SEATS_LEFT_SET_AT, chaque nouvelle réservation du pack en retire une ; à 0 le pack
+// est complet (affichage ET refus côté serveur). Pour revenir au comptage réel (20 − réservations),
+// vider SEATS_LEFT_AT.
+const SEATS_LEFT_SET_AT = new Date('2026-11-30T18:45:00Z');
+const SEATS_LEFT_AT: Record<string, number> = {
+  starter: 2,
+  parcours: 4,
+  investisseur: 9,
 };
 
 /** Places prises pour un pack sur la cohorte courante : TOUTE pré-inscription compte,
  *  qu'elle soit payée ou non (la réservation occupe la place dès l'enregistrement). */
 async function getBudgetReserved(tier: string): Promise<number> {
-  const count = await prisma.webinarRegistration.count({
-    where: {
-      webinarId: PACK_WEBINAR_ID,
-      pack: tier,
-      variant: 'budget',
-      ...currentCohortWhere,
-    },
-  });
-  return Math.min(BUDGET_SEAT_LIMIT, count + (SOCIAL_PROOF_SEED[tier] ?? 0));
+  const where = {
+    webinarId: PACK_WEBINAR_ID,
+    pack: tier,
+    variant: 'budget',
+    ...currentCohortWhere,
+  };
+  const leftAtSet = SEATS_LEFT_AT[tier];
+  if (leftAtSet != null) {
+    const since = await prisma.webinarRegistration.count({
+      where: { ...where, created_at: { gte: SEATS_LEFT_SET_AT } },
+    });
+    return Math.min(BUDGET_SEAT_LIMIT, BUDGET_SEAT_LIMIT - leftAtSet + since);
+  }
+  const count = await prisma.webinarRegistration.count({ where });
+  return Math.min(BUDGET_SEAT_LIMIT, count);
 }
 
 /** Places occupées pour un événement présentiel = PAIEMENTS confirmés. */
@@ -131,6 +139,9 @@ export async function preregisterWebinar(req: Request, res: Response, next: Next
 
     if (!webinarId || !email) {
       return res.status(400).json({ message: 'webinarId et email sont requis.' });
+    }
+    if (typeof webinarId !== 'string' || typeof email !== 'string' || webinarId.length > 100 || email.length > 254) {
+      return res.status(400).json({ message: 'webinarId ou email invalide.' });
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

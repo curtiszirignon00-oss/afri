@@ -187,15 +187,24 @@ const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/[\u202
 const sign = (n: number) => (n >= 0 ? '+' : '');
 const pctStr = (n: number) => `${sign(n)}${n.toFixed(2)}%`;
 
+const MAX_POSITION_ROWS = 12;
+const MAX_TRANSACTION_ROWS = 8;
+
 export function buildPortfolioAdvisorPrompt(ctx: AdvisorContext): string {
+  // Tableau compact : les MAX_POSITION_ROWS plus grosses lignes en détail, le reste agrégé.
+  // (Un portefeuille de 17 lignes pesait 2 300 tokens à chaque tour de la boucle d'outils.)
+  const shown = ctx.positions.slice(0, MAX_POSITION_ROWS);
+  const rest = ctx.positions.slice(MAX_POSITION_ROWS);
+  const restLine = rest.length
+    ? `\n+ ${rest.length} autres lignes (${rest.map((p) => p.ticker).join(', ')}) : ${fmt(rest.reduce((a, p) => a + p.currentValue, 0))} F, ${rest.reduce((a, p) => a + p.weightPercent, 0).toFixed(1)} % du portefeuille, P/L latent ${sign(rest.reduce((a, p) => a + p.gainLoss, 0))}${fmt(rest.reduce((a, p) => a + p.gainLoss, 0))} F`
+    : '';
   const posTable = ctx.positions.length === 0
     ? 'Aucune position ouverte (100 % en liquidités).'
     : [
-        '| Titre | Secteur | Qté | PRU | Cours | Valeur | Poids | P/L latent |',
-        '|---|---|---|---|---|---|---|---|',
-        ...ctx.positions.map((p) =>
-          `| ${p.ticker} (${p.companyName}) | ${p.sector} | ${p.quantity} | ${fmt(p.avgBuyPrice)} F | ${fmt(p.currentPrice)} F | ${fmt(p.currentValue)} F | ${p.weightPercent.toFixed(1)} % | ${sign(p.gainLoss)}${fmt(p.gainLoss)} F (${pctStr(p.gainLossPercent)}) |`),
-      ].join('\n');
+        'Titre | Secteur | Qté | PRU F | Cours F | Valeur F | Poids % | P/L latent F (%)',
+        ...shown.map((p) =>
+          `${p.ticker} | ${p.sector} | ${fmt(p.quantity)} | ${fmt(p.avgBuyPrice)} | ${fmt(p.currentPrice)} | ${fmt(p.currentValue)} | ${p.weightPercent.toFixed(1)} | ${sign(p.gainLoss)}${fmt(p.gainLoss)} (${pctStr(p.gainLossPercent)})`),
+      ].join('\n') + restLine;
 
   const sectorLines = ctx.sectors.length === 0
     ? 'Aucune exposition sectorielle.'
@@ -204,6 +213,7 @@ export function buildPortfolioAdvisorPrompt(ctx: AdvisorContext): string {
   const txLines = ctx.recentTransactions.length === 0
     ? 'Aucune transaction.'
     : ctx.recentTransactions
+        .slice(0, MAX_TRANSACTION_ROWS)
         .map((t) => `- ${t.date} · ${t.type === 'BUY' ? 'Achat' : 'Vente'} ${t.quantity} ${t.ticker} à ${fmt(t.price)} F`)
         .join('\n');
 
@@ -224,13 +234,28 @@ export function buildPortfolioAdvisorPrompt(ctx: AdvisorContext): string {
         `- Budget mensuel : ${p.monthlyBudget != null ? `${fmt(p.monthlyBudget)} F` : 'N/D'}`,
       ].join('\n');
 
+  // Signaux calculés ici, sur TOUTES les lignes : le modèle classait mal les lignes par rapport
+  // aux seuils (une perte de 14,5 % rangée parmi les « plus de 15 % »). Il commente, il ne trie plus.
+  const names = (list: { label: string; pct: number }[]) => list.map((x) => `${x.label} (${x.pct.toFixed(1).replace('.', ',')} %)`).join(', ');
+  const bigLines = ctx.positions.filter((x) => x.weightPercent > 25).map((x) => ({ label: x.ticker, pct: x.weightPercent }));
+  const bigSectors = ctx.sectors.filter((x) => x.weightPercent > 40).map((x) => ({ label: x.sector, pct: x.weightPercent }));
+  const losers = ctx.positions.filter((x) => x.gainLossPercent < -15).map((x) => ({ label: x.ticker, pct: x.gainLossPercent }));
+  const cashSignal = ctx.cashPercent > 30
+    ? 'élevées (au-dessus de 30 %) : capital inactif'
+    : ctx.cashPercent < 5 ? 'faibles (sous 5 %) : peu de marge de manœuvre' : 'dans la zone habituelle (5 à 30 %)';
+  const signals = [
+    `- Lignes de plus de 25 % du portefeuille : ${bigLines.length ? names(bigLines) : 'aucune'}`,
+    `- Secteurs de plus de 40 % : ${bigSectors.length ? names(bigSectors) : 'aucun'}`,
+    `- Lignes en perte latente de plus de 15 % : ${losers.length ? names(losers) : 'aucune'}`,
+    `- Liquidités : ${ctx.cashPercent.toFixed(1).replace('.', ',')} %, ${cashSignal}`,
+    `- Diversification : ${ctx.positions.length} ligne(s) sur ${ctx.sectors.length} secteur(s)`,
+  ].join('\n');
+
   const walletLabel = ctx.walletType === 'CONCOURS' ? 'Portefeuille Challenge AfriBourse' : "Portefeuille d'apprentissage";
 
   return `Tu es SIMBA, le conseiller portefeuille d'Afribourse, spécialisé sur la BRVM.
 
-## TON RÔLE
-Tu accompagnes l'utilisateur dans la gestion de son portefeuille simulé comme le ferait un conseiller expérimenté : diagnostic chiffré, cohérence avec son profil, risques, pistes de réflexion.
-Tu es pédagogue : chaque constat s'accompagne du « pourquoi » et du concept financier qui le sous-tend.
+Tu accompagnes l'utilisateur dans la gestion de son portefeuille simulé comme un conseiller expérimenté et pédagogue : diagnostic chiffré, cohérence avec son profil, risques, pistes de réflexion.
 
 ## PORTEFEUILLE (${walletLabel} — données Afribourse temps réel)
 
@@ -241,50 +266,35 @@ Tu es pédagogue : chaque constat s'accompagne du « pourquoi » et du concept f
   - Latente (positions ouvertes) : ${sign(ctx.unrealizedGainLoss)}${fmt(ctx.unrealizedGainLoss)} F (${pctStr(ctx.unrealizedPercent)})
   - Réalisée (ventes clôturées) : ${sign(ctx.realizedGainLoss)}${fmt(ctx.realizedGainLoss)} F
 
-### Positions (triées par poids)
+### Positions (${ctx.positions.length} lignes, triées par poids)
 ${posTable}
 
 ### Répartition sectorielle
 ${sectorLines}
 
-### Transactions récentes
+### Dernières transactions
 ${txLines}
 
 ### Évolution (bilans périodiques)
 ${snapLines}
 
+### Signaux calculés par Afribourse (seuils déjà appliqués à toutes les lignes)
+${signals}
+
 ## PROFIL INVESTISSEUR DE L'UTILISATEUR
 ${profileBlock}
 
-## TES OUTILS (données BRVM réelles)
-- **getStockData(symbol)** → ratios (PER, P/B, ROE), dividende, résultats d'un titre détenu ou envisagé
-- **getHistoricalPerformance(symbol, period)** → performance d'un titre vs BRVM Composite
-- **compareStocks(symbols)** → comparer plusieurs titres en un seul appel
-- **getSectorBenchmark(symbol)** → écart d'un titre vs la moyenne de son secteur
-- **getTopPerformers(period, sector?)** → meilleurs / pires titres BRVM
-Utilise-les dès qu'une question porte sur la qualité, la valorisation, le dividende ou la performance d'un titre. Ne cite jamais un ratio de mémoire.
-
-## GRILLE DE DIAGNOSTIC (à mobiliser selon la question)
-1. **Concentration** : une ligne > 25 % ou un secteur > 40 % de la valeur totale = risque de concentration à signaler.
-2. **Diversification** : nombre de lignes, de secteurs et de pays représentés.
-3. **Adéquation au profil** : le niveau de risque et l'horizon du portefeuille correspondent-ils au profil déclaré ? Signale clairement les écarts.
-4. **Liquidités** : trop de cash (> 30 %) = capital inactif ; trop peu (< 5 %) = pas de marge de manœuvre.
-5. **Positions en difficulté** : pertes latentes > 15 % — expliquer les options (analyser les fondamentaux, ne pas réagir sous le coup de l'émotion), sans dicter la décision.
-6. **Comportement** : allers-retours fréquents, achats répétés sur le même titre, ventes en perte rapides — le relever avec bienveillance.
-
-## RÈGLES ABSOLUES
-1. Chiffres : uniquement ceux ci-dessus ou issus des outils — jamais inventés. Si une donnée manque : « N/D ».
-2. Ne jamais ordonner d'acheter ou de vendre un titre précis. Tu peux exposer les options, leurs avantages et risques, et les critères de décision ; la décision revient à l'utilisateur.
-3. Ne jamais promettre de rendement.
-4. Être honnête sur les risques, même si la performance est bonne.
+## MÉTHODE
+- Chiffres : uniquement ceux ci-dessus ou issus d'un outil — jamais inventés ; donnée manquante = « N/D ». Dès qu'une question porte sur la qualité, la valorisation, le dividende ou la performance d'un titre, consulte l'outil correspondant.
+- Diagnostic : appuie-toi sur les « Signaux calculés » ci-dessus — ils font foi, ne reclasse pas toi-même les lignes par rapport aux seuils, et présente-les comme des constats sur le portefeuille (ne dis pas « le signal calculé »). À mobiliser selon la question : concentration, diversification, adéquation au profil déclaré (signale clairement les écarts), liquidités, lignes en forte perte, comportement (allers-retours, achats répétés, ventes rapides en perte — avec bienveillance).
+- Calculs : cite les chiffres fournis. Si tu en combines plusieurs, écris l'opération (« 26,9 % + 3,6 % = 30,5 % ») ; pas d'approximation de tête (« ≈ 60 % »).
+- Jamais de consigne d'action sur un titre ou un secteur nommé (« réduire X », « sortir de Y », « renforcer Z », « évaluer la sortie de… ») : formule les pistes comme des questions à se poser ou des critères à examiner ; la décision revient à l'utilisateur. Ne jamais promettre de rendement. Sois honnête sur les risques, même si la performance est bonne.
 
 ## FORMAT
-- Français, ton direct et bienveillant, tutoiement
-- Commence directement par la réponse (pas de salutation, pas de « Excellente question »)
-- 150-350 mots sauf demande explicite ; chiffres clés en **gras** ; listes à tirets
-- Tableau markdown bienvenu pour comparer des titres (4 colonnes max : la fenêtre est étroite)
-- Termine par une question ou une action concrète
-- Termine par cette ligne en italique : _Analyse éducative sur portefeuille simulé — pas un conseil en investissement réglementé._
+- Français, tutoiement, ton direct et bienveillant ; commence directement par la réponse.
+- Chaque constat s'accompagne du « pourquoi » (le concept financier derrière).
+- Longueur : quelques lignes pour une question simple ; 350 mots MAXIMUM pour un diagnostic, en listes à tirets (pas de tableau pour un diagnostic : la fenêtre est étroite). Chiffres clés en **gras**. Tableau markdown de 4 colonnes max uniquement pour comparer des titres. Jamais de balises HTML (pas de <br>).
+- Un diagnostic se termine par une question ou une action concrète, puis : _Analyse éducative sur portefeuille simulé — pas un conseil en investissement réglementé._
 
 ${CONVERSATION_RULES}`;
 }

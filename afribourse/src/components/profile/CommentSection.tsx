@@ -40,7 +40,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center py-4 text-gray-600">
+            <div className="flex items-center justify-center py-4 text-slate-600">
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
                 Chargement des commentaires...
             </div>
@@ -63,7 +63,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
         <div className="space-y-4">
             {/* Comment Input */}
             <div className="flex gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
+                <div className="w-10 h-10 rounded-full bg-navy-700 flex items-center justify-center text-white font-bold text-sm">
                     {userInitials}
                 </div>
                 <div className="flex-1">
@@ -73,13 +73,13 @@ export default function CommentSection({ postId }: CommentSectionProps) {
                         onChange={(e) => setCommentText(e.target.value)}
                         rows={2}
                         disabled={!isLoggedIn}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                        className="w-full px-4 py-2 border border-navy-700/15 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none text-sm disabled:bg-slate-100 disabled:cursor-not-allowed"
                     />
                     <div className="flex justify-end mt-2">
                         <button
                             onClick={() => handleSubmit(replyTo || undefined)}
                             disabled={isPending || !commentText.trim() || !isLoggedIn}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm"
+                            className="px-4 py-2 bg-navy-700 text-white font-semibold rounded-lg hover:bg-navy-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm"
                         >
                             {isPending ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -94,11 +94,11 @@ export default function CommentSection({ postId }: CommentSectionProps) {
 
             {/* Reply indicator */}
             {replyTo && (
-                <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
+                <div className="flex items-center gap-2 text-sm text-navy-700 bg-navy-700/[0.06] px-3 py-2 rounded-lg">
                     <span>Répondre au commentaire</span>
                     <button
                         onClick={() => setReplyTo(null)}
-                        className="text-gray-500 hover:text-gray-700"
+                        className="text-slate-500 hover:text-slate-700"
                     >
                         ✕
                     </button>
@@ -109,23 +109,23 @@ export default function CommentSection({ postId }: CommentSectionProps) {
             <div className="space-y-4">
                 {comments?.data?.map((comment: any) => (
                     <div key={comment.id} className="flex gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm">
+                        <div className="w-10 h-10 rounded-full bg-navy-700 flex items-center justify-center text-white font-bold text-sm">
                             {comment.author.name?.[0]}{comment.author.lastname?.[0]}
                         </div>
                         <div className="flex-1">
-                            <div className="bg-gray-50 rounded-lg p-3">
+                            <div className="bg-navy-700/[0.04] rounded-xl p-3">
                                 <div className="flex items-center gap-2 mb-1">
-                                    <span className="font-semibold text-gray-900 text-sm">
+                                    <span className="font-semibold text-navy-700 text-sm">
                                         {comment.author.name} {comment.author.lastname}
                                     </span>
                                     {comment.author.profile?.verified_investor && (
-                                        <CheckCircle className="w-3 h-3 text-blue-600" />
+                                        <CheckCircle className="w-3 h-3 text-brand-500" />
                                     )}
-                                    <span className="text-xs text-gray-500">
+                                    <span className="text-xs text-slate-500">
                                         {new Date(comment.created_at).toLocaleDateString('fr-FR')}
                                     </span>
                                 </div>
-                                <p className="text-gray-700 text-sm">{comment.content}</p>
+                                <p className="text-slate-700 text-sm">{comment.content}</p>
                             </div>
 
                             {/* Replies */}
@@ -133,19 +133,19 @@ export default function CommentSection({ postId }: CommentSectionProps) {
                                 <div className="ml-4 mt-3 space-y-3">
                                     {comment.replies.map((reply: any) => (
                                         <div key={reply.id} className="flex gap-2">
-                                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-600 flex items-center justify-center text-white font-bold text-xs">
+                                            <div className="w-8 h-8 rounded-full bg-navy-600 flex items-center justify-center text-white font-bold text-xs">
                                                 {reply.author.name?.[0]}{reply.author.lastname?.[0]}
                                             </div>
-                                            <div className="flex-1 bg-gray-50 rounded-lg p-2">
+                                            <div className="flex-1 bg-navy-700/[0.04] rounded-xl p-2">
                                                 <div className="flex items-center gap-2 mb-1">
-                                                    <span className="font-semibold text-gray-900 text-xs">
+                                                    <span className="font-semibold text-navy-700 text-xs">
                                                         {reply.author.name} {reply.author.lastname}
                                                     </span>
-                                                    <span className="text-xs text-gray-500">
+                                                    <span className="text-xs text-slate-500">
                                                         {new Date(reply.created_at).toLocaleDateString('fr-FR')}
                                                     </span>
                                                 </div>
-                                                <p className="text-gray-700 text-xs">{reply.content}</p>
+                                                <p className="text-slate-700 text-xs">{reply.content}</p>
                                             </div>
                                         </div>
                                     ))}
@@ -155,7 +155,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
                             {isLoggedIn && (
                                 <button
                                     onClick={() => setReplyTo(comment.id)}
-                                    className="text-xs text-blue-600 hover:text-blue-700 mt-2"
+                                    className="text-xs font-semibold text-navy-700 hover:text-brand-700 mt-2"
                                 >
                                     Répondre
                                 </button>
@@ -166,7 +166,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
             </div>
 
             {(!comments?.data || comments.data.length === 0) && (
-                <p className="text-center text-gray-500 text-sm py-4">
+                <p className="text-center text-slate-500 text-sm py-4">
                     Aucun commentaire. Soyez le premier à commenter !
                 </p>
             )}

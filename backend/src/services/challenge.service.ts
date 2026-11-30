@@ -1,5 +1,6 @@
 // src/services/challenge.service.ts
 import { prisma } from '../config/database';
+import { invalidatePortfolioHistory } from './cache.service';
 import type { WalletStatus, Prisma } from '@prisma/client';
 
 // ============= TYPES =============
@@ -36,7 +37,7 @@ const CHALLENGE_COMMUNITY_SLUG = '-challenge-afribourse-le-hub-de-lelite';
  * Vérifie si on est un weekend (samedi ou dimanche)
  */
 export function isWeekend(date: Date = new Date()): boolean {
-    const day = date.getDay();
+    const day = date.getUTCDay(); // jour GMT (heure de la BRVM)
     return day === 0 || day === 6; // 0 = dimanche, 6 = samedi
 }
 
@@ -107,6 +108,7 @@ export async function createChallengeWallet(userId: string) {
             is_weekend_locked: false,
         },
     });
+    await invalidatePortfolioHistory(userId);
 
     return wallet;
 }
@@ -187,6 +189,7 @@ export async function enrollInChallenge(userId: string, data: EnrollmentData) {
 
         return { participant, wallet, communityId: community?.id };
     });
+    await invalidatePortfolioHistory(userId);
 
     return result;
 }
@@ -345,6 +348,8 @@ export async function banParticipant(userId: string, reason: string, adminId: st
         // await tx.moderationLog.create({...});
     });
 
+    await invalidatePortfolioHistory(userId);
+
     return { success: true, message: 'Participant banni avec succès' };
 }
 
@@ -372,6 +377,7 @@ export async function unbanParticipant(userId: string, adminId: string) {
             },
         });
     });
+    await invalidatePortfolioHistory(userId);
 
     return { success: true, message: 'Participant débanni avec succès' };
 }

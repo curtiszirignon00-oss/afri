@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../lib/sanitize';
 import { Brain, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 
 interface Props {
@@ -9,8 +10,8 @@ interface Props {
 }
 
 const MODE_CONFIG = {
-  intro:    { bg: 'bg-blue-50',    border: 'border-blue-200',    text: 'text-blue-800',    muted: 'text-blue-500',   btn: 'bg-blue-500 hover:bg-blue-400 text-white',    avatar: 'bg-blue-100 border-blue-200',    icon: 'text-blue-500' },
-  feedback: { bg: 'bg-violet-50',  border: 'border-violet-200',  text: 'text-violet-900',  muted: 'text-violet-500', btn: 'bg-violet-600 hover:bg-violet-500 text-white', avatar: 'bg-violet-100 border-violet-200', icon: 'text-violet-500' },
+  intro:    { bg: 'bg-navy-50',    border: 'border-navy-700/15',    text: 'text-navy-700',    muted: 'text-brand-500',   btn: 'bg-navy-700 hover:bg-navy-800 text-white',    avatar: 'bg-navy-50 border-navy-700/15',    icon: 'text-brand-500' },
+  feedback: { bg: 'bg-navy-50',  border: 'border-navy-700/15',  text: 'text-navy-700',  muted: 'text-brand-500', btn: 'bg-navy-700 hover:bg-navy-800 text-white', avatar: 'bg-navy-50 border-navy-700/15', icon: 'text-brand-500' },
   recap:    { bg: 'bg-amber-50',   border: 'border-amber-200',   text: 'text-amber-900',   muted: 'text-amber-600',  btn: 'bg-amber-500 hover:bg-amber-400 text-white',  avatar: 'bg-amber-100 border-amber-200',  icon: 'text-amber-500' },
 };
 
@@ -29,7 +30,7 @@ export default function KofiBubble({ message, loading, mode = 'feedback', onRequ
             <p className={`text-xs font-bold uppercase tracking-wider ${cfg.text}`}>Simba</p>
             <Sparkles className={`w-3 h-3 ${cfg.muted}`} />
           </div>
-          <p className="text-[10px] text-gray-400">Analyste IA BRVM</p>
+          <p className="text-[10px] text-slate-400">Analyste IA BRVM</p>
         </div>
       </div>
 
@@ -42,7 +43,7 @@ export default function KofiBubble({ message, loading, mode = 'feedback', onRequ
       ) : message ? (
         <div
           className={`text-sm ${cfg.text} leading-relaxed whitespace-pre-line`}
-          dangerouslySetInnerHTML={{ __html: message.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }}
+          dangerouslySetInnerHTML={{ __html: escapeHtml(message).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }}
         />
       ) : null}
 

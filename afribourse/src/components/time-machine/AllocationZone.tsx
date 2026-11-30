@@ -34,7 +34,7 @@ export default function AllocationZone({
   return (
     <div className="space-y-3">
       {/* Account summary */}
-      <div className="bg-gray-50 border border-gray-100 rounded-xl p-4 space-y-3">
+      <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
             <div className="flex items-center gap-1.5 mb-1">
@@ -51,19 +51,19 @@ export default function AllocationZone({
             )}
           </div>
 
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-3">
+          <div className="bg-navy-50 border border-navy-700/15 rounded-xl p-3">
             <div className="flex items-center gap-1.5 mb-1">
-              <Briefcase className="w-3.5 h-3.5 text-violet-500" />
-              <p className="text-[9px] font-bold text-violet-600 uppercase tracking-widest">Portefeuille</p>
+              <Briefcase className="w-3.5 h-3.5 text-brand-500" />
+              <p className="text-[9px] font-bold text-navy-700 uppercase tracking-widest">Portefeuille</p>
             </div>
-            <p className="text-base font-extrabold text-violet-600 tabular-nums">
+            <p className="text-base font-extrabold text-navy-700 tabular-nums">
               {Math.round(portfolioValue).toLocaleString('fr-FR')} F
             </p>
             {/* Évolution des positions héritées au prix courant */}
             {inheritedEvolution !== null && (
               <div className={`mt-1 inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                 inheritedEvolution >= 0
-                  ? 'bg-emerald-100 text-emerald-700'
+                  ? 'bg-green-100 text-green-700'
                   : 'bg-red-100 text-red-600'
               }`}>
                 {inheritedEvolution >= 0
@@ -74,16 +74,16 @@ export default function AllocationZone({
               </div>
             )}
             {totalAccount > 0 && (
-              <div className="mt-1.5 h-1 bg-violet-100 rounded-full overflow-hidden">
-                <div className="h-full bg-violet-400 rounded-full transition-all duration-500" style={{ width: `${pfPct}%` }} />
+              <div className="mt-1.5 h-1 bg-navy-50 rounded-full overflow-hidden">
+                <div className="h-full bg-navy-400 rounded-full transition-all duration-500" style={{ width: `${pfPct}%` }} />
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-gray-200 pt-2">
-          <p className="text-xs text-gray-500 font-semibold">Total compte</p>
-          <p className="text-sm font-extrabold text-gray-900 tabular-nums">
+        <div className="flex items-center justify-between border-t border-slate-200 pt-2">
+          <p className="text-xs text-slate-500 font-semibold">Total compte</p>
+          <p className="text-sm font-extrabold text-navy-900 tabular-nums">
             {Math.round(totalAccount).toLocaleString('fr-FR')} FCFA
           </p>
         </div>

@@ -9,7 +9,6 @@ import {
     BookOpen,
     Wallet,
     Eye,
-    EyeOff,
     Lock,
     ChevronRight,
     Star,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Card } from '../ui';
 import { ShareButton, ShareModal } from '../share';
 import { useShare } from '../../hooks/useShare';
 import { useUpdatePrivacySettings } from '../../hooks/useOnboarding';
@@ -107,15 +105,6 @@ function formatCurrency(amount: number): string {
     }).format(amount) + ' FCFA';
 }
 
-// Get level color based on level
-function getLevelColor(level: number): string {
-    if (level >= 50) return 'from-yellow-400 to-amber-500'; // Legendary
-    if (level >= 30) return 'from-purple-400 to-indigo-500'; // Epic
-    if (level >= 20) return 'from-blue-400 to-cyan-500'; // Rare
-    if (level >= 10) return 'from-green-400 to-emerald-500'; // Uncommon
-    return 'from-gray-400 to-gray-500'; // Common
-}
-
 // Get level title
 function getLevelTitle(level: number): string {
     if (level >= 50) return 'Légendaire';
@@ -168,16 +157,16 @@ export default function ProfileStats({
     const blurClass = 'blur-sm select-none';
 
     return (
-        <Card className="p-6">
+        <section className="py-6">
             <div className="flex items-center justify-between mb-5">
-                <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                    <Trophy className="w-5 h-5 text-amber-500" />
+                <h3 className="font-extrabold text-navy-700 flex items-center gap-2">
+                    <Trophy className="w-5 h-5 text-brand-500" aria-hidden="true" />
                     Progression
                 </h3>
                 {isOwnProfile && (
                     <button
                         onClick={() => setShowVisibilityModal(true)}
-                        className="text-xs text-gray-500 hover:text-indigo-600 flex items-center gap-1"
+                        className="text-xs font-semibold text-slate-500 hover:text-brand-700 flex items-center gap-1"
                     >
                         <Eye className="w-3 h-3" />
                         Visibilité
@@ -189,46 +178,46 @@ export default function ProfileStats({
                 {/* Level & XP Section */}
                 <div className="relative">
                     {!showLevel && !isOwnProfile ? (
-                        <div className="flex items-center justify-center py-4 bg-gray-50 rounded-xl">
-                            <Lock className="w-4 h-4 text-gray-400 mr-2" />
-                            <span className="text-sm text-gray-500">Information privée</span>
+                        <div className="flex items-center justify-center py-4 bg-navy-700/[0.03] rounded-xl">
+                            <Lock className="w-4 h-4 text-slate-400 mr-2" />
+                            <span className="text-sm text-slate-500">Information privée</span>
                         </div>
                     ) : (
-                        <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4">
+                        <div className="bg-navy-700/[0.03] rounded-xl p-4">
                             <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-3">
-                                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getLevelColor(level)} flex items-center justify-center text-white font-bold text-lg shadow-lg`}>
+                                    <div className="w-12 h-12 rounded-xl bg-navy-700 flex items-center justify-center text-brand-400 font-extrabold text-lg">
                                         {level}
                                     </div>
                                     <div>
-                                        <div className="font-semibold text-gray-900">Niveau {level}</div>
-                                        <div className="text-sm text-gray-600">{getLevelTitle(level)}</div>
+                                        <div className="font-extrabold text-navy-700">Niveau {level}</div>
+                                        <div className="text-sm text-slate-600">{getLevelTitle(level)}</div>
                                     </div>
                                 </div>
                                 {(showXp || isOwnProfile) && (
                                     <div className="text-right">
                                         <div className={`flex items-center gap-1 ${!showXp && !isOwnProfile ? blurClass : ''}`}>
-                                            <Zap className="w-4 h-4 text-amber-500" />
-                                            <span className="font-bold text-gray-900">{formatNumber(totalXp)}</span>
+                                            <Zap className="w-4 h-4 text-brand-500" aria-hidden="true" />
+                                            <span className="font-bold text-navy-700">{formatNumber(totalXp)}</span>
                                         </div>
-                                        <div className="text-xs text-gray-500">XP total</div>
+                                        <div className="text-xs text-slate-500">XP total</div>
                                     </div>
                                 )}
                             </div>
 
                             {/* Progress bar to next level */}
                             <div className="mt-2">
-                                <div className="flex justify-between text-xs text-gray-600 mb-1">
+                                <div className="flex justify-between text-xs text-slate-600 mb-1">
                                     <span>Prochain : Niv. {level + 1}</span>
                                     <span>{Math.round(progressPercent)}%</span>
                                 </div>
-                                <div className="h-2 bg-white/50 rounded-full overflow-hidden">
+                                <div className="h-2 bg-navy-700/10 rounded-full overflow-hidden">
                                     <div
-                                        className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500"
+                                        className="h-full bg-brand-500 rounded-full transition-all duration-500"
                                         style={{ width: `${progressPercent}%` }}
                                     />
                                 </div>
-                                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                                <div className="flex justify-between text-xs text-slate-500 mt-1">
                                     <span>{formatNumber(totalXp)} XP</span>
                                     <span>{formatNumber(xpLevelEnd)} XP</span>
                                 </div>
@@ -240,29 +229,29 @@ export default function ProfileStats({
                 {/* Streak Section */}
                 <div className="relative">
                     {!showStreak && !isOwnProfile ? (
-                        <div className="flex items-center justify-center py-4 bg-gray-50 rounded-xl">
-                            <Lock className="w-4 h-4 text-gray-400 mr-2" />
-                            <span className="text-sm text-gray-500">Information privée</span>
+                        <div className="flex items-center justify-center py-4 bg-navy-700/[0.03] rounded-xl">
+                            <Lock className="w-4 h-4 text-slate-400 mr-2" />
+                            <span className="text-sm text-slate-500">Information privée</span>
                         </div>
                     ) : (
-                        <div className="flex items-center justify-between p-4 bg-orange-50 rounded-xl">
+                        <div className="flex items-center justify-between p-4 bg-brand-50/70 rounded-xl">
                             <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${currentStreak > 0 ? 'bg-orange-500' : 'bg-gray-300'}`}>
-                                    <Flame className={`w-5 h-5 ${currentStreak > 0 ? 'text-white' : 'text-gray-500'}`} />
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${currentStreak > 0 ? 'bg-brand-500' : 'bg-navy-700/10'}`}>
+                                    <Flame className={`w-5 h-5 ${currentStreak > 0 ? 'text-navy-900' : 'text-slate-400'}`} />
                                 </div>
                                 <div>
-                                    <div className="font-semibold text-gray-900">
+                                    <div className="font-extrabold text-navy-700">
                                         {currentStreak} jour{currentStreak > 1 ? 's' : ''}
                                     </div>
-                                    <div className="text-xs text-gray-600">Streak actuel</div>
+                                    <div className="text-xs text-slate-600">Streak actuel</div>
                                 </div>
                             </div>
                             <div className="text-right">
                                 <div className="flex items-center gap-1">
-                                    <Star className="w-4 h-4 text-amber-500" />
-                                    <span className="font-bold text-gray-900">{longestStreak}</span>
+                                    <Star className="w-4 h-4 text-brand-500" aria-hidden="true" />
+                                    <span className="font-bold text-navy-700">{longestStreak}</span>
                                 </div>
-                                <div className="text-xs text-gray-500">Record</div>
+                                <div className="text-xs text-slate-500">Record</div>
                             </div>
                         </div>
                     )}
@@ -270,39 +259,39 @@ export default function ProfileStats({
 
                 {/* Learning Progress */}
                 {learningProgress && (
-                    <div className="p-4 bg-blue-50 rounded-xl">
+                    <div className="p-4 bg-navy-700/[0.03] rounded-xl">
                         <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
-                                <BookOpen className="w-5 h-5 text-blue-600" />
-                                <span className="font-medium text-gray-900">Apprentissage</span>
+                                <BookOpen className="w-5 h-5 text-brand-600" aria-hidden="true" />
+                                <span className="font-medium text-navy-700">Apprentissage</span>
                             </div>
                             <Link
                                 to="/learn"
-                                className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                                className="text-xs font-semibold text-navy-700 hover:text-brand-700 flex items-center gap-1"
                             >
                                 Continuer
                                 <ChevronRight className="w-3 h-3" />
                             </Link>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
-                            <div className="bg-white/60 rounded-lg p-3">
-                                <div className="text-2xl font-bold text-blue-600">
+                            <div className="bg-white rounded-lg p-3">
+                                <div className="text-2xl font-extrabold text-navy-700 tabular-nums">
                                     {learningProgress.completedModules}/{learningProgress.totalModules}
                                 </div>
-                                <div className="text-xs text-gray-600">Modules complétés</div>
+                                <div className="text-xs text-slate-600">Modules complétés</div>
                             </div>
-                            <div className="bg-white/60 rounded-lg p-3">
-                                <div className="text-2xl font-bold text-green-600">
+                            <div className="bg-white rounded-lg p-3">
+                                <div className="text-2xl font-extrabold text-navy-700 tabular-nums">
                                     {learningProgress.averageScore}%
                                 </div>
-                                <div className="text-xs text-gray-600">Score moyen quiz</div>
+                                <div className="text-xs text-slate-600">Score moyen quiz</div>
                             </div>
                         </div>
                         {/* Progress bar */}
                         <div className="mt-3">
-                            <div className="h-2 bg-white/50 rounded-full overflow-hidden">
+                            <div className="h-2 bg-navy-700/10 rounded-full overflow-hidden">
                                 <div
-                                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full"
+                                    className="h-full bg-brand-500 rounded-full"
                                     style={{ width: `${(learningProgress.completedModules / learningProgress.totalModules) * 100}%` }}
                                 />
                             </div>
@@ -314,16 +303,16 @@ export default function ProfileStats({
                 {portfolioData && (
                     <div className="relative">
                         {!showPortfolio && !isOwnProfile ? (
-                            <div className="flex items-center justify-center py-4 bg-gray-50 rounded-xl">
-                                <Lock className="w-4 h-4 text-gray-400 mr-2" />
-                                <span className="text-sm text-gray-500">Portefeuille privé</span>
+                            <div className="flex items-center justify-center py-4 bg-navy-700/[0.03] rounded-xl">
+                                <Lock className="w-4 h-4 text-slate-400 mr-2" />
+                                <span className="text-sm text-slate-500">Portefeuille privé</span>
                             </div>
                         ) : (
-                            <div className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl">
+                            <div className="p-4 bg-navy-700/[0.03] rounded-xl">
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-2">
-                                        <Wallet className="w-5 h-5 text-green-600" />
-                                        <span className="font-medium text-gray-900">Performance simulée</span>
+                                        <Wallet className="w-5 h-5 text-brand-600" aria-hidden="true" />
+                                        <span className="font-medium text-navy-700">Performance simulée</span>
                                     </div>
                                     {isOwnProfile && showPortfolio && (
                                         <ShareButton
@@ -351,13 +340,13 @@ export default function ProfileStats({
                                 {/* Chiffre principal + ROI + sparkline */}
                                 <div className="flex items-end justify-between gap-3">
                                     <div>
-                                        <div className="text-2xl font-bold text-gray-900">
+                                        <div className="text-2xl font-bold text-navy-700">
                                             {formatCurrency(portfolioData.totalValue)}
                                         </div>
                                         <div className={`flex items-center gap-1 mt-1 text-sm font-medium ${portfolioData.gainLoss >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                                             {portfolioData.gainLoss >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
                                             <span>{portfolioData.gainLoss >= 0 ? '+' : ''}{portfolioData.gainLossPercent.toFixed(2)}%</span>
-                                            <span className="text-gray-400">·</span>
+                                            <span className="text-slate-400">·</span>
                                             <span>{portfolioData.gainLoss >= 0 ? '+' : ''}{formatCurrency(portfolioData.gainLoss)}</span>
                                         </div>
                                     </div>
@@ -368,24 +357,24 @@ export default function ProfileStats({
 
                                 {/* Deux métriques : liquidités + nombre de positions */}
                                 <div className="grid grid-cols-2 gap-2 mt-3">
-                                    <div className="bg-white/60 rounded-lg px-3 py-2">
-                                        <div className="text-sm font-semibold text-gray-900">{formatCurrency(portfolioData.cashBalance ?? 0)}</div>
-                                        <div className="text-xs text-gray-500">Liquidités</div>
+                                    <div className="bg-white rounded-lg px-3 py-2">
+                                        <div className="text-sm font-extrabold text-navy-700">{formatCurrency(portfolioData.cashBalance ?? 0)}</div>
+                                        <div className="text-xs text-slate-500">Liquidités</div>
                                     </div>
-                                    <div className="bg-white/60 rounded-lg px-3 py-2">
-                                        <div className="text-sm font-semibold text-gray-900">{positions.length}</div>
-                                        <div className="text-xs text-gray-500">Position{positions.length > 1 ? 's' : ''}</div>
+                                    <div className="bg-white rounded-lg px-3 py-2">
+                                        <div className="text-sm font-extrabold text-navy-700">{positions.length}</div>
+                                        <div className="text-xs text-slate-500">Position{positions.length > 1 ? 's' : ''}</div>
                                     </div>
                                 </div>
 
                                 <Link
                                     to="/dashboard"
-                                    className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-green-700 hover:text-green-800"
+                                    className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-brand-700"
                                 >
                                     Voir le détail sur le Dashboard
                                     <ChevronRight className="w-3 h-3" />
                                 </Link>
-                                <p className="mt-2 text-[11px] text-gray-400 leading-snug">
+                                <p className="mt-2 text-[11px] text-slate-400 leading-snug">
                                     Portefeuille virtuel · simulation pédagogique. Ne reflète pas une performance réelle.
                                 </p>
                             </div>
@@ -397,21 +386,21 @@ export default function ProfileStats({
                 {(watchlist.length > 0 || (!isOwnProfile && !showWatchlist)) && (
                     <div className="relative">
                         {!showWatchlist && !isOwnProfile ? (
-                            <div className="flex items-center justify-center py-4 bg-gray-50 rounded-xl">
-                                <Lock className="w-4 h-4 text-gray-400 mr-2" />
-                                <span className="text-sm text-gray-500">Watchlist privée</span>
+                            <div className="flex items-center justify-center py-4 bg-navy-700/[0.03] rounded-xl">
+                                <Lock className="w-4 h-4 text-slate-400 mr-2" />
+                                <span className="text-sm text-slate-500">Watchlist privée</span>
                             </div>
                         ) : watchlist.length > 0 ? (
-                            <div className="p-4 bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl">
+                            <div className="p-4 bg-navy-700/[0.03] rounded-xl">
                                 <div className="flex items-center justify-between mb-3">
                                     <div className="flex items-center gap-2">
-                                        <Bookmark className="w-5 h-5 text-amber-600" />
-                                        <span className="font-medium text-gray-900">Actions suivies</span>
+                                        <Bookmark className="w-5 h-5 text-brand-600" aria-hidden="true" />
+                                        <span className="font-medium text-navy-700">Actions suivies</span>
                                     </div>
                                     {isOwnProfile && (
                                         <Link
                                             to="/markets"
-                                            className="text-xs text-amber-600 hover:text-amber-700 flex items-center gap-1"
+                                            className="text-xs font-semibold text-navy-700 hover:text-brand-700 flex items-center gap-1"
                                         >
                                             Marché
                                             <ChevronRight className="w-3 h-3" />
@@ -423,13 +412,13 @@ export default function ProfileStats({
                                         <Link
                                             key={item.ticker}
                                             to={`/markets?ticker=${item.ticker}`}
-                                            className="inline-flex items-center px-3 py-1.5 bg-white/70 hover:bg-white rounded-lg text-sm font-medium text-gray-700 border border-amber-200 hover:border-amber-400 transition-colors cursor-pointer"
+                                            className="inline-flex items-center px-3 py-1.5 bg-white rounded-lg text-sm font-mono font-bold text-navy-700 border border-navy-700/15 hover:border-brand-500 transition-colors cursor-pointer"
                                         >
                                             {item.ticker}
                                         </Link>
                                     ))}
                                     {watchlist.length > 8 && (
-                                        <span className="inline-flex items-center px-3 py-1.5 text-xs text-amber-600 font-medium">
+                                        <span className="inline-flex items-center px-3 py-1.5 text-xs text-brand-700 font-semibold">
                                             +{watchlist.length - 8} autres
                                         </span>
                                     )}
@@ -455,7 +444,7 @@ export default function ProfileStats({
                     onClose={() => setShowVisibilityModal(false)}
                 />
             )}
-        </Card>
+        </section>
     );
 }
 
@@ -523,42 +512,42 @@ function VisibilitySettingsModal({ investorProfile, onClose }: VisibilitySetting
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-navy-900/60" onClick={onClose}>
             <div
-                className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden"
+                className="bg-white rounded-2xl w-full max-w-md mx-4 overflow-hidden border border-navy-700/10"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
                 <div className="flex items-center justify-between p-5 border-b">
-                    <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                        <Eye className="w-5 h-5 text-indigo-600" />
+                    <h3 className="text-lg font-extrabold text-navy-700 flex items-center gap-2">
+                        <Eye className="w-5 h-5 text-brand-500" aria-hidden="true" />
                         Visibilité du profil
                     </h3>
-                    <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg">
-                        <X className="w-5 h-5 text-gray-500" />
+                    <button onClick={onClose} className="p-1 hover:bg-navy-700/[0.05] rounded-lg">
+                        <X className="w-5 h-5 text-slate-500" />
                     </button>
                 </div>
 
                 {/* Body */}
                 <div className="p-5 space-y-4 max-h-[60vh] overflow-y-auto">
-                    <p className="text-sm text-gray-500 mb-2">
+                    <p className="text-sm text-slate-500 mb-2">
                         Choisissez les informations visibles par les autres utilisateurs.
                     </p>
                     {toggleGroups.map((group) => (
                         <div key={group.title}>
-                            <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1 px-3">
+                            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 px-3">
                                 {group.title}
                             </h4>
                             <div className="space-y-0.5">
                                 {group.toggles.map(({ key, label, description }) => (
                                     <label
                                         key={key}
-                                        className="flex items-center justify-between py-3 px-3 rounded-lg hover:bg-gray-50 cursor-pointer"
+                                        className="flex items-center justify-between py-3 px-3 rounded-lg hover:bg-navy-700/[0.03] cursor-pointer"
                                     >
                                         <div className="flex-1 mr-3">
-                                            <span className="text-sm font-medium text-gray-700">{label}</span>
+                                            <span className="text-sm font-medium text-slate-700">{label}</span>
                                             {description && (
-                                                <p className="text-xs text-gray-400 mt-0.5">{description}</p>
+                                                <p className="text-xs text-slate-400 mt-0.5">{description}</p>
                                             )}
                                         </div>
                                         <button
@@ -567,7 +556,7 @@ function VisibilitySettingsModal({ investorProfile, onClose }: VisibilitySetting
                                             aria-checked={settings[key]}
                                             onClick={() => setSettings(prev => ({ ...prev, [key]: !prev[key] }))}
                                             className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
-                                                settings[key] ? 'bg-indigo-600' : 'bg-gray-300'
+                                                settings[key] ? 'bg-brand-500' : 'bg-navy-700/20'
                                             }`}
                                         >
                                             <span
@@ -587,14 +576,14 @@ function VisibilitySettingsModal({ investorProfile, onClose }: VisibilitySetting
                 <div className="flex gap-3 p-5 border-t">
                     <button
                         onClick={onClose}
-                        className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
+                        className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-navy-700/[0.06] rounded-xl hover:bg-navy-700/10 transition-colors"
                     >
                         Annuler
                     </button>
                     <button
                         onClick={handleSave}
                         disabled={isPending}
-                        className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                        className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-navy-700 rounded-xl hover:bg-navy-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                         {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                         Enregistrer

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getPlatformStats, getPremiumIntents, getFormationLeads, forceVerifyUser, getTrialStats, getAIFeedbackStats, sendWebinarLaunchCampaign } from '../controllers/admin.controller';
+import { getPlatformStats, getPremiumIntents, getFormationLeads, getFormationFunnelAdmin, forceVerifyUser, getTrialStats, getAIFeedbackStats, getAIUsage, sendWebinarLaunchCampaign } from '../controllers/admin.controller';
 import { listAdminArticles, getAdminArticle, createAdminArticle, updateAdminArticle, deleteAdminArticle, uploadArticleCover } from '../controllers/articles.controller';
 import { uploadSingleImage } from '../config/upload.config';
 import { listModules, createModule, updateModule, issueCertificate, listCertificatesAdmin, revokeCertificate, resendCertificateEmail } from '../controllers/certificate.controller';
@@ -18,6 +18,9 @@ router.get('/premium-intents', admin, getPremiumIntents);
 // Prospects formation : toute personne ayant cliqué « Payer » sur /formation (+ numéro)
 router.get('/formation-leads', admin, getFormationLeads);
 
+// Entonnoir /formation + prospects à relancer (visites, étapes, paiements) — ?days=30
+router.get('/formation-funnel', admin, getFormationFunnelAdmin);
+
 // Forcer la vérification d'email d'un utilisateur
 router.post('/force-verify-email', admin, forceVerifyUser);
 
@@ -26,6 +29,9 @@ router.get('/trial-stats', admin, getTrialStats);
 
 // Statistiques feedback IA (pouces levé/baissé)
 router.get('/ai-feedback-stats', admin, getAIFeedbackStats);
+
+// Consommation IA (tokens par modèle, relais, quotas)
+router.get('/ai-usage', admin, getAIUsage);
 
 // Erreurs côté utilisateurs (remontées par le front, groupées par empreinte)
 router.get('/client-errors', admin, getClientErrors);

@@ -43,16 +43,16 @@ export default function RealValueChart({ points, loading, isSnapshot }: Props) {
     <div className="glass-card rounded-3xl p-5 md:p-6 h-full">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-lg font-bold flex items-center gap-2"><ChartIcon className="w-5 h-5 text-orange-300" /> Évolution du portefeuille</h2>
+          <h2 className="text-lg font-bold flex items-center gap-2"><ChartIcon className="w-5 h-5 text-brand-400" /> Évolution du portefeuille</h2>
           {first && last && (
-            <p className={`text-sm font-medium ${change >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+            <p className={`text-sm font-medium ${change >= 0 ? 'text-green-300' : 'text-rose-300'}`}>
               {change >= 0 ? '+' : ''}{fmt(change)} F de variation de valeur sur la période{base > 0 ? ` (${((change / base) * 100).toFixed(2)} %)` : ''}, hors apports et retraits
             </p>
           )}
         </div>
         <div className="glass-pill flex gap-1 rounded-full p-1">
           {FILTERS.map(f => (
-            <button key={f.key} onClick={() => setFilter(f.key)} className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${filter === f.key ? 'bg-white text-stone-900 shadow' : 'text-white/70 hover:text-white'}`}>{f.key}</button>
+            <button key={f.key} onClick={() => setFilter(f.key)} className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors ${filter === f.key ? 'bg-white text-navy-900 shadow' : 'text-white/70 hover:text-white'}`}>{f.key}</button>
           ))}
         </div>
       </div>

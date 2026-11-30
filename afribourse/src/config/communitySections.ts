@@ -1,6 +1,7 @@
 // src/config/communitySections.ts
 // Catalogue des rubriques de communauté (UI + permissions côté client).
 import type { PostType } from '../hooks/useCommunity';
+import { BarChart3, PlayCircle, LineChart, Target, MessageCircle, Megaphone, type LucideIcon } from 'lucide-react';
 
 export type CommunitySection =
     | 'DEAL_FLOW'
@@ -15,7 +16,8 @@ export type SectionWrite = 'admin' | 'members' | 'everyone';
 export interface SectionConfig {
     key: CommunitySection;
     label: string;
-    emoji: string;
+    /** Icône vectorielle de la rubrique (charte : pas d'émojis) */
+    icon: LucideIcon;
     description: string;
     write: SectionWrite;
     /** L'admin peut publier du contenu riche (HTML). */
@@ -33,7 +35,7 @@ export const SECTION_CONFIG: Record<CommunitySection, SectionConfig> = {
     DEAL_FLOW: {
         key: 'DEAL_FLOW',
         label: 'Deal Flow',
-        emoji: '📊',
+        icon: BarChart3,
         description: 'Opportunités et flux de deals — publié par l\'équipe AfriBourse.',
         write: 'admin',
         adminHtml: true,
@@ -47,7 +49,7 @@ export const SECTION_CONFIG: Record<CommunitySection, SectionConfig> = {
     RECAPS_REPLAYS: {
         key: 'RECAPS_REPLAYS',
         label: 'Récaps & Replays',
-        emoji: '🎓',
+        icon: PlayCircle,
         description: 'Récapitulatifs et rediffusions — vidéos et PDF déblocables selon votre niveau.',
         write: 'admin',
         adminHtml: true,
@@ -61,7 +63,7 @@ export const SECTION_CONFIG: Record<CommunitySection, SectionConfig> = {
     MES_ANALYSES: {
         key: 'MES_ANALYSES',
         label: 'Mes analyses',
-        emoji: '📈',
+        icon: LineChart,
         description: 'Partagez vos analyses, opinions et questions. L\'apprentissage par la pratique.',
         write: 'members',
         adminHtml: true,
@@ -75,7 +77,7 @@ export const SECTION_CONFIG: Record<CommunitySection, SectionConfig> = {
     EXERCICES_CHALLENGES: {
         key: 'EXERCICES_CHALLENGES',
         label: 'Exercices & Challenges',
-        emoji: '🎯',
+        icon: Target,
         description: 'Exercices pratiques et défis — à lire et résoudre directement dans le fil.',
         write: 'admin',
         adminHtml: true,
@@ -89,7 +91,7 @@ export const SECTION_CONFIG: Record<CommunitySection, SectionConfig> = {
     GENERAL: {
         key: 'GENERAL',
         label: 'Général',
-        emoji: '💬',
+        icon: MessageCircle,
         description: 'Espace libre — discussions, liens, partages. Aucune contrainte de format.',
         write: 'everyone',
         adminHtml: false,
@@ -103,7 +105,7 @@ export const SECTION_CONFIG: Record<CommunitySection, SectionConfig> = {
     ANNONCES: {
         key: 'ANNONCES',
         label: 'Annonces',
-        emoji: '📢',
+        icon: Megaphone,
         description: 'Communications officielles — lecture seule pour les membres.',
         write: 'admin',
         adminHtml: true,

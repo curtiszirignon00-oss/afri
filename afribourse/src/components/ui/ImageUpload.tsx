@@ -1,6 +1,6 @@
 // src/components/ui/ImageUpload.tsx
 import { useRef, useState, useCallback } from 'react';
-import { Camera, Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
+import { Camera, X, Loader2, Image as ImageIcon } from 'lucide-react';
 import { validateImageFile, createImagePreview } from '../../hooks/useUpload';
 
 interface ImageUploadProps {
@@ -17,7 +17,6 @@ interface ImageUploadProps {
 
 export default function ImageUpload({
     onUpload,
-    currentImage,
     type,
     isLoading = false,
     className = '',
@@ -125,13 +124,13 @@ export default function ImageUpload({
                 <button
                     onClick={handleClick}
                     disabled={isLoading}
-                    className="absolute bottom-0 right-0 p-2 bg-white rounded-full shadow-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed z-10"
+                    className="absolute bottom-0 right-0 p-2 bg-white rounded-full shadow-lg hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed z-10"
                     title="Changer l'avatar"
                 >
                     {isLoading ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-gray-600" />
+                        <Loader2 className="w-4 h-4 animate-spin text-slate-600" />
                     ) : (
-                        <Camera className="w-4 h-4 text-gray-600" />
+                        <Camera className="w-4 h-4 text-slate-600" />
                     )}
                 </button>
                 {error && (
@@ -195,22 +194,22 @@ export default function ImageUpload({
                 onDragLeave={handleDragLeave}
                 className={`
                     border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors
-                    ${dragOver ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-gray-400'}
+                    ${dragOver ? 'border-navy-700 bg-navy-50' : 'border-slate-300 hover:border-slate-400'}
                     ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}
                 `}
             >
                 {isLoading ? (
                     <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
-                        <p className="text-sm text-gray-500">Upload en cours...</p>
+                        <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+                        <p className="text-sm text-slate-500">Upload en cours...</p>
                     </div>
                 ) : (
                     <div className="flex flex-col items-center gap-2">
-                        <ImageIcon className="w-8 h-8 text-gray-400" />
-                        <p className="text-sm text-gray-600">
+                        <ImageIcon className="w-8 h-8 text-slate-400" />
+                        <p className="text-sm text-slate-600">
                             Cliquez ou glissez-déposez vos images
                         </p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-slate-400">
                             Max {maxFiles} images, {maxSizeMB}MB chacune
                         </p>
                     </div>

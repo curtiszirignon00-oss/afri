@@ -1,8 +1,8 @@
 // src/components/challenge/WeeklyStocks.tsx
-import React from 'react';
 import { useWeeklyStocks } from '../../hooks/useChallenge';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import './WeeklyStocks.css';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface WeeklyStocksProps {
   className?: string;
@@ -48,7 +48,7 @@ export function WeeklyStocks({ className = '' }: WeeklyStocksProps) {
     <div className={`weekly-stocks ${className}`}>
       <div className="weekly-stocks-header">
         <h3>
-          <span className="header-icon">📊</span>
+          <span className="header-icon"><AchievementGlyph icon="📊" className="w-[1em] h-[1em] inline-block" /></span>
           Baromètre du Marché
         </h3>
         <span className="header-subtitle">Actions les plus échangées cette semaine</span>
@@ -65,7 +65,7 @@ export function WeeklyStocks({ className = '' }: WeeklyStocksProps) {
             {weeklyStocks.top3.map((stock, idx) => (
               <div key={stock.ticker} className="stock-item positive">
                 <div className="stock-rank">
-                  {idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}
+                  {idx + 1}
                 </div>
                 <div className="stock-info">
                   <span className="stock-ticker">{stock.ticker}</span>

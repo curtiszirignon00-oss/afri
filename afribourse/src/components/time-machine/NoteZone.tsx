@@ -32,7 +32,7 @@ export default function NoteZone({ value, onChange }: Props) {
         onChange={e => onChange(e.target.value)}
         placeholder="Rédigez votre raisonnement ici…"
         rows={4}
-        className="w-full text-sm border border-amber-200 bg-white rounded-lg p-3 text-gray-800 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 resize-none placeholder:text-gray-300 transition-all"
+        className="w-full text-sm border border-amber-200 bg-white rounded-lg p-3 text-navy-900 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 resize-none placeholder:text-slate-300 transition-all"
       />
 
       <p className="text-[10px] text-amber-500">

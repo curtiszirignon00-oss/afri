@@ -69,13 +69,13 @@ export default function TrialClaimPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-slate-50 via-white flex items-center justify-center p-4">
             <div className="max-w-lg w-full">
                 {/* Logo */}
                 <div className="text-center mb-8">
                     <div className="flex items-center justify-center gap-2 mb-2">
-                        <TrendingUp className="w-8 h-8 text-orange-500" />
-                        <span className="text-2xl font-bold text-gray-900">AfriBourse</span>
+                        <TrendingUp className="w-8 h-8 text-brand-700" />
+                        <span className="text-2xl font-bold text-navy-900">AfriBourse</span>
                     </div>
                 </div>
 
@@ -83,9 +83,9 @@ export default function TrialClaimPage() {
                     {/* LOADING */}
                     {status === 'loading' && (
                         <div className="text-center space-y-4">
-                            <Loader2 className="w-16 h-16 text-blue-600 animate-spin mx-auto" />
-                            <h2 className="text-xl font-bold text-gray-900">Activation en cours…</h2>
-                            <p className="text-gray-500">Nous activons votre accès IA.</p>
+                            <Loader2 className="w-16 h-16 text-navy-700 animate-spin mx-auto" />
+                            <h2 className="text-xl font-bold text-navy-900">Activation en cours…</h2>
+                            <p className="text-slate-500">Nous activons votre accès IA.</p>
                         </div>
                     )}
 
@@ -96,38 +96,38 @@ export default function TrialClaimPage() {
                                 <CheckCircle className="w-12 h-12 text-green-500" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-bold text-gray-900 mb-2">
-                                    Accès activé ! 🎉
+                                <h2 className="text-2xl font-bold text-navy-900 mb-2">
+                                    Accès activé !
                                 </h2>
                                 {trialExpiresAt && (
-                                    <p className="text-gray-600">
+                                    <p className="text-slate-600">
                                         Votre essai gratuit est valide jusqu'au{' '}
-                                        <strong className="text-blue-600">{formatDate(trialExpiresAt)}</strong>
+                                        <strong className="text-navy-700">{formatDate(trialExpiresAt)}</strong>
                                     </p>
                                 )}
                             </div>
 
                             {/* Features */}
-                            <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl p-5 text-left space-y-3">
+                            <div className="bg-slate-50 rounded-xl p-5 text-left space-y-3">
                                 <div className="flex items-start gap-3">
-                                    <Bot className="w-6 h-6 text-blue-600 mt-0.5 flex-shrink-0" />
+                                    <Bot className="w-6 h-6 text-navy-700 mt-0.5 flex-shrink-0" />
                                     <div>
-                                        <p className="font-semibold text-gray-900">SIMBA — Assistant IA boursier</p>
-                                        <p className="text-sm text-gray-600">Analyses de marché BRVM, réponses instantanées</p>
+                                        <p className="font-semibold text-navy-900">SIMBA — Assistant IA boursier</p>
+                                        <p className="text-sm text-slate-600">Analyses de marché BRVM, réponses instantanées</p>
                                     </div>
                                 </div>
                                 <div className="flex items-start gap-3">
-                                    <Sparkles className="w-6 h-6 text-purple-600 mt-0.5 flex-shrink-0" />
+                                    <Sparkles className="w-6 h-6 text-navy-700 mt-0.5 flex-shrink-0" />
                                     <div>
-                                        <p className="font-semibold text-gray-900">Conseiller Financier IA</p>
-                                        <p className="text-sm text-gray-600">Analyse de votre portefeuille & recommandations</p>
+                                        <p className="font-semibold text-navy-900">Conseiller Financier IA</p>
+                                        <p className="text-sm text-slate-600">Analyse de votre portefeuille & recommandations</p>
                                     </div>
                                 </div>
                             </div>
 
                             <button
                                 onClick={() => navigate('/dashboard')}
-                                className="w-full py-3 px-6 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transition-all"
+                                className="w-full py-3 px-6 bg-navy-700 text-white rounded-xl font-semibold transition-all"
                             >
                                 Accéder à mon tableau de bord →
                             </button>
@@ -137,25 +137,25 @@ export default function TrialClaimPage() {
                     {/* ALREADY CLAIMED */}
                     {status === 'already_claimed' && (
                         <div className="text-center space-y-5">
-                            <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
-                                <CheckCircle className="w-12 h-12 text-blue-500" />
+                            <div className="w-20 h-20 bg-navy-50 rounded-full flex items-center justify-center mx-auto">
+                                <CheckCircle className="w-12 h-12 text-brand-500" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                                <h2 className="text-2xl font-bold text-navy-900 mb-2">
                                     Essai déjà activé
                                 </h2>
                                 {trialExpiresAt && new Date() < new Date(trialExpiresAt) ? (
-                                    <p className="text-gray-600">
+                                    <p className="text-slate-600">
                                         Votre accès est actif jusqu'au{' '}
-                                        <strong className="text-blue-600">{formatDate(trialExpiresAt)}</strong>
+                                        <strong className="text-navy-700">{formatDate(trialExpiresAt)}</strong>
                                     </p>
                                 ) : (
-                                    <p className="text-gray-600">Votre période d'essai est terminée.</p>
+                                    <p className="text-slate-600">Votre période d'essai est terminée.</p>
                                 )}
                             </div>
                             <button
                                 onClick={() => navigate('/dashboard')}
-                                className="w-full py-3 px-6 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transition-all"
+                                className="w-full py-3 px-6 bg-navy-700 text-white rounded-xl font-semibold transition-all"
                             >
                                 Retour au tableau de bord
                             </button>
@@ -165,27 +165,27 @@ export default function TrialClaimPage() {
                     {/* NOT LOGGED IN */}
                     {status === 'not_logged_in' && (
                         <div className="text-center space-y-5">
-                            <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto">
-                                <Sparkles className="w-12 h-12 text-orange-500" />
+                            <div className="w-20 h-20 bg-brand-100 rounded-full flex items-center justify-center mx-auto">
+                                <Sparkles className="w-12 h-12 text-brand-700" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                                <h2 className="text-2xl font-bold text-navy-900 mb-2">
                                     Essai gratuit — 14 jours IA
                                 </h2>
-                                <p className="text-gray-600">
+                                <p className="text-slate-600">
                                     Connectez-vous à votre compte AfriBourse pour activer votre accès gratuit à SIMBA et au Conseiller Financier IA.
                                 </p>
                             </div>
                             <div className="flex flex-col gap-3">
                                 <button
                                     onClick={() => navigate(`/login?redirect=${encodeURIComponent(`/essai-gratuit?token=${token}`)}`)}
-                                    className="w-full py-3 px-6 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transition-all"
+                                    className="w-full py-3 px-6 bg-navy-700 text-white rounded-xl font-semibold transition-all"
                                 >
                                     Se connecter
                                 </button>
                                 <button
                                     onClick={() => navigate(`/signup?redirect=${encodeURIComponent(`/essai-gratuit?token=${token}`)}`)}
-                                    className="w-full py-3 px-6 border-2 border-blue-600 text-blue-600 rounded-xl font-semibold hover:bg-blue-50 transition-all"
+                                    className="w-full py-3 px-6 border-2 border-navy-700 text-navy-700 rounded-xl font-semibold hover:bg-navy-700/[0.06] transition-all"
                                 >
                                     Créer un compte
                                 </button>
@@ -200,14 +200,14 @@ export default function TrialClaimPage() {
                                 <AlertCircle className="w-12 h-12 text-red-500" />
                             </div>
                             <div>
-                                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                                <h2 className="text-2xl font-bold text-navy-900 mb-2">
                                     Lien invalide
                                 </h2>
-                                <p className="text-gray-600">{errorMessage}</p>
+                                <p className="text-slate-600">{errorMessage}</p>
                             </div>
                             <button
                                 onClick={() => navigate('/')}
-                                className="w-full py-3 px-6 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all"
+                                className="w-full py-3 px-6 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-all"
                             >
                                 Retour à l'accueil
                             </button>
@@ -217,8 +217,8 @@ export default function TrialClaimPage() {
                     {/* IDLE / auth loading */}
                     {(status === 'idle' || authLoading) && (
                         <div className="text-center py-6">
-                            <Loader2 className="w-10 h-10 text-gray-300 animate-spin mx-auto" />
-                            <p className="text-sm text-gray-400 mt-3">Vérification en cours…</p>
+                            <Loader2 className="w-10 h-10 text-slate-300 animate-spin mx-auto" />
+                            <p className="text-sm text-slate-400 mt-3">Vérification en cours…</p>
                         </div>
                     )}
                 </div>

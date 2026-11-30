@@ -14,7 +14,7 @@ export default function ValuationPage() {
 
   if (!symbol) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center text-gray-600">
+      <div className="mx-auto max-w-xl px-4 py-16 text-center text-slate-600">
         Aucun titre spécifié.
       </div>
     );
@@ -23,10 +23,10 @@ export default function ValuationPage() {
   const ticker = symbol.toUpperCase();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
+    <div className="min-h-screen bg-slate-50">
+      <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
             Valorisation fondamentale
           </p>
           <h1 className="text-2xl font-bold" style={{ color: NAVY }}>

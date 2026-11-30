@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRecentNews } from './useApi';
 import { apiClient } from '../lib/api-client';
-import { BRVM_NEWS } from '../data/brvm2026News';
+import { BRVM_NEWS_META as BRVM_NEWS } from 'virtual:brvm-news-meta';
 
 const NEWS_LS_KEY      = 'afribourse_last_seen_news';
 const COMMUNITY_LS_KEY = 'afribourse_last_seen_community';

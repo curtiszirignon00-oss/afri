@@ -1,12 +1,10 @@
 // src/pages/LeaderboardPage.tsx
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import {
-    Trophy, TrendingUp, Crown, Medal,
-    Loader2, ArrowLeft, Users, Flame
-} from 'lucide-react';
+import { Trophy, TrendingUp, Crown, Loader2, ChevronLeft, Users, Flame, Info } from 'lucide-react';
 import { apiClient } from '../lib/api-client';
 import { Helmet } from 'react-helmet-async';
+import RankStreak from '../components/common/RankStreak';
 
 const SITE_URL = 'https://www.africbourse.com';
 const OG_IMAGE = 'https://afribourse-api.onrender.com/api/og/image/page/classement';
@@ -30,27 +28,75 @@ interface LeaderboardResponse {
     updated_at: string;
 }
 
-const RANK_DECORATIONS: Record<number, { icon: () => React.ReactNode; bg: string; ring: string }> = {
-    1: { icon: () => <Crown className="w-5 h-5 text-amber-500" />, bg: 'bg-gradient-to-br from-amber-50 to-yellow-50', ring: 'ring-2 ring-amber-300' },
-    2: { icon: () => <Medal className="w-5 h-5 text-gray-400" />, bg: 'bg-gradient-to-br from-gray-50 to-slate-50', ring: 'ring-2 ring-gray-300' },
-    3: { icon: () => <Medal className="w-5 h-5 text-orange-400" />, bg: 'bg-gradient-to-br from-orange-50 to-amber-50', ring: 'ring-2 ring-orange-300' },
-};
+/** total_xp stocke le ROI × 100 */
+const roiOf = (e: LeaderboardEntry) => e.total_xp / 100;
+
+function Roi({ value, size = 'sm' }: { value: number; size?: 'sm' | 'lg' }) {
+    const up = value >= 0;
+    return (
+        <span className={`inline-flex items-center gap-1 font-extrabold tabular-nums ${up ? 'text-green-600' : 'text-red-600'} ${size === 'lg' ? 'text-xl' : 'text-sm'}`}>
+            <TrendingUp className={`${size === 'lg' ? 'w-4 h-4' : 'w-3.5 h-3.5'} ${up ? '' : 'rotate-180'}`} aria-hidden="true" />
+            {up ? '+' : ''}{value.toFixed(1)} %
+        </span>
+    );
+}
+
+function Avatar({ entry, className }: { entry: LeaderboardEntry; className: string }) {
+    return (
+        <span className={`rounded-full bg-navy-700 flex items-center justify-center flex-shrink-0 overflow-hidden ${className}`}>
+            {entry.avatar_url ? (
+                <img src={entry.avatar_url} alt="" className="w-full h-full object-cover" />
+            ) : (
+                <span className="font-bold text-white">{entry.username.charAt(0).toUpperCase()}</span>
+            )}
+        </span>
+    );
+}
+
+/** Podium : 2e – 1er – 3e, hauteurs décroissantes, 1er en orange plein. */
+function Podium({ entries }: { entries: LeaderboardEntry[] }) {
+    const order = [entries[1], entries[0], entries[2]].filter(Boolean) as LeaderboardEntry[];
+    const height: Record<number, string> = { 1: 'h-28', 2: 'h-20', 3: 'h-14' };
+    return (
+        <div className="grid grid-cols-3 items-end gap-3 sm:gap-6 pt-4">
+            {order.map(entry => {
+                const first = entry.rank === 1;
+                return (
+                    <Link key={entry.userId} to={`/profile/${entry.userId}`} className="group flex flex-col items-center text-center min-w-0">
+                        {first && <Crown className="w-6 h-6 text-brand-500 mb-1" aria-hidden="true" />}
+                        <Avatar
+                            entry={entry}
+                            className={`${first ? 'w-20 h-20 text-2xl ring-4 ring-brand-500' : 'w-14 h-14 text-lg ring-2 ring-navy-700/15'}`}
+                        />
+                        <p className="mt-2 w-full truncate text-sm font-bold text-navy-700 group-hover:text-brand-700 transition-colors">{entry.username}</p>
+                        <p className="text-[11px] text-slate-400 truncate w-full">Niv. {entry.level} · {entry.title}</p>
+                        <div className="mt-1"><Roi value={roiOf(entry)} size={first ? 'lg' : 'sm'} /></div>
+                        <RankStreak rank={entry.rank} days={entry.rank_streak_days} className="mt-1.5" />
+                        <div className={`mt-3 w-full rounded-t-xl flex items-start justify-center pt-2 ${height[entry.rank]} ${first ? 'bg-brand-500 text-navy-900' : 'bg-navy-700 text-white'}`}>
+                            <span className="text-2xl font-extrabold tabular-nums">{entry.rank}</span>
+                        </div>
+                    </Link>
+                );
+            })}
+        </div>
+    );
+}
 
 export default function LeaderboardPage() {
     const { data, isLoading } = useQuery<LeaderboardResponse>({
         queryKey: ['leaderboard-page-roi'],
         queryFn: async () => {
-            const response = await apiClient.get<LeaderboardResponse>(
-                '/gamification/leaderboard/roi?limit=10'
-            );
+            const response = await apiClient.get<LeaderboardResponse>('/gamification/leaderboard/roi?limit=10');
             return response.data;
         },
     });
 
     const entries = data?.entries || [];
+    const podium = entries.slice(0, 3);
+    const rest = entries.slice(3);
 
     return (
-        <div className="min-h-screen bg-gray-50">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 pb-24">
             <Helmet>
                 <title>Classement des Investisseurs BRVM — Top Traders | AfriBourse</title>
                 <meta name="description" content="Découvrez le classement des meilleurs investisseurs AfriBourse. Compétition hebdomadaire basée sur la performance du portefeuille virtuel BRVM." />
@@ -70,113 +116,78 @@ export default function LeaderboardPage() {
                 <meta name="twitter:description" content="Les meilleurs investisseurs BRVM de la semaine." />
                 <meta name="twitter:image" content={OG_IMAGE} />
             </Helmet>
-            <div className="max-w-2xl mx-auto px-4 py-6">
-                {/* Header */}
-                <div className="flex items-center gap-3 mb-6">
-                    <Link
-                        to="/community"
-                        className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-gray-600" />
-                    </Link>
+
+            {/* En-tête */}
+            <div className="mb-6 pb-6 border-b border-navy-700/10">
+                <Link to="/community" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-navy-700 mb-2">
+                    <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    Communauté
+                </Link>
+                <div className="flex items-end justify-between gap-4">
                     <div>
-                        <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                            <Trophy className="w-6 h-6 text-amber-500" />
-                            Top 10 des meilleurs portfolios
+                        <h1 className="flex items-center gap-2 text-3xl font-extrabold text-navy-700">
+                            <Trophy className="w-7 h-7 text-brand-500" aria-hidden="true" />
+                            Classement
                         </h1>
-                        <p className="text-sm text-gray-500">
-                            Simulateur de portefeuille
+                        <p className="text-slate-500 mt-1">Les 10 meilleurs portefeuilles du simulateur, par rendement.</p>
+                    </div>
+                    {(data?.total_participants ?? 0) > 0 && (
+                        <p className="text-right text-xs text-slate-500 shrink-0">
+                            <span className="block text-2xl font-extrabold text-navy-700 tabular-nums">{data!.total_participants.toLocaleString('fr-FR')}</span>
+                            participants
                         </p>
-                    </div>
+                    )}
                 </div>
+            </div>
 
-                {/* Loading */}
-                {isLoading && (
-                    <div className="flex justify-center py-16">
-                        <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-                    </div>
-                )}
+            {isLoading && (
+                <div className="flex justify-center py-16">
+                    <Loader2 className="w-7 h-7 animate-spin text-brand-500" />
+                </div>
+            )}
 
-                {/* Empty state */}
-                {!isLoading && entries.length === 0 && (
-                    <div className="text-center py-16">
-                        <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                        <p className="text-gray-500 font-medium">Aucun participant pour le moment</p>
-                        <p className="text-sm text-gray-400 mt-1">Le classement sera disponible bientôt</p>
-                    </div>
-                )}
+            {!isLoading && entries.length === 0 && (
+                <div className="text-center py-16">
+                    <Users className="w-10 h-10 text-navy-700/20 mx-auto mb-3" aria-hidden="true" />
+                    <p className="font-bold text-navy-700">Aucun participant pour le moment</p>
+                    <p className="text-sm text-slate-500 mt-1">Le classement sera bientôt disponible.</p>
+                </div>
+            )}
 
-                {/* Leaderboard list */}
-                {!isLoading && entries.length > 0 && (
-                    <div className="space-y-2">
-                        {entries.map((entry) => {
-                            const roi = entry.total_xp / 100;
-                            const isPositive = roi >= 0;
-                            const decoration = RANK_DECORATIONS[entry.rank];
+            {!isLoading && podium.length > 0 && <Podium entries={podium} />}
 
-                            return (
-                                <Link
-                                    key={entry.userId}
-                                    to={`/profile/${entry.userId}`}
-                                    className={`flex items-center gap-3 p-3 rounded-2xl transition-all hover:shadow-md ${
-                                        decoration
-                                            ? `${decoration.bg} ${decoration.ring}`
-                                            : 'bg-white border border-gray-100 hover:border-gray-200'
-                                    }`}
-                                >
-                                    {/* Rank */}
-                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                                        !decoration ? 'bg-gray-100' : ''
-                                    }`}>
-                                        {decoration?.icon?.() || (
-                                            <span className="text-sm font-bold text-gray-400">{entry.rank}</span>
-                                        )}
-                                    </div>
-
-                                    {/* Avatar */}
-                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                        {entry.avatar_url ? (
-                                            <img src={entry.avatar_url} alt="" className="w-full h-full object-cover" />
-                                        ) : (
-                                            <span className="text-sm font-bold text-indigo-600">
-                                                {entry.username.charAt(0).toUpperCase()}
+            {!isLoading && rest.length > 0 && (
+                <ol className="mt-8 border-t-2 border-navy-700/10 divide-y divide-navy-700/10">
+                    {rest.map(entry => (
+                        <li key={entry.userId}>
+                            <Link to={`/profile/${entry.userId}`} className="group flex items-center gap-3 sm:gap-4 py-3.5">
+                                <span className="w-8 text-center text-lg font-extrabold text-slate-400 tabular-nums">{entry.rank}</span>
+                                <Avatar entry={entry} className="w-10 h-10 text-sm" />
+                                <span className="flex-1 min-w-0">
+                                    <span className="block text-sm font-bold text-navy-700 truncate group-hover:text-brand-700 transition-colors">{entry.username}</span>
+                                    <span className="flex items-center gap-1.5 text-xs text-slate-400">
+                                        Niv. {entry.level} · {entry.title}
+                                        {(entry.rank_streak_days ?? 0) > 0 && (
+                                            <span className="inline-flex items-center gap-0.5 font-semibold text-brand-700">
+                                                <Flame className="w-3 h-3" aria-hidden="true" />
+                                                {entry.rank_streak_days} j
                                             </span>
                                         )}
-                                    </div>
+                                    </span>
+                                </span>
+                                <Roi value={roiOf(entry)} />
+                            </Link>
+                        </li>
+                    ))}
+                </ol>
+            )}
 
-                                    {/* Info */}
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-semibold text-gray-900 truncate text-sm">
-                                            {entry.username}
-                                        </p>
-                                        <div className="flex items-center gap-1.5">
-                                            <p className="text-xs text-gray-400">
-                                                {entry.title_emoji} Niv. {entry.level} · {entry.title}
-                                            </p>
-                                            {decoration && entry.rank_streak_days !== undefined && (
-                                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-500 text-xs font-semibold">
-                                                    <Flame className="w-3 h-3" />
-                                                    {entry.rank_streak_days}j
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* ROI */}
-                                    <div className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-bold flex-shrink-0 ${
-                                        isPositive
-                                            ? 'bg-emerald-50 text-emerald-600'
-                                            : 'bg-red-50 text-red-600'
-                                    }`}>
-                                        <TrendingUp className={`w-3.5 h-3.5 ${!isPositive ? 'rotate-180' : ''}`} />
-                                        {isPositive ? '+' : ''}{roi.toFixed(1)}%
-                                    </div>
-                                </Link>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
+            {!isLoading && entries.length > 0 && (
+                <p className="mt-8 flex items-start gap-2 text-xs text-slate-500">
+                    <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-slate-400" aria-hidden="true" />
+                    Portefeuilles virtuels du simulateur AfriBourse — simulation pédagogique, sur la base des cours réels de la BRVM.
+                </p>
+            )}
         </div>
     );
 }

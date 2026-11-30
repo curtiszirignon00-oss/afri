@@ -616,7 +616,7 @@ export async function getNextAchievements(userId: string, limit: number = 3) {
 
       switch (criteria.type) {
         case 'modules_completed':
-          target = criteria.target === 'all' ? totalModules : criteria.target;
+          target = criteria.target === 'all' ? totalModules : (criteria.target as number);
           current = completedCount;
           remaining = `${Math.max(0, target - current)} module(s) restant(s)`;
           break;
@@ -636,49 +636,49 @@ export async function getNextAchievements(userId: string, limit: number = 3) {
           break;
 
         case 'perfect_quizzes':
-          target = criteria.target;
+          target = criteria.target as number;
           current = perfectQuizzes;
           remaining = `${Math.max(0, target - current)} quiz parfait(s) restant(s)`;
           break;
 
         case 'transactions':
-          target = criteria.target;
+          target = criteria.target as number;
           current = transactionsCount;
           remaining = `${Math.max(0, target - current)} transaction(s) restante(s)`;
           break;
 
         case 'roi':
-          target = criteria.target;
+          target = criteria.target as number;
           current = Math.max(0, roi);
           remaining = `${Math.max(0, target - current).toFixed(1)}% de ROI restant`;
           break;
 
         case 'positions':
-          target = criteria.target;
+          target = criteria.target as number;
           current = positionsCount;
           remaining = `${Math.max(0, target - current)} position(s) restante(s)`;
           break;
 
         case 'followers':
-          target = criteria.target;
+          target = criteria.target as number;
           current = followersCount;
           remaining = `${Math.max(0, target - current)} abonné(s) restant(s)`;
           break;
 
         case 'streak':
-          target = criteria.target;
+          target = criteria.target as number;
           current = maxStreak;
           remaining = `${Math.max(0, target - current)} jour(s) de série restant(s)`;
           break;
 
         case 'total_xp':
-          target = criteria.target;
+          target = criteria.target as number;
           current = totalXP;
           remaining = `${Math.max(0, target - current)} XP restant(s)`;
           break;
 
         case 'account_age_days':
-          target = criteria.target;
+          target = criteria.target as number;
           current = Math.floor(accountAgeDays);
           remaining = `${Math.max(0, target - current)} jour(s) restant(s)`;
           break;

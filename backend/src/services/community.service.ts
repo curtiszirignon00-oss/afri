@@ -6,6 +6,7 @@ import type { CommunityVisibility, CommunityMemberRole, PostType, CommunitySecti
 import * as notificationService from './notification.service';
 import * as emailService from './email.service';
 import { SECTION_CONFIG } from '../config/communitySections';
+import { isTrustedHtmlUploadUrl } from '../config/upload.config';
 
 // ============= HELPERS =============
 
@@ -1106,6 +1107,19 @@ export async function createCommunityPost(communityId: string, authorId: string,
         }
     }
 
+    // Fichier HTML riche (rendu sur une page dédiée) : réservé aux managers, dans une rubrique
+    // qui l'autorise, et uniquement pour un fichier issu de notre propre upload.
+    // S'applique avec ou sans rubrique — `metadata` vient tel quel du client.
+    if (metadata && typeof metadata === 'object' && 'html_url' in metadata) {
+        const sectionAllowsHtml = !postData.section || SECTION_CONFIG[postData.section]?.adminHtml === true;
+        if (!isManager || !sectionAllowsHtml || metadata.html_url == null || metadata.html_url === '') {
+            metadata = { ...metadata };
+            delete metadata.html_url;
+        } else if (!isTrustedHtmlUploadUrl(metadata.html_url)) {
+            throw new Error('Fichier HTML invalide : importez-le depuis le bouton prévu à cet effet.');
+        }
+    }
+
     const post = await prisma.communityPost.create({
         data: {
             community_id: communityId,
@@ -1353,11 +1367,15 @@ export async function getCommunityPost(postId: string, viewerId?: string) {
     // Contenu HTML riche : on récupère le fichier depuis R2 côté serveur (pas de souci CORS)
     // pour le rendre inline (comme les articles news) — scripts/graphiques fonctionnels.
     const meta = gated.metadata as PostMetadata | null;
-    if (meta?.html_url && !meta.locked) {
+    // Seuls nos propres fichiers uploadés sont relus : jamais une URL arbitraire (anciens posts
+    // compris). Sinon le front retombe sur le lien direct vers le fichier.
+    if (meta?.html_url && !meta.locked && isTrustedHtmlUploadUrl(meta.html_url)) {
         try {
-            const resp = await fetch(meta.html_url);
+            const resp = await fetch(meta.html_url, { redirect: 'error', signal: AbortSignal.timeout(10_000) });
             if (resp.ok) {
-                gated.html_content = await resp.text();
+                const html = await resp.text();
+                // Même plafond que l'upload (5 Mo) avec une marge
+                if (html.length <= 6 * 1024 * 1024) gated.html_content = html;
             }
         } catch (err) {
             log.warn('Impossible de récupérer le contenu HTML du post:', err);

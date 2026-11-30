@@ -1,6 +1,7 @@
-import { Calendar, Clock, Newspaper, Heart, MessageCircle, Eye } from 'lucide-react';
+import { useState } from 'react';
+import { Clock, Newspaper, Heart, MessageCircle, Eye, Flame } from 'lucide-react';
 import {
-  getCategoryLabel, getCategoryColor, formatTimeAgo, calcReadTime,
+  getCategoryLabel, formatTimeAgo, calcReadTime,
   isNewArticle, stripHtml, type ArticleCounts,
 } from './newsHelpers';
 
@@ -15,6 +16,9 @@ export interface NewsCardArticle {
   image_url: string | null;
   is_featured: boolean;
   published_at: string | null;
+  /** Liste légère (?light=1) */
+  excerpt?: string;
+  read_time?: number;
 }
 
 interface Props {
@@ -25,70 +29,56 @@ interface Props {
   compact?: boolean;
 }
 
+/** Article sans carte : image arrondie, rubrique orange, titre bleu marine (charte de la page Actualités). */
 export default function NewsArticleCard({ article, counts, popular, onOpen, compact }: Props) {
-  const teaser = article.summary?.trim() || stripHtml(article.content);
+  const teaser = article.excerpt ?? (article.summary?.trim() || stripHtml(article.content));
+  const readTime = article.read_time ?? calcReadTime(article.content);
+  const [broken, setBroken] = useState(false);
 
   return (
     <article
       onClick={onOpen}
-      className="bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-all cursor-pointer group overflow-hidden flex flex-col"
+      role="link"
+      tabIndex={0}
+      aria-label={article.title}
+      onKeyDown={e => { if (e.key === 'Enter') onOpen(); }}
+      className="group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-xl"
     >
-      <div className={`${compact ? 'h-32' : 'h-44'} overflow-hidden bg-slate-200 relative`}>
-        {article.image_url ? (
-          <img src={article.image_url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+      <div className={`${compact ? 'aspect-[16/9]' : 'aspect-[16/10]'} overflow-hidden rounded-xl bg-navy-700/[0.06]`}>
+        {article.image_url && !broken ? (
+          <img src={article.image_url} alt="" loading="lazy" onError={() => setBroken(true)}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200">
-            <Newspaper className="w-8 h-8 text-slate-300" />
+          <div className="w-full h-full flex items-center justify-center">
+            <Newspaper className="w-8 h-8 text-navy-700/20" aria-hidden="true" />
           </div>
         )}
-        {/* Badges flottants en haut à gauche */}
-        <div className="absolute top-2 left-2 flex items-center gap-1.5">
-          {isNewArticle(article.published_at) && (
-            <span className="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full bg-red-500 text-white shadow">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />NOUVEAU
-            </span>
-          )}
-          {popular && (
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 shadow">
-              🔥 Populaire
-            </span>
-          )}
-        </div>
       </div>
 
-      <div className="p-5 flex flex-col flex-1">
-        <div className="flex items-center gap-2 mb-2 flex-wrap">
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getCategoryColor(article.category)}`}>
-            {getCategoryLabel(article.category)}
-          </span>
+      <div className="pt-3">
+        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+          {isNewArticle(article.published_at) && (
+            <span className="rounded bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-navy-900">Nouveau</span>
+          )}
+          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700">{getCategoryLabel(article.category)}</span>
           {article.tickers?.slice(0, 3).map(t => (
-            <span key={t} className="font-mono text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
-              {t}
-            </span>
+            <span key={t} className="rounded bg-navy-700/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-bold text-navy-700">{t}</span>
           ))}
         </div>
 
-        <h4 className="font-bold text-slate-800 leading-snug mb-2 group-hover:text-blue-600 transition-colors line-clamp-2">
+        <h4 className="text-[15px] font-bold leading-snug text-navy-700 transition-colors group-hover:text-brand-700 line-clamp-3">
           {article.title}
         </h4>
 
-        {!compact && teaser && (
-          <p className="text-sm text-slate-500 line-clamp-2 mb-4 flex-1">{teaser}</p>
-        )}
+        {!compact && teaser && <p className="mt-1.5 text-sm text-slate-500 line-clamp-2">{teaser}</p>}
 
-        <div className="flex items-center justify-between text-slate-400 text-xs pt-3 border-t border-slate-100 mt-auto">
-          <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />Il y a {formatTimeAgo(article.published_at)}</span>
-          <div className="flex items-center gap-2.5">
-            {counts && (counts.likes > 0 || counts.comments > 0 || counts.views > 0) ? (
-              <>
-                {counts.views > 0 && <span className="flex items-center gap-0.5"><Eye className="w-3 h-3" />{counts.views}</span>}
-                {counts.likes > 0 && <span className="flex items-center gap-0.5"><Heart className="w-3 h-3" />{counts.likes}</span>}
-                {counts.comments > 0 && <span className="flex items-center gap-0.5"><MessageCircle className="w-3 h-3" />{counts.comments}</span>}
-              </>
-            ) : (
-              <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{calcReadTime(article.content)} min</span>
-            )}
-          </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+          {article.published_at && <span>Il y a {formatTimeAgo(article.published_at)}</span>}
+          <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" aria-hidden="true" />{readTime} min</span>
+          {counts?.views ? <span className="inline-flex items-center gap-0.5"><Eye className="w-3 h-3" aria-hidden="true" />{counts.views}</span> : null}
+          {counts?.likes ? <span className="inline-flex items-center gap-0.5"><Heart className="w-3 h-3" aria-hidden="true" />{counts.likes}</span> : null}
+          {counts?.comments ? <span className="inline-flex items-center gap-0.5"><MessageCircle className="w-3 h-3" aria-hidden="true" />{counts.comments}</span> : null}
+          {popular && <span className="inline-flex items-center gap-1 font-semibold text-brand-700"><Flame className="w-3 h-3" aria-hidden="true" />Populaire</span>}
         </div>
       </div>
     </article>

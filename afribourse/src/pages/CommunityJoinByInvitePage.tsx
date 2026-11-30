@@ -1,7 +1,7 @@
 // src/pages/CommunityJoinByInvitePage.tsx
 import { useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Users, Globe, Lock, Shield, Loader2, AlertCircle, CheckCircle, UserPlus } from 'lucide-react';
+import { Users, Globe, Lock, Shield, Loader2, AlertCircle, UserPlus } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useGetCommunityByInviteToken, useJoinByInvite } from '../hooks/useCommunity';
 import { useAuth } from '../contexts/AuthContext';
@@ -44,22 +44,22 @@ export default function CommunityJoinByInvitePage() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin text-navy-700" />
             </div>
         );
     }
 
     if (error || !community) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+            <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
                 <div className="text-center max-w-md">
                     <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Lien invalide</h2>
-                    <p className="text-gray-600 mb-6">Ce lien d'invitation est invalide ou a expiré.</p>
+                    <h2 className="text-2xl font-bold text-navy-900 mb-2">Lien invalide</h2>
+                    <p className="text-slate-600 mb-6">Ce lien d'invitation est invalide ou a expiré.</p>
                     <Link
                         to="/communities"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors"
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-navy-700 text-white rounded-xl hover:bg-navy-800 transition-colors"
                     >
                         <Users className="w-4 h-4" />
                         Voir les communautés
@@ -72,28 +72,28 @@ export default function CommunityJoinByInvitePage() {
     const vis = getVisibilityLabel(community.visibility);
 
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-            <div className="bg-white rounded-2xl shadow-lg max-w-md w-full overflow-hidden">
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+            <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden border border-navy-700/10">
                 {/* Banner placeholder */}
-                <div className="h-24 bg-gradient-to-r from-indigo-600 to-purple-600" />
+                <div className="h-24 bg-navy-700" />
 
                 <div className="px-6 pb-6">
                     {/* Avatar */}
                     <div className="-mt-10 mb-4">
-                        <div className="w-20 h-20 rounded-2xl shadow bg-white flex items-center justify-center overflow-hidden border-4 border-white">
+                        <div className="w-20 h-20 rounded-2xl bg-white flex items-center justify-center overflow-hidden border-4 border-white">
                             {community.avatar_url ? (
                                 <img src={community.avatar_url} alt={community.name} className="w-full h-full object-cover" />
                             ) : (
-                                <Users className="w-10 h-10 text-indigo-600" />
+                                <Users className="w-10 h-10 text-navy-700" />
                             )}
                         </div>
                     </div>
 
                     <div className="mb-1 flex items-center gap-2">
-                        <h1 className="text-xl font-bold text-gray-900">{community.name}</h1>
+                        <h1 className="text-xl font-bold text-navy-900">{community.name}</h1>
                     </div>
 
-                    <div className="flex items-center gap-3 text-sm text-gray-500 mb-3">
+                    <div className="flex items-center gap-3 text-sm text-slate-500 mb-3">
                         <span className="flex items-center gap-1">
                             {vis.icon} {vis.label}
                         </span>
@@ -103,12 +103,12 @@ export default function CommunityJoinByInvitePage() {
                     </div>
 
                     {community.description && (
-                        <p className="text-gray-600 text-sm mb-4 leading-relaxed">{community.description}</p>
+                        <p className="text-slate-600 text-sm mb-4 leading-relaxed">{community.description}</p>
                     )}
 
-                    <p className="text-sm text-gray-500 mb-5">
+                    <p className="text-sm text-slate-500 mb-5">
                         Vous avez été invité(e) à rejoindre cette communauté par{' '}
-                        <span className="font-medium text-gray-700">
+                        <span className="font-medium text-slate-700">
                             {community.creator.profile?.username || `${community.creator.name} ${community.creator.lastname}`}
                         </span>.
                     </p>
@@ -117,7 +117,7 @@ export default function CommunityJoinByInvitePage() {
                         <button
                             onClick={handleJoin}
                             disabled={joinByInvite.isPending}
-                            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors font-medium"
+                            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-navy-700 text-white rounded-xl hover:bg-navy-800 disabled:opacity-50 transition-colors font-medium"
                         >
                             {joinByInvite.isPending ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -129,13 +129,13 @@ export default function CommunityJoinByInvitePage() {
                     ) : (
                         <Link
                             to={`/login?redirect=/communities/join/${token}`}
-                            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors font-medium"
+                            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-navy-700 text-white rounded-xl hover:bg-navy-800 transition-colors font-medium"
                         >
                             Se connecter pour rejoindre
                         </Link>
                     )}
 
-                    <Link to="/communities" className="block text-center text-sm text-gray-500 hover:text-gray-700 mt-3">
+                    <Link to="/communities" className="block text-center text-sm text-slate-500 hover:text-slate-700 mt-3">
                         Voir toutes les communautés
                     </Link>
                 </div>

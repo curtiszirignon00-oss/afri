@@ -19,9 +19,9 @@ export function SessionExpiredModal() {
       aria-modal="true"
       aria-labelledby="session-expired-title"
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full mx-4 p-6 flex flex-col items-center gap-4 animate-fade-in">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full mx-4 p-6 flex flex-col items-center gap-4 animate-fade-in">
         {/* Icône */}
-        <div className="w-14 h-14 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+        <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center">
           <svg
             className="w-7 h-7 text-amber-500"
             fill="none"
@@ -41,11 +41,11 @@ export function SessionExpiredModal() {
         <div className="text-center">
           <h2
             id="session-expired-title"
-            className="text-lg font-semibold text-gray-900 dark:text-white mb-1"
+            className="text-lg font-semibold text-navy-900 mb-1"
           >
             Session expirée
           </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-slate-500">
             Votre session a expiré après une période d'inactivité. Veuillez vous reconnecter pour continuer.
           </p>
         </div>
@@ -60,7 +60,7 @@ export function SessionExpiredModal() {
           </button>
           <button
             onClick={dismissSessionExpired}
-            className="w-full py-2.5 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium text-sm transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition-colors"
           >
             Continuer en mode invité
           </button>

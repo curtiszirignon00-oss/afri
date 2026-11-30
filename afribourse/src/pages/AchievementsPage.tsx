@@ -7,13 +7,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   Trophy, BookOpen, TrendingUp, Users, Flame, Star,
   ArrowLeft, Lock, Zap, CheckCircle, X, Info,
-  Target, Award, Gift, Clock, Sparkles
+  Target, Award, Gift, Sparkles
 } from 'lucide-react';
 import { useAllAchievements, useMyAchievements } from '../hooks/useGamification';
 import { useAuth } from '../contexts/AuthContext';
 import BadgeShareModal from '../components/share/BadgeShareModal';
 import type { Achievement, UserAchievement, AchievementCategory, AchievementRarity } from '../types';
 import { RARITY_COLORS } from '../types';
+import AchievementGlyph from '../components/common/AchievementGlyph';
 
 // --- Helper: Critères -> texte humain ---
 function getCriteriaDescription(criteria: any): string {
@@ -81,7 +82,7 @@ function getCriteriaDescription(criteria: any): string {
 }
 
 // --- Helper: Conseil pour débloquer ---
-function getUnlockTip(criteria: any, category: string): string {
+function getUnlockTip(criteria: any, _category: string): string {
   if (!criteria) return '';
   switch (criteria.type) {
     case 'modules_completed':
@@ -174,7 +175,7 @@ function BadgeDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300">
         {/* Header */}
@@ -183,11 +184,11 @@ function BadgeDetailModal({
             onClick={onClose}
             className="absolute top-4 right-4 p-2 rounded-full bg-white/30 hover:bg-white/50 transition-colors"
           >
-            <X className="w-5 h-5 text-gray-700" />
+            <X className="w-5 h-5 text-slate-700" />
           </button>
 
           <div className={`text-7xl mb-4 ${isUnlocked ? '' : 'grayscale opacity-50'}`}>
-            {isSecret && !isUnlocked ? '?' : (achievement.icon || '🏆')}
+            {isSecret && !isUnlocked ? '?' : <AchievementGlyph icon={achievement.icon} className="w-[1em] h-[1em] inline-block text-brand-500" />}
           </div>
 
           <span className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${rarityColors.text} bg-white/50 border ${rarityColors.border}`}>
@@ -197,10 +198,10 @@ function BadgeDetailModal({
 
         {/* Content */}
         <div className="p-6">
-          <h2 className="text-xl font-bold text-gray-900 text-center mb-1">
+          <h2 className="text-xl font-bold text-navy-900 text-center mb-1">
             {isSecret && !isUnlocked ? '???' : achievement.name}
           </h2>
-          <p className="text-gray-600 text-center mb-6">
+          <p className="text-slate-600 text-center mb-6">
             {isSecret && !isUnlocked ? 'Badge secret - continuez à explorer pour le découvrir !' : achievement.description}
           </p>
 
@@ -218,11 +219,11 @@ function BadgeDetailModal({
           ) : (
             <div className="space-y-3 mb-4">
               {/* Comment débloquer */}
-              <div className="flex items-start gap-3 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-                <Target className="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" />
+              <div className="flex items-start gap-3 p-4 bg-navy-50 border border-navy-700/15 rounded-xl">
+                <Target className="w-5 h-5 text-brand-500 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="font-semibold text-blue-800 text-sm">Comment débloquer</p>
-                  <p className="text-sm text-blue-700 mt-1">
+                  <p className="font-semibold text-navy-700 text-sm">Comment débloquer</p>
+                  <p className="text-sm text-navy-700 mt-1">
                     {isSecret ? 'Continuez à explorer la plateforme...' : getCriteriaDescription(achievement.criteria)}
                   </p>
                 </div>
@@ -244,10 +245,10 @@ function BadgeDetailModal({
           )}
 
           {/* Récompense */}
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+          <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
             <div className="flex items-center gap-2">
               <Gift className="w-5 h-5 text-amber-500" />
-              <span className="text-sm font-medium text-gray-700">Récompense</span>
+              <span className="text-sm font-medium text-slate-700">Récompense</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Zap className="w-4 h-4 text-amber-500" />
@@ -262,7 +263,7 @@ function BadgeDetailModal({
             <button
               onClick={() => onShare(achievement)}
               disabled={isSharing}
-              className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 bg-navy-700 text-white rounded-xl font-medium hover:bg-navy-800 transition-colors disabled:opacity-50"
             >
               {isSharing ? (
                 <>
@@ -306,7 +307,7 @@ function AchievementPageCard({
         hover:shadow-lg hover:-translate-y-1
         ${isUnlocked
           ? `${rarityColors.bg} ${rarityColors.border}`
-          : 'bg-gray-50 border-gray-200'
+          : 'bg-slate-50 border-slate-200'
         }
       `}
     >
@@ -318,10 +319,10 @@ function AchievementPageCard({
       {/* Icône */}
       <div className="flex flex-col items-center text-center">
         <div className={`relative text-4xl mb-3 ${isUnlocked ? '' : 'grayscale opacity-40'}`}>
-          {isSecret && !isUnlocked ? '?' : (achievement.icon || '🏆')}
+          {isSecret && !isUnlocked ? '?' : <AchievementGlyph icon={achievement.icon} className="w-[1em] h-[1em] inline-block text-brand-500" />}
           {!isUnlocked && (
-            <div className="absolute -bottom-1 -right-1 p-1 bg-gray-200 rounded-full">
-              <Lock className="w-3 h-3 text-gray-500" />
+            <div className="absolute -bottom-1 -right-1 p-1 bg-slate-200 rounded-full">
+              <Lock className="w-3 h-3 text-slate-500" />
             </div>
           )}
           {isUnlocked && (
@@ -332,12 +333,12 @@ function AchievementPageCard({
         </div>
 
         {/* Nom */}
-        <h3 className={`font-bold text-sm text-gray-800 mb-1 line-clamp-1 ${isSecret && !isUnlocked ? 'blur-sm' : ''}`}>
+        <h3 className={`font-bold text-sm text-navy-900 mb-1 line-clamp-1 ${isSecret && !isUnlocked ? 'blur-sm' : ''}`}>
           {isSecret && !isUnlocked ? '???' : achievement.name}
         </h3>
 
         {/* Description courte */}
-        <p className={`text-xs text-gray-500 line-clamp-2 mb-2 min-h-[2rem] ${isSecret && !isUnlocked ? 'blur-sm' : ''}`}>
+        <p className={`text-xs text-slate-500 line-clamp-2 mb-2 min-h-[2rem] ${isSecret && !isUnlocked ? 'blur-sm' : ''}`}>
           {isSecret && !isUnlocked ? 'Badge secret' : achievement.description}
         </p>
 
@@ -355,7 +356,7 @@ function AchievementPageCard({
           </p>
         ) : (
           !isSecret && (
-            <p className="text-xs text-gray-400 mt-1.5 flex items-center gap-1">
+            <p className="text-xs text-slate-400 mt-1.5 flex items-center gap-1">
               <Lock className="w-3 h-3" />
               Verrouillé
             </p>
@@ -423,10 +424,10 @@ export default function AchievementsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-amber-200 border-t-amber-500 rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-500">Chargement des badges...</p>
+          <p className="text-slate-500">Chargement des badges...</p>
         </div>
       </div>
     );
@@ -443,7 +444,7 @@ export default function AchievementsPage() {
       <meta property="og:image"        content="https://www.africbourse.com/images/logo_afribourse.png"/>
       <meta name="twitter:card"        content="summary_large_image"/>
     </Helmet>
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       {/* Header */}
       <div className="bg-gradient-to-br from-amber-500 via-amber-400 to-yellow-400 text-white">
         <div className="max-w-6xl mx-auto px-4 py-8">
@@ -517,20 +518,20 @@ export default function AchievementsPage() {
                 className={`p-4 rounded-xl border-2 transition-all text-left ${
                   selectedCategory === cat.key
                     ? 'border-amber-400 bg-amber-50 shadow-sm'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <span className={selectedCategory === cat.key ? 'text-amber-600' : 'text-gray-400'}>
+                  <span className={selectedCategory === cat.key ? 'text-amber-600' : 'text-slate-400'}>
                     {catInfo.icon()}
                   </span>
-                  <span className="text-sm font-semibold text-gray-800">{cat.label}</span>
+                  <span className="text-sm font-semibold text-navy-900">{cat.label}</span>
                 </div>
-                <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
                   <span>{cat.unlocked}/{cat.total}</span>
                   <span>{pct}%</span>
                 </div>
-                <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-amber-400 rounded-full transition-all duration-500"
                     style={{ width: `${pct}%` }}
@@ -552,13 +553,13 @@ export default function AchievementsPage() {
                 text-sm font-medium transition-all
                 ${selectedCategory === cat.key
                   ? 'bg-amber-500 text-white shadow-sm'
-                  : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'}
+                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'}
               `}
             >
               {cat.icon()}
               <span>{cat.label}</span>
               {cat.key !== 'all' && (
-                <span className={`ml-1 text-xs ${selectedCategory === cat.key ? 'text-amber-200' : 'text-gray-400'}`}>
+                <span className={`ml-1 text-xs ${selectedCategory === cat.key ? 'text-amber-200' : 'text-slate-400'}`}>
                   ({stats.categoryStats.find(s => s.key === cat.key)?.unlocked || 0}/
                   {stats.categoryStats.find(s => s.key === cat.key)?.total || 0})
                 </span>
@@ -569,11 +570,11 @@ export default function AchievementsPage() {
 
         {/* Description de la catégorie */}
         {selectedCategory !== 'all' && (
-          <div className="mb-6 p-4 bg-white rounded-xl border border-gray-200 flex items-center gap-3">
+          <div className="mb-6 p-4 bg-white rounded-xl border border-slate-200 flex items-center gap-3">
             <div className="p-2 bg-amber-50 rounded-lg text-amber-500">
               {CATEGORIES.find(c => c.key === selectedCategory)?.icon?.()}
             </div>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
               {CATEGORIES.find(c => c.key === selectedCategory)?.description}
             </p>
           </div>
@@ -581,11 +582,11 @@ export default function AchievementsPage() {
 
         {/* Message si non connecté */}
         {!isLoggedIn && (
-          <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl flex items-center gap-3">
-            <Info className="w-5 h-5 text-blue-500 flex-shrink-0" />
+          <div className="mb-6 p-4 bg-navy-50 border border-navy-700/15 rounded-xl flex items-center gap-3">
+            <Info className="w-5 h-5 text-brand-500 flex-shrink-0" />
             <div>
-              <p className="text-sm text-blue-800 font-medium">Connectez-vous pour suivre votre progression</p>
-              <p className="text-xs text-blue-600 mt-0.5">Vos badges débloqués seront mis en évidence une fois connecté.</p>
+              <p className="text-sm text-navy-700 font-medium">Connectez-vous pour suivre votre progression</p>
+              <p className="text-xs text-navy-700 mt-0.5">Vos badges débloqués seront mis en évidence une fois connecté.</p>
             </div>
           </div>
         )}
@@ -605,14 +606,14 @@ export default function AchievementsPage() {
           </div>
         ) : (
           <div className="text-center py-16">
-            <Trophy className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-500 text-lg">Aucun badge dans cette catégorie</p>
+            <Trophy className="w-16 h-16 mx-auto mb-4 text-slate-300" />
+            <p className="text-slate-500 text-lg">Aucun badge dans cette catégorie</p>
           </div>
         )}
 
         {/* Légende des raretés */}
-        <div className="mt-10 p-6 bg-white rounded-2xl border border-gray-200">
-          <h3 className="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+        <div className="mt-10 p-6 bg-white rounded-2xl border border-slate-200">
+          <h3 className="text-sm font-semibold text-navy-900 mb-4 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-500" />
             Niveaux de rareté
           </h3>
@@ -631,7 +632,7 @@ export default function AchievementsPage() {
                       {unlocked}/{count}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-slate-500 mt-1">
                     {rarity === 'common' && 'Badges accessibles facilement'}
                     {rarity === 'rare' && 'Demandent un effort modéré'}
                     {rarity === 'epic' && 'Réservés aux plus déterminés'}
@@ -648,7 +649,7 @@ export default function AchievementsPage() {
           <div className="mt-4 p-4 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl border border-amber-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Award className="w-5 h-5 text-amber-500" />
-              <span className="text-sm font-medium text-gray-700">XP total gagné via les badges</span>
+              <span className="text-sm font-medium text-slate-700">XP total gagné via les badges</span>
             </div>
             <div className="flex items-center gap-1">
               <Zap className="w-4 h-4 text-amber-500" />

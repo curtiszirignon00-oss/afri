@@ -3,6 +3,7 @@ import { ContentBlock } from '../data/brvm2026News';
 import { ChartById } from './charts/SGBCICharts';
 import InvestorProfileQuiz from './InvestorProfileQuiz';
 import SilentErrorBoundary from './SilentErrorBoundary';
+import AchievementGlyph from './common/AchievementGlyph';
 
 // variant 'news' = panneau latéral compact (texte xs/sm)
 // variant 'module' = lecture pleine page (texte sm/base, espacement généreux)
@@ -58,10 +59,10 @@ function renderBlock(block: ContentBlock, i: number, v: Variant, onModuleComplet
 
     case 'section-title': {
       const colorMap = {
-        blue:   'bg-blue-50 border-blue-300 text-blue-900',
-        green:  'bg-emerald-50 border-emerald-300 text-emerald-900',
-        purple: 'bg-violet-50 border-violet-300 text-violet-900',
-        orange: 'bg-orange-50 border-orange-300 text-orange-900',
+        blue:   'bg-navy-50 border-navy-700/15 text-navy-700',
+        green:  'bg-green-50 border-green-300 text-green-900',
+        purple: 'bg-navy-50 border-navy-700/15 text-navy-700',
+        orange: 'bg-brand-50 border-brand-200 text-brand-700',
       };
       const cls = colorMap[block.color ?? 'blue'];
       return (
@@ -164,15 +165,15 @@ function renderBlock(block: ContentBlock, i: number, v: Variant, onModuleComplet
 
     case 'callout': {
       const calloutStyles = {
-        info: 'bg-blue-50 border-blue-300 text-blue-900',
+        info: 'bg-navy-50 border-navy-700/15 text-navy-700',
         warn: 'bg-amber-50 border-amber-300 text-amber-900',
-        ok:   'bg-emerald-50 border-emerald-300 text-emerald-900',
+        ok:   'bg-green-50 border-green-300 text-green-900',
         note: 'bg-slate-100 border-slate-300 text-slate-700',
       };
       const titleStyles = {
-        info: 'text-blue-700',
+        info: 'text-navy-700',
         warn: 'text-amber-700',
-        ok:   'text-emerald-700',
+        ok:   'text-green-700',
         note: 'text-slate-600',
       };
       return (
@@ -235,8 +236,8 @@ function renderBlock(block: ContentBlock, i: number, v: Variant, onModuleComplet
 
     case 'objectives':
       return (
-        <div key={i} className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl px-5 py-4 text-white shadow-md">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-200 mb-3"
+        <div key={i} className="bg-navy-700 rounded-xl px-5 py-4 text-white shadow-md">
+          <p className="text-xs font-bold uppercase tracking-widest text-white/75 mb-3"
              dangerouslySetInnerHTML={{ __html: block.title ?? '🎯 Objectifs pédagogiques' }} />
           <p className="text-sm text-white/80 mb-2 italic"
              dangerouslySetInnerHTML={{ __html: block.subtitle ?? 'À la fin de ce module, vous :' }} />
@@ -277,9 +278,9 @@ function renderBlock(block: ContentBlock, i: number, v: Variant, onModuleComplet
 
     case 'profile-quiz':
       return (
-        <div key={i} data-profile-quiz className="border border-slate-200 rounded-2xl p-5 bg-white shadow-sm">
+        <div key={i} data-profile-quiz className="border border-slate-200 rounded-2xl p-5 bg-white">
           <div className="flex items-center gap-2 mb-5">
-            <span className="text-lg">🧭</span>
+            <span className="text-lg"><AchievementGlyph icon="🧭" className="w-[1em] h-[1em] inline-block" /></span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Exercice pratique</p>
               <p className="text-sm font-bold text-slate-900">Découvrez votre profil investisseur</p>

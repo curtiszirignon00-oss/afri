@@ -59,13 +59,13 @@ export default function IndexChart({ indexName }: { indexName: string }) {
         width: chartContainerRef.current.clientWidth,
         height: 350,
         layout: {
-          background: { type: ColorType.Solid, color: '#ffffff' },
-          textColor: '#6b7280',
+          background: { type: ColorType.Solid, color: 'transparent' },
+          textColor: '#64748b',
           fontFamily: 'Inter, system-ui, sans-serif',
         },
         grid: {
-          vertLines: { color: '#f3f4f6', style: LineStyle.Dotted },
-          horzLines: { color: '#f3f4f6', style: LineStyle.Dotted },
+          vertLines: { visible: false },
+          horzLines: { color: 'rgba(11,55,92,0.07)', style: LineStyle.Solid },
         },
         rightPriceScale: {
           borderColor: '#e5e7eb',
@@ -75,8 +75,8 @@ export default function IndexChart({ indexName }: { indexName: string }) {
           timeVisible: false,
         },
         crosshair: {
-          vertLine: { color: '#3b82f6', width: 1, style: LineStyle.Dashed },
-          horzLine: { color: '#3b82f6', width: 1, style: LineStyle.Dashed },
+          vertLine: { color: 'rgba(11,55,92,0.45)', width: 1, style: LineStyle.Dashed },
+          horzLine: { color: 'rgba(11,55,92,0.45)', width: 1, style: LineStyle.Dashed },
         },
       });
     }
@@ -86,7 +86,7 @@ export default function IndexChart({ indexName }: { indexName: string }) {
     }
 
     const isUp = chartData.length >= 2 && chartData[chartData.length - 1].value >= chartData[0].value;
-    const lineColor = isUp ? '#10b981' : '#ef4444';
+    const lineColor = isUp ? '#047857' : '#DC2626'; // hausse / baisse
 
     seriesRef.current = chartRef.current.addLineSeries({
       color: lineColor,
@@ -128,26 +128,28 @@ export default function IndexChart({ indexName }: { indexName: string }) {
   }, []);
 
   return (
-    <div className="mt-4">
+    <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         {periodChange && (
-          <div className={`flex items-center space-x-2 text-sm ${periodChange.isPositive ? 'text-green-600' : 'text-red-600'}`}>
+          <div className={`flex items-center space-x-2 text-sm ${periodChange.isPositive ? 'text-green-700' : 'text-red-600'}`}>
             {periodChange.isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
             <span className="font-semibold">
               {periodChange.isPositive ? '+' : ''}{formatNumber(periodChange.change)} ({periodChange.isPositive ? '+' : ''}{periodChange.percent.toFixed(2)}%)
             </span>
-            <span className="text-gray-500">sur la période</span>
+            <span className="text-slate-500">sur la période</span>
           </div>
         )}
-        <div className="flex bg-gray-100 rounded-lg p-1">
+        <div className="flex bg-slate-100 rounded-lg p-1">
           {PERIODS.map((p) => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+              type="button"
+              aria-pressed={period === p.value}
+              className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
                 period === p.value
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-gray-500 hover:bg-gray-200'
+                  ? 'bg-white text-navy-700 shadow-sm'
+                  : 'text-slate-500 hover:text-navy-700'
               }`}
             >
               {p.label}
@@ -158,10 +160,10 @@ export default function IndexChart({ indexName }: { indexName: string }) {
 
       {loading ? (
         <div className="flex items-center justify-center h-[350px]">
-          <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+          <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
         </div>
       ) : history.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-[350px] text-gray-400">
+        <div className="flex flex-col items-center justify-center h-[350px] text-slate-400">
           <BarChart3 className="w-12 h-12 mb-3" />
           <p className="text-sm">Aucune donnée historique disponible pour cette période</p>
           <p className="text-xs mt-1">Les données s'accumulent au fil du temps</p>

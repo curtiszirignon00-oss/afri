@@ -5,6 +5,7 @@ import prisma from "../config/prisma";
 import { User, UserProfile, Prisma } from "@prisma/client";
 import { createError } from "../middlewares/errorHandlers";
 import bcrypt from "bcryptjs";
+import { sanitizeSocialLinks } from "../utils/safeUrl";
 
 // Interface pour un typage propre des données d'entrée
 export interface IUserInput {
@@ -414,7 +415,7 @@ export const upsertUserProfile = async (userId: string, profileData: any) => {
                 banner_type: profileData.banner_type,
                 is_public: isPublicBoolean,
                 bio: profileData.bio,
-                social_links: profileData.social_links,
+                social_links: sanitizeSocialLinks(profileData.social_links),
                 // Nouveaux champs pour les préférences
                 topic_interests: topicInterestsArray === null ? undefined : topicInterestsArray,
                 discovery_channel: profileData.discovery_channel,
@@ -439,7 +440,7 @@ export const upsertUserProfile = async (userId: string, profileData: any) => {
                 banner_type: profileData.banner_type,
                 is_public: isPublicBoolean ?? false,
                 bio: profileData.bio,
-                social_links: profileData.social_links ?? [],
+                social_links: sanitizeSocialLinks(profileData.social_links) ?? [],
                 // Nouveaux champs pour les préférences
                 topic_interests: topicInterestsArray ?? [],
                 discovery_channel: profileData.discovery_channel ?? null,

@@ -44,17 +44,17 @@ export function WeeklyChallengeCard({
   const getChallengeColor = (type: GamificationChallengeType): string => {
     switch (type) {
       case 'module':
-        return 'from-blue-500 to-blue-400';
+        return 'from-navy-500 to-navy-400';
       case 'quiz':
         return 'from-green-500 to-green-400';
       case 'trade':
-        return 'from-purple-500 to-purple-400';
+        return 'from-navy-500 to-navy-400';
       case 'social':
-        return 'from-pink-500 to-pink-400';
+        return 'from-navy-500 to-navy-400';
       case 'streak':
-        return 'from-orange-500 to-orange-400';
+        return 'from-brand-500 to-brand-400';
       default:
-        return 'from-gray-500 to-gray-400';
+        return 'from-slate-500 to-slate-400';
     }
   };
 
@@ -62,7 +62,7 @@ export function WeeklyChallengeCard({
   const icon = getChallengeIcon(challenge.challenge_type);
 
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 p-4 ${className}`}>
+    <div className={`bg-white rounded-xl border border-slate-200 p-4 ${className}`}>
       <div className="flex items-start justify-between mb-3">
         {/* Icône et titre */}
         <div className="flex items-center gap-3">
@@ -70,8 +70,8 @@ export function WeeklyChallengeCard({
             {icon}
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800">{challenge.title}</h3>
-            <p className="text-sm text-gray-500">{challenge.description}</p>
+            <h3 className="font-semibold text-navy-900">{challenge.title}</h3>
+            <p className="text-sm text-slate-500">{challenge.description}</p>
           </div>
         </div>
 
@@ -82,7 +82,7 @@ export function WeeklyChallengeCard({
           </span>
         )}
         {claimed && (
-          <span className="px-2 py-1 bg-gray-100 text-gray-500 text-xs font-medium rounded-full">
+          <span className="px-2 py-1 bg-slate-100 text-slate-500 text-xs font-medium rounded-full">
             Réclamé
           </span>
         )}
@@ -91,10 +91,10 @@ export function WeeklyChallengeCard({
       {/* Barre de progression */}
       <div className="mb-3">
         <div className="flex justify-between text-sm mb-1">
-          <span className="text-gray-600">{current} / {challenge.target}</span>
-          <span className="font-medium text-gray-700">{Math.round(progressPercent)}%</span>
+          <span className="text-slate-600">{current} / {challenge.target}</span>
+          <span className="font-medium text-slate-700">{Math.round(progressPercent)}%</span>
         </div>
-        <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
           <div
             className={`h-full bg-gradient-to-r ${gradientColor} rounded-full transition-all duration-500`}
             style={{ width: `${progressPercent}%` }}

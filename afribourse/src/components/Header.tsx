@@ -1,4 +1,4 @@
-import { TrendingUp, BookOpen, User, BarChart3, LogOut, LayoutDashboard, Activity, Users, Settings, Star, Video, Wallet } from 'lucide-react';
+import { TrendingUp, BookOpen, User, BarChart3, LogOut, LayoutDashboard, Activity, Users, Star, Video, Wallet } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -110,7 +110,7 @@ export default function Header() {
   // Portefeuille réel : pastille « Nouveau » tant que la fonctionnalité n'est pas découverte
   const { data: rpDiscovery } = useRealPortfolioDiscovery(isLoggedIn);
   const realPortfolioIsNew = !!rpDiscovery && !rpDiscovery.hasPortfolio && !rpDiscovery.bannerDismissed && !rpDiscovery.guideCompleted;
-  const newPill = <span className="ml-auto px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase leading-none">Nouveau</span>;
+  const newPill = <span className="ml-auto px-1.5 py-0.5 rounded-full bg-brand-500 text-navy-900 text-[10px] font-bold uppercase leading-none">Nouveau</span>;
 
   // ✅ Fonction de déconnexion simplifiée
   const handleLogout = async () => {
@@ -154,7 +154,7 @@ export default function Header() {
       {/* Bandeau vérification email — dans le bloc fixe, au-dessus du header (retourne null si email vérifié) */}
       {isLoggedIn && <EmailVerificationBanner />}
 
-      <header className="bg-white border-b border-gray-200">
+      <header className="bg-white border-b border-navy-700/10">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-10 2xl:px-14">
           <div className="flex justify-between items-center gap-6 xl:gap-10 h-16 lg:h-20">
             {/* Logo */}
@@ -171,9 +171,9 @@ export default function Header() {
                     alt=""
                     className="w-12 h-12 object-contain"
                   />
-                  <span className="text-2xl font-bold text-gray-900">AfriBourse</span>
+                  <span className="text-2xl font-bold text-navy-700">AfriBourse</span>
                 </div>
-                <span className="text-xs text-blue-600 font-semibold ml-10">INVESTIR MIEUX</span>
+                <span className="text-xs text-brand-700 font-semibold ml-10">INVESTIR MIEUX</span>
               </Link>
             </div>
 
@@ -207,8 +207,8 @@ export default function Header() {
                       aria-current={currentPage === item.id ? 'page' : undefined}
                       className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center space-x-2 ${
                         currentPage === item.id || activeMegaMenu === item.id
-                          ? 'bg-blue-50 text-blue-700'
-                          : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+                          ? 'bg-navy-700/[0.06] text-navy-700'
+                          : 'text-slate-600 hover:bg-navy-700/[0.04] hover:text-navy-700'
                       }`}
                       aria-haspopup={item.hasMegaMenu ? "true" : undefined}
                       aria-expanded={item.hasMegaMenu ? activeMegaMenu === item.id : undefined}
@@ -246,7 +246,7 @@ export default function Header() {
               {/* Bouton Webinaire - Desktop */}
               <Link
                 to="/webinaires-eco"
-                className="hidden lg:flex items-center space-x-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-all font-semibold shadow-sm hover:shadow-md text-sm"
+                className="hidden lg:flex items-center space-x-2 px-4 py-2 bg-brand-500 text-navy-900 rounded-lg hover:bg-brand-600 hover:text-white transition-colors font-bold text-sm"
               >
                 <Video className="w-4 h-4" aria-hidden="true" />
                 <span>Webinaires</span>
@@ -261,13 +261,13 @@ export default function Header() {
                   aria-current={location.pathname.startsWith('/portefeuille-reel') ? 'page' : undefined}
                   className={`relative hidden lg:flex items-center gap-2 px-3 xl:px-4 py-2 rounded-lg border text-sm font-semibold transition-colors ${
                     location.pathname.startsWith('/portefeuille-reel')
-                      ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                      : 'border-gray-200 text-gray-700 hover:border-indigo-300 hover:text-indigo-700'
+                      ? 'border-brand-500 bg-brand-50 text-navy-700'
+                      : 'border-navy-700/15 text-navy-700 hover:border-brand-500'
                   }`}
                 >
-                  <Wallet className="w-4 h-4 text-indigo-500" aria-hidden="true" />
+                  <Wallet className="w-4 h-4 text-brand-500" aria-hidden="true" />
                   <span className="hidden xl:inline" aria-hidden="true">Portefeuille réel</span>
-                  {realPortfolioIsNew && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" aria-hidden="true" />}
+                  {realPortfolioIsNew && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-500 ring-2 ring-white" aria-hidden="true" />}
                 </Link>
               )}
 
@@ -293,13 +293,13 @@ export default function Header() {
                         to="/profile"
                         aria-label="Mon profil"
                         title="Mon profil"
-                        className="flex items-center justify-center w-10 h-10 rounded-full overflow-hidden border-2 border-blue-200 hover:border-blue-500 transition-all shadow-sm"
+                        className="flex items-center justify-center w-10 h-10 rounded-full overflow-hidden border-2 border-navy-700/15 hover:border-brand-500 transition-colors"
                       >
                         {userProfile?.avatar_url ? (
                           <img src={userProfile.avatar_url} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full bg-blue-100 flex items-center justify-center">
-                            <User className="w-5 h-5 text-blue-600" aria-hidden="true" />
+                          <div className="w-full h-full bg-navy-700 flex items-center justify-center">
+                            <User className="w-5 h-5 text-brand-400" aria-hidden="true" />
                           </div>
                         )}
                       </Link>
@@ -309,7 +309,7 @@ export default function Header() {
                         aria-haspopup="menu"
                         aria-expanded={accountMenuOpen}
                         aria-controls="account-menu"
-                        className="relative flex items-center space-x-2 px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-semibold shadow-md hover:shadow-lg"
+                        className="relative flex items-center space-x-2 px-6 py-2.5 bg-navy-700 text-white rounded-lg hover:bg-navy-800 transition-colors font-semibold"
                       >
                         <span>Mon Compte</span>
                       </button>
@@ -317,7 +317,7 @@ export default function Header() {
                   ) : (
                     <Link
                       to="/login"
-                      className="flex items-center space-x-2 px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all font-semibold shadow-md hover:shadow-lg"
+                      className="flex items-center space-x-2 px-6 py-2.5 bg-navy-700 text-white rounded-lg hover:bg-navy-800 transition-colors font-semibold"
                     >
                       <User className="w-5 h-5" aria-hidden="true" />
                       <span>Connexion</span>
@@ -330,13 +330,13 @@ export default function Header() {
                       id="account-menu"
                       role="menu"
                       aria-label="Mon compte"
-                      className="absolute right-0 top-full mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg py-1 before:absolute before:-top-2 before:inset-x-0 before:h-2 before:content-['']"
+                      className="absolute right-0 top-full mt-2 w-56 bg-white border border-navy-700/10 rounded-lg shadow-lg py-1 before:absolute before:-top-2 before:inset-x-0 before:h-2 before:content-['']"
                     >
                       <Link
                         to="/dashboard"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-slate-700 hover:bg-navy-700/[0.05]"
                       >
                         <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
                         <span>Tableau de bord</span>
@@ -346,9 +346,9 @@ export default function Header() {
                         to="/portefeuille-reel"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-slate-700 hover:bg-navy-700/[0.05]"
                       >
-                        <Wallet className="w-4 h-4 text-indigo-500" aria-hidden="true" />
+                        <Wallet className="w-4 h-4 text-brand-500" aria-hidden="true" />
                         <span>Portefeuille réel</span>
                         {realPortfolioIsNew && newPill}
                       </Link>
@@ -357,22 +357,22 @@ export default function Header() {
                         to="/watchlist"
                         role="menuitem"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-slate-700 hover:bg-navy-700/[0.05]"
                       >
-                        <Star className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                        <Star className="w-4 h-4 text-brand-500" aria-hidden="true" />
                         <span>Ma Watchlist</span>
                       </Link>
 
                       {/* Admin Links - Only visible for admin users */}
                       {userProfile?.role === 'admin' && (
                         <>
-                          <div className="border-t border-gray-100 my-1"></div>
+                          <div className="border-t border-navy-700/10 my-1"></div>
 
                           <Link
                             to="/admin/dashboard"
                             role="menuitem"
                             onClick={() => setAccountMenuOpen(false)}
-                            className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-purple-700 hover:bg-purple-50"
+                            className="flex items-center space-x-3 w-full px-4 py-2 text-sm font-semibold text-navy-700 hover:bg-navy-700/[0.05]"
                           >
                             <BarChart3 className="w-4 h-4" aria-hidden="true" />
                             <span>Admin Dashboard</span>
@@ -382,15 +382,25 @@ export default function Header() {
                             to="/admin/analytics"
                             role="menuitem"
                             onClick={() => setAccountMenuOpen(false)}
-                            className="flex items-center space-x-3 w-full px-4 py-2 text-sm text-purple-700 hover:bg-purple-50"
+                            className="flex items-center space-x-3 w-full px-4 py-2 text-sm font-semibold text-navy-700 hover:bg-navy-700/[0.05]"
                           >
                             <Activity className="w-4 h-4" aria-hidden="true" />
                             <span>Analytics</span>
                           </Link>
+
+                          <Link
+                            to="/admin/valorisations"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center space-x-3 w-full px-4 py-2 text-sm font-semibold text-navy-700 hover:bg-navy-700/[0.05]"
+                          >
+                            <BarChart3 className="w-4 h-4" aria-hidden="true" />
+                            <span>Valorisations</span>
+                          </Link>
                         </>
                       )}
 
-                      <div className="border-t border-gray-100 my-1"></div>
+                      <div className="border-t border-navy-700/10 my-1"></div>
 
                       <button
                         onClick={handleLogout}
@@ -419,7 +429,7 @@ export default function Header() {
                     <>
                       <button
                         onClick={() => setMobileAccountOpen(o => !o)}
-                        className="flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border-2 border-slate-200 active:border-blue-400 transition-all cursor-pointer"
+                        className="flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border-2 border-slate-200 active:border-brand-500 transition-all cursor-pointer"
                         aria-label={realPortfolioIsNew ? 'Mon compte (nouveauté : portefeuille réel)' : 'Mon compte'}
                         aria-haspopup="menu"
                         aria-expanded={mobileAccountOpen}
@@ -428,12 +438,12 @@ export default function Header() {
                         {userProfile?.avatar_url ? (
                           <img src={userProfile.avatar_url} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full bg-blue-50 flex items-center justify-center">
-                            <User className="w-4 h-4 text-blue-600" aria-hidden="true" />
+                          <div className="w-full h-full bg-navy-700 flex items-center justify-center">
+                            <User className="w-4 h-4 text-brand-400" aria-hidden="true" />
                           </div>
                         )}
                       </button>
-                      {realPortfolioIsNew && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" aria-hidden="true" />}
+                      {realPortfolioIsNew && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-500 ring-2 ring-white" aria-hidden="true" />}
 
                       {/* Mini-menu mobile */}
                       {mobileAccountOpen && (
@@ -459,9 +469,9 @@ export default function Header() {
                               onClick={() => setMobileAccountOpen(false)}
                               className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                             >
-                              <Wallet className="w-4 h-4 text-indigo-500" aria-hidden="true" />
+                              <Wallet className="w-4 h-4 text-brand-500" aria-hidden="true" />
                               Portefeuille réel
-                              {realPortfolioIsNew && <><span className="ml-auto w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" /><span className="sr-only"> (nouveau)</span></>}
+                              {realPortfolioIsNew && <><span className="ml-auto w-2 h-2 rounded-full bg-brand-500" aria-hidden="true" /><span className="sr-only"> (nouveau)</span></>}
                             </Link>
                             <Link
                               to="/webinaires-eco"
@@ -469,7 +479,7 @@ export default function Header() {
                               onClick={() => setMobileAccountOpen(false)}
                               className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                             >
-                              <Video className="w-4 h-4 text-orange-500" aria-hidden="true" />
+                              <Video className="w-4 h-4 text-brand-500" aria-hidden="true" />
                               Webinaires
                             </Link>
                             <div className="border-t border-slate-100 my-1" />
@@ -488,7 +498,7 @@ export default function Header() {
                   ) : (
                     <Link
                       to="/login"
-                      className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 text-slate-700 bg-transparent rounded-lg text-sm font-semibold hover:border-blue-400 hover:text-blue-600 transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 text-slate-700 bg-transparent rounded-lg text-sm font-semibold hover:border-brand-500 hover:text-navy-700 transition-colors cursor-pointer"
                     >
                       <User className="w-4 h-4" aria-hidden="true" />
                       Connexion

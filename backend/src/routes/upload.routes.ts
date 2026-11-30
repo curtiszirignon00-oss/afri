@@ -1,6 +1,7 @@
 // src/routes/upload.routes.ts
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { auth } from '../middlewares/auth.middleware';
+import { prisma } from '../config/database';
 import {
     handleAvatarUpload,
     handleBannerUpload,
@@ -11,6 +12,27 @@ import {
 } from '../controllers/upload.controller';
 
 const router = Router();
+
+/**
+ * Import de fichiers HTML : réservé à ceux qui peuvent réellement en publier —
+ * admin plateforme, ou propriétaire/admin d'au moins une communauté.
+ * (Le droit de publier dans une communauté précise est revérifié à la création du post.)
+ */
+async function requireHtmlPublisher(req: Request, res: Response, next: NextFunction) {
+    try {
+        const user = req.user;
+        if (!user?.id) return res.status(401).json({ success: false, message: 'Non autorisé' });
+        if (user.role === 'admin') return next();
+        const manages = await prisma.communityMember.findFirst({
+            where: { user_id: user.id, role: { in: ['OWNER', 'ADMIN'] } },
+            select: { id: true },
+        });
+        if (manages) return next();
+        return res.status(403).json({ success: false, message: 'Import de fichier HTML réservé aux administrateurs de communauté.' });
+    } catch (err) {
+        return next(err);
+    }
+}
 
 // ========================================
 // ROUTES D'UPLOAD (Toutes protégées)
@@ -49,7 +71,7 @@ router.post('/post-pdf', auth, handlePdfUpload);
  * Upload d'un fichier HTML (Deal Flow, Analyses…)
  * Body: multipart/form-data avec champ "file"
  */
-router.post('/post-html', auth, handleHtmlUpload);
+router.post('/post-html', auth, requireHtmlPublisher, handleHtmlUpload);
 
 /**
  * DELETE /api/upload/:type/:filename

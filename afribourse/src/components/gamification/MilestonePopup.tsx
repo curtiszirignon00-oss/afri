@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { X, Share2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 export type MilestoneType =
   | 'first_quiz'
@@ -47,35 +48,35 @@ const MILESTONE_CONFIG: Record<
     emoji: '🎯',
     title: 'Premier quiz validé !',
     message: 'Tu viens de passer ton tout premier quiz avec succès. C\'est le début d\'une belle aventure !',
-    gradient: 'from-blue-500 to-indigo-600',
+    gradient: 'from-navy-500 to-navy-600',
     confettiColors: ['#3B82F6', '#6366F1', '#60A5FA', '#A5B4FC'],
   },
   perfect_quiz: {
     emoji: '🌟',
     title: 'Quiz parfait !',
     message: 'Incroyable — 100% de bonnes réponses ! Tu maîtrises ce sujet à la perfection.',
-    gradient: 'from-amber-400 to-orange-500',
+    gradient: 'from-amber-400 to-brand-500',
     confettiColors: ['#F59E0B', '#F97316', '#FCD34D', '#FED7AA'],
   },
   first_module: {
     emoji: '📚',
     title: 'Premier module terminé !',
     message: 'Tu viens de compléter ton premier module de formation. Continue sur ta lancée !',
-    gradient: 'from-green-500 to-emerald-600',
+    gradient: 'from-green-500 to-green-600',
     confettiColors: ['#22C55E', '#10B981', '#86EFAC', '#6EE7B7'],
   },
   first_trade: {
     emoji: '💼',
     title: 'Premier trade effectué !',
     message: 'Tu viens d\'effectuer ta toute première transaction sur AfriBourse. Bienvenue dans le monde du trading !',
-    gradient: 'from-purple-500 to-violet-600',
+    gradient: 'from-navy-500 to-navy-600',
     confettiColors: ['#8B5CF6', '#7C3AED', '#C4B5FD', '#A78BFA'],
   },
   first_gain: {
     emoji: '📈',
     title: 'Première plus-value réalisée !',
     message: 'Félicitations ! Tu viens de réaliser ta première plus-value. Tu sais maintenant ce que ça fait de gagner sur les marchés !',
-    gradient: 'from-green-400 to-teal-500',
+    gradient: 'from-green-400 to-green-500',
     confettiColors: ['#4ADE80', '#2DD4BF', '#86EFAC', '#99F6E4'],
   },
   level_up: {
@@ -89,21 +90,21 @@ const MILESTONE_CONFIG: Record<
     emoji: '🔥',
     title: '7 jours de suite !',
     message: 'Une semaine sans interruption ! Ta régularité est exemplaire. Continue à maintenir ta série !',
-    gradient: 'from-orange-400 to-red-500',
+    gradient: 'from-brand-400 to-red-500',
     confettiColors: ['#F97316', '#EF4444', '#FED7AA', '#FCA5A5'],
   },
   streak_30: {
     emoji: '🔥',
     title: '30 jours de suite !',
     message: 'Un mois entier de présence quotidienne ! Tu es un vrai investisseur engagé.',
-    gradient: 'from-red-500 to-pink-600',
+    gradient: 'from-red-500 to-navy-600',
     confettiColors: ['#EF4444', '#EC4899', '#FCA5A5', '#F9A8D4'],
   },
   streak_100: {
     emoji: '👑',
     title: '100 jours de suite !',
     message: 'Cent jours de régularité absolue — tu es une légende vivante d\'AfriBourse !',
-    gradient: 'from-violet-500 to-fuchsia-600',
+    gradient: 'from-navy-500 to-navy-600',
     confettiColors: ['#8B5CF6', '#D946EF', '#C4B5FD', '#F0ABFC'],
   },
   challenge_complete: {
@@ -117,14 +118,14 @@ const MILESTONE_CONFIG: Record<
     emoji: '🤝',
     title: 'Tu rejoins la communauté !',
     message: 'Bienvenue dans ta première communauté AfriBourse. Échanges, idées et opportunités t\'attendent !',
-    gradient: 'from-sky-500 to-blue-600',
+    gradient: 'from-navy-500 to-navy-600',
     confettiColors: ['#0EA5E9', '#3B82F6', '#7DD3FC', '#93C5FD'],
   },
   custom: {
     emoji: '🎉',
     title: 'Félicitations !',
     message: 'Tu viens d\'accomplir quelque chose de remarquable !',
-    gradient: 'from-blue-500 to-indigo-600',
+    gradient: 'from-navy-500 to-navy-600',
     confettiColors: ['#3B82F6', '#8B5CF6', '#60A5FA', '#A78BFA'],
   },
 };
@@ -202,7 +203,7 @@ export function MilestonePopup({ type, data, isOpen, onClose, onShare }: Milesto
             className="text-6xl mb-3 relative"
             style={{ animation: 'milestone-bounce 0.6s ease-out' }}
           >
-            {config.emoji}
+            <AchievementGlyph icon={config.emoji} className="w-[1em] h-[1em] inline-block" />
           </div>
 
           {/* Titre */}
@@ -220,14 +221,14 @@ export function MilestonePopup({ type, data, isOpen, onClose, onShare }: Milesto
 
         {/* Body */}
         <div className="bg-white px-6 py-5 text-center">
-          <p className="text-gray-600 text-sm leading-relaxed mb-4">
+          <p className="text-slate-600 text-sm leading-relaxed mb-4">
             {message}
           </p>
 
           {/* XP badge */}
           {data?.xp != null && data.xp > 0 && (
             <div className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-amber-50 border border-amber-200 rounded-full mb-4">
-              <span className="text-amber-500 text-base">⚡</span>
+              <span className="text-amber-500 text-base"><AchievementGlyph icon="⚡" className="w-[1em] h-[1em] inline-block" /></span>
               <span className="font-bold text-amber-700 text-sm">+{data.xp} XP</span>
             </div>
           )}
@@ -236,14 +237,14 @@ export function MilestonePopup({ type, data, isOpen, onClose, onShare }: Milesto
           <div className="flex gap-2">
             <button
               onClick={handleClose}
-              className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors"
+              className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-200 transition-colors"
             >
               Continuer
             </button>
             {onShare && (
               <button
                 onClick={() => { handleClose(); onShare(); }}
-                className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors"
+                className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-navy-700 text-white rounded-xl text-sm font-medium hover:bg-navy-800 transition-colors"
               >
                 <Share2 className="w-4 h-4" />
                 Partager

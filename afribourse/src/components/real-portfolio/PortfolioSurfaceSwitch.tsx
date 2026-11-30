@@ -25,10 +25,10 @@ export default function PortfolioSurfaceSwitch({ active, variant = 'light', clas
   const isNew = useRealPortfolioIsNew();
   const glass = variant === 'glass';
 
-  const wrap = glass ? 'glass-pill' : 'bg-gray-100 border border-gray-200';
+  const wrap = glass ? 'glass-pill' : 'bg-slate-100 border border-slate-200';
   const tab = (on: boolean) => on
-    ? (glass ? 'bg-white text-stone-900 shadow' : 'bg-white text-gray-900 shadow-sm')
-    : (glass ? 'text-white/70 hover:text-white' : 'text-gray-600 hover:text-gray-900');
+    ? (glass ? 'bg-[#fff] text-navy-900 shadow' : 'bg-white text-navy-900 shadow-sm')
+    : (glass ? 'text-white/70 hover:text-white' : 'text-slate-600 hover:text-navy-900');
 
   return (
     <nav aria-label="Choix du portefeuille" className={`inline-flex w-full sm:w-auto rounded-full p-1 ${wrap} ${className}`}>
@@ -46,7 +46,7 @@ export default function PortfolioSurfaceSwitch({ active, variant = 'light', clas
       >
         <Wallet className="w-4 h-4" /> Portefeuille réel
         {isNew && active !== 'real' && (
-          <span className="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase leading-none">Nouveau</span>
+          <span className="ml-1 px-1.5 py-0.5 rounded-full bg-green-600 text-white text-[10px] font-bold uppercase leading-none">Nouveau</span>
         )}
       </Link>
     </nav>

@@ -19,7 +19,7 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
 
   if (!financials || financials.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-500">
+      <div className="text-center py-8 text-slate-500">
         Aucune donnée financière disponible
       </div>
     );
@@ -42,20 +42,20 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
 
   const signClass = (value: number | null | undefined) =>
     value === null || value === undefined
-      ? 'text-gray-500'
+      ? 'text-slate-500'
       : value > 0
       ? 'text-green-600'
       : value < 0
       ? 'text-red-600'
-      : 'text-gray-500';
+      : 'text-slate-500';
 
   const GrowthIndicator = ({ value }: { value: number | null | undefined }) => {
     if (value === null || value === undefined) {
-      return <Minus className="w-4 h-4 text-gray-400" />;
+      return <Minus className="w-4 h-4 text-slate-400" />;
     }
     if (value > 0) return <TrendingUp className="w-4 h-4 text-green-600" />;
     if (value < 0) return <TrendingDown className="w-4 h-4 text-red-600" />;
-    return <Minus className="w-4 h-4 text-gray-400" />;
+    return <Minus className="w-4 h-4 text-slate-400" />;
   };
 
   // Trier par année décroissante
@@ -79,7 +79,7 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
   const th = (label: string, i: number) => (
     <th
       key={label}
-      className={`px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap ${
+      className={`px-4 py-3 text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap ${
         i === 0 ? 'text-left' : view === 'results' && (i === 2 || i === 4) ? 'text-center' : 'text-right'
       }`}
     >
@@ -90,25 +90,25 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
   return (
     <div className="bg-white rounded-lg p-6 overflow-x-auto">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <p className="text-sm font-medium text-gray-600">
+        <p className="text-sm font-medium text-slate-600">
           {sorted.length} exercice{sorted.length > 1 ? 's' : ''} · {sorted[sorted.length - 1].year}–{sorted[0].year}
         </p>
 
         <div className="flex items-center gap-2">
           {/* Sélecteur de vue */}
-          <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
+          <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden">
             <button
               onClick={() => setView('results')}
               className={`px-3 py-1.5 text-xs font-medium transition-colors ${
-                view === 'results' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                view === 'results' ? 'bg-navy-700 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               Résultats & valorisation
             </button>
             <button
               onClick={() => setView('profitability')}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors border-l border-gray-200 ${
-                view === 'profitability' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+              className={`px-3 py-1.5 text-xs font-medium transition-colors border-l border-slate-200 ${
+                view === 'profitability' ? 'bg-navy-700 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               Rentabilité & bilan
@@ -117,13 +117,13 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
 
           {/* Profondeur d'historique */}
           {onYearsChange && (
-            <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
+            <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden">
               {DEPTHS.map((d, i) => (
                 <button
                   key={d}
                   onClick={() => onYearsChange(d)}
-                  className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${i > 0 ? 'border-l border-gray-200' : ''} ${
-                    years === d ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                  className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${i > 0 ? 'border-l border-slate-200' : ''} ${
+                    years === d ? 'bg-navy-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   {d === 20 ? 'Max' : `${d} ans`}
@@ -134,11 +134,11 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
         </div>
       </div>
 
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+      <table className="min-w-full divide-y divide-slate-200">
+        <thead className="bg-slate-50">
           <tr>{COLS[view].map(th)}</tr>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody className="bg-white divide-y divide-slate-200">
           {sorted.map((f, index) => {
             const gearing =
               f.total_dettes_financieres != null && f.total_capitaux_propres != null && f.total_capitaux_propres > 0
@@ -146,15 +146,15 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
                 : null;
 
             return (
-              <tr key={f.id} className={index === 0 ? 'bg-blue-50' : 'hover:bg-gray-50'}>
-                <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-900">
+              <tr key={f.id} className={index === 0 ? 'bg-navy-50' : 'hover:bg-slate-50'}>
+                <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-navy-900">
                   {f.year}
-                  {index === 0 && <span className="ml-2 text-xs text-blue-600">(Dernière)</span>}
+                  {index === 0 && <span className="ml-2 text-xs text-navy-700">(Dernière)</span>}
                 </td>
 
                 {view === 'results' ? (
                   <>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-navy-900">
                       {formatMillions(f.revenue)}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm">
@@ -164,7 +164,7 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
                       </div>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-right">
-                      <span className={f.net_income != null && f.net_income < 0 ? 'text-red-600 font-semibold' : 'text-gray-900'}>
+                      <span className={f.net_income != null && f.net_income < 0 ? 'text-red-600 font-semibold' : 'text-navy-900'}>
                         {formatMillions(f.net_income)}
                       </span>
                     </td>
@@ -174,14 +174,14 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
                         <span className={signClass(f.net_income_growth)}>{formatPercent(f.net_income_growth)}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-navy-900">
                       {formatNumber(f.eps)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-navy-900">
                       {formatNumber(f.pe_ratio)}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-right">
-                      <span className={f.dividend ? 'text-green-600 font-semibold' : 'text-gray-500'}>
+                      <span className={f.dividend ? 'text-green-600 font-semibold' : 'text-slate-500'}>
                         {formatNumber(f.dividend)}
                       </span>
                     </td>
@@ -200,16 +200,16 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
                     <td className={`px-4 py-3 whitespace-nowrap text-sm text-right ${signClass(f.roa)}`}>
                       {formatPercent(f.roa, false)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-navy-900">
                       {formatMillions(f.total_capitaux_propres)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-navy-900">
                       {formatMillions(f.total_actif)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-navy-900">
                       {formatMillions(f.total_dettes_financieres)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">
+                    <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-navy-900">
                       {formatNumber(gearing)}
                     </td>
                   </>
@@ -220,7 +220,7 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
         </tbody>
       </table>
 
-      <div className="mt-4 text-xs text-gray-500">
+      <div className="mt-4 text-xs text-slate-500">
         {view === 'results' ? (
           <p>CA = Chiffre d'Affaires | RN = Résultat Net | BNPA = Bénéfice Net Par Action | PER = Price-to-Earnings (cours de clôture de l'exercice / BNPA)</p>
         ) : (

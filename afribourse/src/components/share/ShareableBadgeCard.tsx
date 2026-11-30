@@ -1,7 +1,8 @@
 // src/components/share/ShareableBadgeCard.tsx
-import { Zap } from 'lucide-react';
+import { Zap, Award } from 'lucide-react';
 import type { Achievement } from '../../types';
-import CardBranding from './CardBranding';
+import { CardShell } from './CardBranding';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface ShareableBadgeCardProps {
     achievement: Achievement;
@@ -15,65 +16,46 @@ const RARITY_LABELS: Record<string, string> = {
     legendary: 'Légendaire',
 };
 
-const RARITY_GRADIENTS: Record<string, string> = {
-    common: 'from-gray-100 to-slate-100 border-gray-300',
-    rare: 'from-blue-50 to-indigo-50 border-blue-300',
-    epic: 'from-purple-50 to-fuchsia-50 border-purple-300',
-    legendary: 'from-amber-50 to-yellow-50 border-amber-400',
-};
-
-const RARITY_TEXT: Record<string, string> = {
-    common: 'text-gray-700 bg-gray-200',
-    rare: 'text-blue-700 bg-blue-100',
-    epic: 'text-purple-700 bg-purple-100',
-    legendary: 'text-amber-700 bg-amber-100',
+/** Rareté rendue par l'intensité de l'orange plutôt que par des couleurs arc-en-ciel. */
+const RARITY_STYLE: Record<string, { ring: string; chip: string }> = {
+    common: { ring: 'bg-navy-700/[0.06] text-navy-700', chip: 'bg-navy-700/[0.06] text-navy-700' },
+    rare: { ring: 'bg-brand-100 text-brand-700', chip: 'bg-brand-100 text-brand-800' },
+    epic: { ring: 'bg-brand-500 text-navy-900', chip: 'bg-brand-500 text-navy-900' },
+    legendary: { ring: 'bg-navy-700 text-brand-400 ring-4 ring-brand-500', chip: 'bg-navy-700 text-brand-300' },
 };
 
 export default function ShareableBadgeCard({ achievement, unlockedDate }: ShareableBadgeCardProps) {
-    const gradient = RARITY_GRADIENTS[achievement.rarity] || RARITY_GRADIENTS.common;
-    const rarityText = RARITY_TEXT[achievement.rarity] || RARITY_TEXT.common;
+    const style = RARITY_STYLE[achievement.rarity] || RARITY_STYLE.common;
 
     return (
-        <div className={`bg-gradient-to-br ${gradient} rounded-xl p-6 border-2`}>
-            {/* Header */}
-            <div className="text-center mb-4">
-                <div className="text-6xl mb-3">{achievement.icon || '🏆'}</div>
-                <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${rarityText}`}>
+        <CardShell icon={Award} eyebrow="Badge débloqué" title={achievement.name} subtitle="Académie AfriBourse">
+            <div className="text-center">
+                <div className={`w-24 h-24 rounded-full mx-auto mb-3 flex items-center justify-center ${style.ring}`}>
+                    <AchievementGlyph icon={achievement.icon} className="w-11 h-11" />
+                </div>
+                <span className={`inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${style.chip}`}>
                     {RARITY_LABELS[achievement.rarity] || achievement.rarity}
                 </span>
-            </div>
+                <p className="mt-3 text-sm text-slate-600 leading-relaxed">{achievement.description}</p>
 
-            {/* Badge Name & Description */}
-            <div className="text-center mb-4">
-                <h3 className="text-xl font-bold text-gray-900 mb-1">{achievement.name}</h3>
-                <p className="text-sm text-gray-600">{achievement.description}</p>
-            </div>
+                {achievement.xp_reward > 0 && (
+                    <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-extrabold text-brand-700">
+                        <Zap className="w-4 h-4" aria-hidden="true" />
+                        +{achievement.xp_reward} XP
+                    </p>
+                )}
 
-            {/* XP Reward */}
-            {achievement.xp_reward > 0 && (
-                <div className="flex items-center justify-center gap-2 p-3 bg-white/60 rounded-lg mb-4">
-                    <Zap className="w-5 h-5 text-amber-500" />
-                    <span className="font-bold text-amber-600">+{achievement.xp_reward} XP</span>
-                </div>
-            )}
+                {unlockedDate && (
+                    <p className="mt-2 text-xs text-slate-500">
+                        Débloqué le {new Date(unlockedDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </p>
+                )}
 
-            {/* Unlock date */}
-            {unlockedDate && (
-                <p className="text-center text-xs text-gray-500 mb-2">
-                    Débloqué le {new Date(unlockedDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                <p className="mt-4 pt-4 border-t border-navy-700/10 text-xs font-bold text-navy-700">
+                    Rejoins AfriBourse et débloque tes badges
+                    <span className="block text-[10px] font-medium text-slate-400">africbourse.com/register</span>
                 </p>
-            )}
-
-            {/* CTA */}
-            <div className="text-center mb-2">
-                <p className="text-xs font-semibold text-blue-600">
-                    Rejoins AfriBourse et débloque tes badges !
-                </p>
-                <p className="text-[10px] text-gray-400">africbourse.com/register</p>
             </div>
-
-            {/* Branding */}
-            <CardBranding />
-        </div>
+        </CardShell>
     );
 }

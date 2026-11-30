@@ -9,7 +9,7 @@ interface Props {
   isDark?: boolean;
 }
 
-export default function WatchlistAlertButton({ ticker, currentPrice, isDark = true }: Props) {
+export default function WatchlistAlertButton({ ticker, currentPrice, isDark = false }: Props) {
   const [open, setOpen] = useState(false);
   const [alertType, setAlertType] = useState<'ABOVE' | 'BELOW'>('ABOVE');
   const [targetPrice, setTargetPrice] = useState('');
@@ -61,24 +61,24 @@ export default function WatchlistAlertButton({ ticker, currentPrice, isDark = tr
     secTitle: 'text-slate-500',
     typeOff:  'bg-slate-700 text-slate-400 hover:bg-slate-600',
     border:   'border-slate-600',
-    field:    'bg-slate-700 border-slate-600 text-slate-200 placeholder-slate-500 focus:border-cyan-500',
-    addBtn:   'bg-cyan-500 hover:bg-cyan-400 text-white',
+    field:    'bg-slate-700 border-slate-600 text-slate-200 placeholder-slate-500 focus:border-navy-700',
+    addBtn:   'bg-navy-700 hover:bg-navy-800 text-white',
     priceHint:'text-slate-500',
   } : {
-    box:    'bg-white border-gray-100',
-    title:  'text-gray-900',
-    closeBtn: 'text-gray-400 hover:text-gray-600',
-    alertRow: 'bg-gray-50',
-    alertTxt: 'text-gray-800',
-    delBtn:   'text-gray-400 hover:text-red-500',
-    empty:    'text-gray-400',
-    divider:  'border-gray-100',
-    secTitle: 'text-gray-500',
-    typeOff:  'bg-white text-gray-500 hover:bg-gray-50',
-    border:   'border-gray-200',
-    field:    'bg-white border-gray-200 text-gray-800 placeholder-gray-300 focus:border-blue-400',
-    addBtn:   'bg-blue-600 hover:bg-blue-700 text-white',
-    priceHint:'text-gray-400',
+    box:    'bg-white border-navy-700/10',
+    title:  'text-navy-700',
+    closeBtn: 'text-slate-400 hover:text-navy-700',
+    alertRow: 'bg-navy-700/[0.04]',
+    alertTxt: 'text-navy-700',
+    delBtn:   'text-slate-400 hover:text-red-500',
+    empty:    'text-slate-400',
+    divider:  'border-navy-700/10',
+    secTitle: 'text-slate-500',
+    typeOff:  'bg-white text-slate-500 hover:bg-navy-700/[0.03]',
+    border:   'border-navy-700/15',
+    field:    'bg-white border-navy-700/15 text-navy-700 placeholder-slate-300 focus:border-brand-500',
+    addBtn:   'bg-brand-500 hover:bg-brand-600 text-navy-900 hover:text-white',
+    priceHint:'text-slate-400',
   };
 
   return (
@@ -88,22 +88,22 @@ export default function WatchlistAlertButton({ ticker, currentPrice, isDark = tr
         onClick={() => setOpen(v => !v)}
         className={`relative p-1.5 rounded-lg transition-colors cursor-pointer ${
           hasAlerts
-            ? 'text-amber-500 hover:bg-amber-50'
+            ? 'text-brand-600 hover:bg-brand-50'
             : isDark
               ? 'text-slate-600 hover:bg-slate-700 opacity-0 group-hover:opacity-100'
-              : 'text-gray-400 hover:bg-gray-100 opacity-0 group-hover:opacity-100'
+              : 'text-slate-400 hover:text-navy-700 hover:bg-navy-700/[0.05]'
         }`}
         title={hasAlerts ? `${activeAlerts.length} alerte(s) active(s)` : 'Créer une alerte'}
       >
-        <Bell className={`w-4 h-4 ${hasAlerts ? 'fill-amber-200' : ''}`} />
+        <Bell className={`w-4 h-4 ${hasAlerts ? 'fill-brand-200' : ''}`} />
         {hasAlerts && (
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-amber-500 rounded-full" />
+          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-brand-500 rounded-full" />
         )}
       </button>
 
       {/* Popover */}
       {open && (
-        <div className={`absolute right-0 top-8 z-50 w-64 rounded-2xl shadow-2xl border p-4 space-y-3 ${pop.box}`}>
+        <div className={`absolute right-0 top-8 z-[60] w-64 rounded-2xl shadow-2xl border p-4 space-y-3 ${pop.box}`}>
           <div className="flex items-center justify-between">
             <p className={`text-xs font-bold uppercase tracking-wide ${pop.title}`}>
               Alertes — {ticker}
@@ -116,7 +116,7 @@ export default function WatchlistAlertButton({ ticker, currentPrice, isDark = tr
           {/* Existing alerts */}
           {isLoading ? (
             <div className="flex items-center justify-center py-2">
-              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+              <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
             </div>
           ) : activeAlerts.length > 0 ? (
             <div className="space-y-1.5">
@@ -124,7 +124,7 @@ export default function WatchlistAlertButton({ ticker, currentPrice, isDark = tr
                 <div key={alert.id} className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 ${pop.alertRow}`}>
                   <div className="flex items-center gap-1.5">
                     {alert.alert_type === 'ABOVE'
-                      ? <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
+                      ? <TrendingUp className="w-3.5 h-3.5 text-green-500" />
                       : <TrendingDown className="w-3.5 h-3.5 text-red-500" />}
                     <span className={`text-xs font-semibold ${pop.alertTxt}`}>
                       {alert.alert_type === 'ABOVE' ? '≥' : '≤'}{' '}
@@ -155,7 +155,7 @@ export default function WatchlistAlertButton({ ticker, currentPrice, isDark = tr
               <button
                 onClick={() => setAlertType('ABOVE')}
                 className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  alertType === 'ABOVE' ? 'bg-emerald-500 text-white' : pop.typeOff
+                  alertType === 'ABOVE' ? 'bg-green-500 text-white' : pop.typeOff
                 }`}
               >
                 <TrendingUp className="w-3 h-3" /> Au-dessus

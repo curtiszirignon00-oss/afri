@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOnboardingGuideContext } from '../../context/OnboardingGuideContext';
 import { useUserProfile } from '../../hooks/useApi';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 const PROFILE_META: Record<string, { label: string; emoji: string; goal: string }> = {
   apprenti:    { label: "L'Apprenti",      emoji: '📚', goal: 'apprendre les bases de la BRVM' },
@@ -24,11 +25,11 @@ export default function WelcomeModal() {
   const profileType = fullProfile?.profile_type ?? null;
   const meta = profileType ? PROFILE_META[profileType] ?? null : null;
   const goalLabel = meta?.goal ?? null;
-  const profileLabel = meta ? `${meta.emoji} ${meta.label}` : null;
+  const profileLabel = meta ? meta.label : null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(10,22,40,0.7)', animation: 'ob-fadeIn 0.25s ease-out' }}
     >
       <div
@@ -48,7 +49,7 @@ export default function WelcomeModal() {
             <X className="w-4 h-4" />
           </button>
 
-          <div className="text-5xl mb-3">🎉</div>
+          <div className="text-5xl mb-3"><AchievementGlyph icon="🎉" className="w-[1em] h-[1em] inline-block" /></div>
 
           <h2 className="text-xl font-bold text-white mb-1">
             {firstName ? `Bienvenue, ${firstName} !` : 'Bienvenue sur AfriBourse !'}
@@ -70,8 +71,8 @@ export default function WelcomeModal() {
 
         {/* Steps */}
         <div className="p-6 space-y-3">
-          {/* Step 1 — Module */}
-          <div className="flex items-center gap-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
+          {/* Step 1 — Achat simulé */}
+          <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-100">
             <div
               className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm"
               style={{ backgroundColor: '#00D4A8' }}
@@ -79,14 +80,14 @@ export default function WelcomeModal() {
               1
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900">Terminer un module</p>
-              <p className="text-xs text-gray-500 mt-0.5">8 min · Quiz · <span className="font-semibold" style={{ color: '#00D4A8' }}>+50 XP</span></p>
+              <p className="text-sm font-semibold text-navy-900">Choisir et acheter ta 1re action</p>
+              <p className="text-xs text-slate-500 mt-0.5">Sur la page Marché · argent virtuel, aucun risque</p>
             </div>
-            <BookOpen className="w-4 h-4 text-gray-400 flex-shrink-0" />
+            <TrendingUp className="w-4 h-4 text-slate-400 flex-shrink-0" />
           </div>
 
-          {/* Step 2 — Achat simulé */}
-          <div className="flex items-center gap-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
+          {/* Step 2 — Module 0 */}
+          <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-100">
             <div
               className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm"
               style={{ backgroundColor: '#00D4A8' }}
@@ -94,25 +95,26 @@ export default function WelcomeModal() {
               2
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900">Faire ton premier achat simulé</p>
-              <p className="text-xs text-gray-500 mt-0.5">Sans aucun risque financier</p>
+              <p className="text-sm font-semibold text-navy-900">Terminer le module 0</p>
+              <p className="text-xs text-slate-500 mt-0.5">5 min de lecture · <span className="font-semibold" style={{ color: '#00D4A8' }}>+200 XP</span></p>
             </div>
-            <TrendingUp className="w-4 h-4 text-gray-400 flex-shrink-0" />
+            <BookOpen className="w-4 h-4 text-slate-400 flex-shrink-0" />
           </div>
+
         </div>
 
         {/* Actions */}
         <div className="px-6 pb-6 space-y-2">
           <button
-            onClick={() => { dismissWelcome(); navigate('/learn'); }}
+            onClick={() => { dismissWelcome(); navigate('/markets'); }}
             className="w-full py-3 rounded-xl font-semibold text-white text-sm transition-opacity hover:opacity-90"
             style={{ backgroundColor: '#00D4A8' }}
           >
-            Commencer avec SIMBA →
+            Choisir ma première action →
           </button>
           <button
             onClick={dismissWelcome}
-            className="w-full py-2 text-sm text-gray-400 hover:text-gray-600 transition-colors"
+            className="w-full py-2 text-sm text-slate-400 hover:text-slate-600 transition-colors"
           >
             Je verrai ça plus tard
           </button>

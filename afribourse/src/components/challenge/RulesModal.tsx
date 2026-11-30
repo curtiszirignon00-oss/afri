@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useAcceptRules } from '../../hooks/useChallenge';
 import './RulesModal.css';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface RulesModalProps {
   isOpen: boolean;
@@ -80,7 +81,7 @@ export function RulesModal({ isOpen, onClose, onAccept }: RulesModalProps) {
         </button>
 
         <div className="rules-modal-header">
-          <div className="rules-modal-icon">📋</div>
+          <div className="rules-modal-icon"><AchievementGlyph icon="📋" className="w-[1em] h-[1em] inline-block" /></div>
           <h2>Règlement du Challenge AfriBourse 2026</h2>
           <p>Veuillez lire attentivement le règlement avant de participer</p>
         </div>
@@ -88,7 +89,7 @@ export function RulesModal({ isOpen, onClose, onAccept }: RulesModalProps) {
         <div className="rules-modal-content" onScroll={handleScroll}>
           {RULES.map((rule, index) => (
             <div key={index} className="rule-item">
-              <span className="rule-icon">{rule.icon}</span>
+              <span className="rule-icon"><AchievementGlyph icon={rule.icon} className="w-[1em] h-[1em] inline-block" /></span>
               <div className="rule-text">
                 <h4>{rule.title}</h4>
                 <p>{rule.description}</p>
@@ -103,7 +104,7 @@ export function RulesModal({ isOpen, onClose, onAccept }: RulesModalProps) {
               rel="noopener noreferrer"
               className="download-link"
             >
-              📄 Télécharger le règlement complet (PDF)
+              Télécharger le règlement complet (PDF)
             </a>
           </div>
         </div>

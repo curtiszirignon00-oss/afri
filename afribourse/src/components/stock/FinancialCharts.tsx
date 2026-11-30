@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  LineChart,
-  Line,
-  BarChart,
+  ComposedChart,
   Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer
+  ResponsiveContainer,
+  ReferenceLine,
 } from 'recharts';
 import { AnnualFinancial } from '../../services/stockApi';
 
@@ -17,204 +17,278 @@ interface FinancialChartsProps {
   financials: AnnualFinancial[];
 }
 
-type ChartType = 'revenue' | 'netIncome' | 'eps' | 'per' | 'dividend';
+/** Famille d'unités : deux familles maximum à la fois (axe gauche + axe droit). */
+type Unit = 'amount' | 'perShare' | 'pct' | 'multiple';
+
+type SeriesDef = {
+  key: string;
+  label: string;
+  group: 'Compte de résultat' | 'Bilan' | 'Par action' | 'Ratios';
+  unit: Unit;
+  color: string;
+  get: (f: AnnualFinancial, prev?: AnnualFinancial) => number | null | undefined;
+};
+
+const num = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : v);
+const ratio = (a?: number | null, b?: number | null) => (a == null || b == null || b === 0 ? null : (a / b) * 100);
+
+// Séries : les ratios absents de la base sont dérivés des états financiers publiés (jamais estimés)
+const SERIES: SeriesDef[] = [
+  { key: 'revenue', label: "Chiffre d'affaires", group: 'Compte de résultat', unit: 'amount', color: '#0B375C', get: f => f.revenue },
+  { key: 'net_income', label: 'Résultat net', group: 'Compte de résultat', unit: 'amount', color: '#F48418', get: f => f.net_income },
+  { key: 'total_actif', label: 'Total actif', group: 'Bilan', unit: 'amount', color: '#7FA1C4', get: f => f.total_actif },
+  { key: 'equity', label: 'Capitaux propres', group: 'Bilan', unit: 'amount', color: '#4F7BA6', get: f => f.total_capitaux_propres },
+  { key: 'debt', label: 'Dettes financières', group: 'Bilan', unit: 'amount', color: '#B35609', get: f => f.total_dettes_financieres },
+  { key: 'eps', label: 'BNPA', group: 'Par action', unit: 'perShare', color: '#1E5A8A', get: f => f.eps },
+  { key: 'dividend', label: 'Dividende / action', group: 'Par action', unit: 'perShare', color: '#D86C0B', get: f => f.dividend },
+  { key: 'net_margin', label: 'Marge nette %', group: 'Ratios', unit: 'pct', color: '#059669', get: f => f.net_margin ?? ratio(f.net_income, f.revenue) },
+  { key: 'operating_margin', label: "Marge d'exploitation %", group: 'Ratios', unit: 'pct', color: '#0D9488', get: f => f.operating_margin },
+  { key: 'roe', label: 'ROE %', group: 'Ratios', unit: 'pct', color: '#7C3AED', get: f => f.roe ?? ratio(f.net_income, f.total_capitaux_propres) },
+  { key: 'revenue_growth', label: 'Croissance CA %', group: 'Ratios', unit: 'pct', color: '#DC2626',
+    get: (f, p) => f.revenue_growth ?? (p?.revenue && f.revenue != null ? ((f.revenue - p.revenue) / Math.abs(p.revenue)) * 100 : null) },
+  { key: 'per', label: 'PER', group: 'Ratios', unit: 'multiple', color: '#64748B', get: f => f.pe_ratio },
+];
+
+const GROUPS: SeriesDef['group'][] = ['Compte de résultat', 'Bilan', 'Par action', 'Ratios'];
+
+// Montants en millions de FCFA
+const fmtAmount = (v: number) => {
+  const a = Math.abs(v);
+  if (a >= 1_000) return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: a >= 10_000 ? 0 : 1 }).format(v / 1_000)} Md`;
+  return `${new Intl.NumberFormat('fr-FR').format(Math.round(v))} M`;
+};
+const fmt: Record<Unit, (v: number) => string> = {
+  amount: fmtAmount,
+  perShare: v => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(v)} F`,
+  pct: v => `${v.toFixed(Math.abs(v) < 10 ? 1 : 0)} %`,
+  multiple: v => `${v.toFixed(1)}x`,
+};
+const fmtFull: Record<Unit, (v: number) => string> = {
+  amount: v => `${fmtAmount(v)} FCFA`,
+  perShare: v => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(v)} FCFA`,
+  pct: v => `${v.toFixed(2)} %`,
+  multiple: v => `${v.toFixed(2)}x`,
+};
 
 export function FinancialCharts({ financials }: FinancialChartsProps) {
-  const [selectedChart, setSelectedChart] = useState<ChartType>('revenue');
+  const [selected, setSelected] = useState<string[]>(['revenue', 'net_income', 'net_margin']);
+  const [base100, setBase100] = useState(false);
 
-  if (!financials || financials.length === 0) {
-    return (
-      <div className="text-center py-8 text-gray-500">
-        Aucune donnée financière disponible pour les graphiques
-      </div>
-    );
+  const sorted = useMemo(() => [...(financials || [])].sort((a, b) => a.year - b.year), [financials]);
+
+  // Valeurs brutes par année + séries disponibles (au moins une valeur)
+  const { rows, available } = useMemo(() => {
+    const rows = sorted.map((f, i) => {
+      const row: Record<string, number | null> = { year: f.year };
+      for (const s of SERIES) row[s.key] = num(s.get(f, i > 0 ? sorted[i - 1] : undefined));
+      return row;
+    });
+    const available = new Set(SERIES.filter(s => rows.some(r => r[s.key] != null)).map(s => s.key));
+    return { rows, available };
+  }, [sorted]);
+
+  if (sorted.length === 0) {
+    return <p className="py-8 text-center text-sm text-slate-500">Aucune donnée financière disponible pour les graphiques</p>;
   }
 
-  // Trier par année croissante pour les graphiques
-  const sortedData = [...financials].sort((a, b) => a.year - b.year);
+  const active = SERIES.filter(s => selected.includes(s.key) && available.has(s.key));
+  const units = Array.from(new Set(active.map(s => s.unit)));
+  const leftUnit = units[0];
+  const rightUnit = units[1];
 
-  // Les valeurs sont déjà en millions de FCFA
-  const formatMillions = (value: number) => {
-    if (value >= 1_000) return `${(value / 1_000).toFixed(0)} Mds`;
-    return `${new Intl.NumberFormat('fr-FR').format(Math.round(value))} M`;
+  const canSelect = (s: SeriesDef) => {
+    if (!available.has(s.key)) return false;
+    if (selected.includes(s.key) || base100) return true;
+    return units.length < 2 || units.includes(s.unit);
   };
 
-  const charts = {
-    revenue: {
-      title: 'Évolution du Chiffre d\'Affaires',
-      dataKey: 'revenue',
-      color: '#3b82f6',
-      type: 'bar' as const,
-      formatter: formatMillions,
-      unit: ' FCFA'
-    },
-    netIncome: {
-      title: 'Évolution du Résultat Net',
-      dataKey: 'net_income',
-      color: '#10b981',
-      type: 'bar' as const,
-      formatter: formatMillions,
-      unit: ' FCFA'
-    },
-    eps: {
-      title: 'Évolution du BNPA',
-      dataKey: 'eps',
-      color: '#f59e0b',
-      type: 'bar' as const,
-      formatter: (value: number) => value.toFixed(2),
-      unit: ' FCFA'
-    },
-    per: {
-      title: 'Évolution du PER',
-      dataKey: 'pe_ratio',
-      color: '#8b5cf6',
-      type: 'line' as const,
-      formatter: (value: number) => value.toFixed(2),
-      unit: ''
-    },
-    dividend: {
-      title: 'Évolution des Dividendes',
-      dataKey: 'dividend',
-      color: '#ec4899',
-      type: 'bar' as const,
-      formatter: (value: number) => value.toFixed(2),
-      unit: ' FCFA'
-    }
+  const toggle = (s: SeriesDef) => {
+    if (selected.includes(s.key)) setSelected(selected.filter(k => k !== s.key));
+    else if (canSelect(s)) setSelected([...selected, s.key]);
   };
 
-  const currentChart = charts[selectedChart];
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const value = payload[0].value;
-      return (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-3">
-          <p className="font-semibold text-gray-900">{label}</p>
-          <p className="text-sm" style={{ color: currentChart.color }}>
-            {currentChart.title.split('du ')[1]}: {currentChart.formatter(value)}{currentChart.unit}
-          </p>
-          {selectedChart === 'revenue' && payload[0].payload.revenue_growth && (
-            <p className="text-xs text-gray-600 mt-1">
-              Croissance: +{payload[0].payload.revenue_growth.toFixed(2)}%
-            </p>
-          )}
-          {selectedChart === 'netIncome' && payload[0].payload.net_income_growth && (
-            <p className="text-xs text-gray-600 mt-1">
-              Croissance: +{payload[0].payload.net_income_growth.toFixed(2)}%
-            </p>
-          )}
-        </div>
-      );
+  const toggleBase100 = () => {
+    if (base100) {
+      // Retour aux unités : on ne garde que les deux premières familles
+      const keep: Unit[] = [];
+      setSelected(selected.filter(k => {
+        const u = SERIES.find(s => s.key === k)?.unit;
+        if (!u) return false;
+        if (keep.includes(u)) return true;
+        if (keep.length < 2) { keep.push(u); return true; }
+        return false;
+      }));
     }
-    return null;
+    setBase100(!base100);
+  };
+
+  // Base 100 : chaque série rapportée à sa première valeur non nulle
+  const data = base100
+    ? rows.map(r => {
+        const out: Record<string, number | null> = { year: r.year };
+        for (const s of active) {
+          const first = rows.find(x => x[s.key] != null && x[s.key] !== 0)?.[s.key];
+          out[s.key] = r[s.key] == null || !first ? null : (r[s.key]! / Math.abs(first)) * 100;
+        }
+        return out;
+      })
+    : rows;
+
+  const axisFor = (s: SeriesDef) => (base100 || s.unit === leftUnit ? 'left' : 'right');
+  const tickStyle = { fontSize: 12, fill: '#64748B' };
+
+  const TooltipBox = ({ active: on, payload, label }: any) => {
+    if (!on || !payload?.length) return null;
+    return (
+      <div className="rounded-lg bg-white px-3 py-2 ring-1 ring-navy-700/10 border border-navy-700/10">
+        <p className="mb-1 text-xs font-bold text-navy-700">{label}</p>
+        {payload.map((p: any) => {
+          const s = SERIES.find(x => x.key === p.dataKey);
+          if (!s || p.value == null) return null;
+          const raw = rows.find(r => r.year === label)?.[s.key];
+          return (
+            <p key={s.key} className="flex items-center gap-2 text-xs text-slate-700">
+              <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: s.color }} />
+              {s.label}
+              <span className="ml-auto pl-3 font-semibold tabular-nums text-navy-700">
+                {base100 ? `${p.value.toFixed(0)}` : fmtFull[s.unit](p.value)}
+                {base100 && raw != null && <span className="ml-1 font-normal text-slate-500">({fmtFull[s.unit](raw)})</span>}
+              </span>
+            </p>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
-    <div className="bg-white rounded-lg p-6">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">
-        Graphiques d'Évolution
-      </h3>
+    <div>
+      <div className="mb-1 flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-extrabold text-navy-700">Graphiques d'évolution</h3>
+          <p className="text-[13px] text-slate-500">
+            Combinez jusqu'à deux familles d'unités (montants, %, FCFA/action…) : les axes se placent seuls. Pour tout combiner, activez « Base 100 ».
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={toggleBase100}
+          aria-pressed={base100}
+          className={`shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+            base100 ? 'bg-navy-700 text-white' : 'text-navy-700 ring-1 ring-navy-700/15 hover:bg-navy-700/[0.04]'
+          }`}
+        >
+          Base 100
+        </button>
+      </div>
 
-      {/* Tabs pour sélectionner le graphique */}
-      <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-        {Object.entries(charts).map(([key, chart]) => (
-          <button
-            key={key}
-            onClick={() => setSelectedChart(key as ChartType)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-              selectedChart === key
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            {chart.title.split('du ')[1]}
-          </button>
+      {/* Sélecteur de séries */}
+      <div className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-[auto_auto_auto] lg:justify-start">
+        {GROUPS.map(g => (
+          <div key={g} className={g === 'Ratios' ? 'lg:col-span-3' : ''}>
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">{g}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {SERIES.filter(s => s.group === g).map(s => {
+                const on = selected.includes(s.key) && available.has(s.key);
+                const enabled = canSelect(s);
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={!enabled}
+                    onClick={() => toggle(s)}
+                    title={!available.has(s.key) ? 'Donnée non publiée pour ce titre' : !enabled ? 'Deux familles d’unités au maximum — activez « Base 100 » pour combiner' : undefined}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                      on
+                        ? 'bg-navy-700/[0.07] text-navy-700 ring-1 ring-navy-700/30'
+                        : enabled
+                          ? 'text-slate-600 ring-1 ring-navy-700/10 hover:text-navy-700 hover:ring-navy-700/25'
+                          : 'cursor-not-allowed text-slate-300 ring-1 ring-slate-100'
+                    }`}
+                  >
+                    <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: on ? s.color : enabled ? '#CBD5E1' : '#E2E8F0' }} aria-hidden="true" />
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         ))}
       </div>
 
       {/* Graphique */}
-      <ResponsiveContainer width="100%" height={350}>
-        {currentChart.type === 'line' ? (
-          <LineChart data={sortedData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-            <XAxis
-              dataKey="year"
-              stroke="#6b7280"
-              style={{ fontSize: '12px' }}
-            />
-            <YAxis
-              stroke="#6b7280"
-              style={{ fontSize: '12px' }}
-              tickFormatter={(value) => currentChart.formatter(value)}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Legend />
-            <Line
-              type="monotone"
-              dataKey={currentChart.dataKey}
-              stroke={currentChart.color}
-              strokeWidth={3}
-              dot={{ fill: currentChart.color, r: 5 }}
-              activeDot={{ r: 7 }}
-              name={currentChart.title.split('du ')[1]}
-            />
-          </LineChart>
+      <div className="mt-5">
+        {active.length === 0 ? (
+          <p className="py-16 text-center text-sm text-slate-500">Sélectionnez au moins une série.</p>
         ) : (
-          <BarChart data={sortedData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-            <XAxis
-              dataKey="year"
-              stroke="#6b7280"
-              style={{ fontSize: '12px' }}
-            />
-            <YAxis
-              stroke="#6b7280"
-              style={{ fontSize: '12px' }}
-              tickFormatter={(value) => currentChart.formatter(value)}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Legend />
-            <Bar
-              dataKey={currentChart.dataKey}
-              fill={currentChart.color}
-              radius={[8, 8, 0, 0]}
-              name={currentChart.title.split('du ')[1]}
-            />
-          </BarChart>
+          <ResponsiveContainer width="100%" height={340}>
+            <ComposedChart data={data} margin={{ top: 8, right: rightUnit && !base100 ? 4 : 16, left: 4, bottom: 0 }} barGap={4}>
+              <CartesianGrid vertical={false} stroke="rgba(11,55,92,0.07)" />
+              <XAxis dataKey="year" tick={tickStyle} axisLine={{ stroke: 'rgba(11,55,92,0.15)' }} tickLine={false} />
+              <YAxis
+                yAxisId="left"
+                tick={tickStyle}
+                axisLine={false}
+                tickLine={false}
+                width={64}
+                tickFormatter={v => (base100 ? `${v}` : fmt[leftUnit](v))}
+              />
+              {rightUnit && !base100 && (
+                <YAxis
+                  yAxisId="right"
+                  orientation="right"
+                  tick={tickStyle}
+                  axisLine={false}
+                  tickLine={false}
+                  width={56}
+                  tickFormatter={v => fmt[rightUnit](v)}
+                />
+              )}
+              {base100 && <ReferenceLine yAxisId="left" y={100} stroke="#94A3B8" strokeDasharray="4 4" />}
+              <Tooltip content={<TooltipBox />} cursor={{ fill: 'rgba(11,55,92,0.04)' }} />
+              <Legend
+                iconSize={10}
+                wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+                formatter={(value: string) => <span className="text-slate-600">{value}</span>}
+              />
+              {active.map(s =>
+                !base100 && s.unit === 'amount' ? (
+                  <Bar
+                    key={s.key}
+                    yAxisId={axisFor(s)}
+                    dataKey={s.key}
+                    name={s.label}
+                    fill={s.color}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={36}
+                    isAnimationActive={false}
+                  />
+                ) : (
+                  <Line
+                    key={s.key}
+                    yAxisId={axisFor(s)}
+                    type="monotone"
+                    dataKey={s.key}
+                    name={s.label}
+                    stroke={s.color}
+                    strokeWidth={2.5}
+                    dot={{ r: 3.5, fill: '#fff', strokeWidth: 2 }}
+                    activeDot={{ r: 5 }}
+                    connectNulls={false}
+                    isAnimationActive={false}
+                  />
+                ),
+              )}
+            </ComposedChart>
+          </ResponsiveContainer>
         )}
-      </ResponsiveContainer>
-
-      {/* Stats summary */}
-      <div className="mt-6 grid grid-cols-3 gap-4">
-        <div className="text-center">
-          <p className="text-sm text-gray-500">Minimum</p>
-          <p className="text-lg font-semibold" style={{ color: currentChart.color }}>
-            {currentChart.formatter(
-              Math.min(...sortedData.map(d => (d as any)[currentChart.dataKey] || 0))
-            )}
-            {currentChart.unit}
-          </p>
-        </div>
-        <div className="text-center">
-          <p className="text-sm text-gray-500">Maximum</p>
-          <p className="text-lg font-semibold" style={{ color: currentChart.color }}>
-            {currentChart.formatter(
-              Math.max(...sortedData.map(d => (d as any)[currentChart.dataKey] || 0))
-            )}
-            {currentChart.unit}
-          </p>
-        </div>
-        <div className="text-center">
-          <p className="text-sm text-gray-500">Moyenne</p>
-          <p className="text-lg font-semibold" style={{ color: currentChart.color }}>
-            {currentChart.formatter(
-              sortedData.reduce((sum, d) => sum + ((d as any)[currentChart.dataKey] || 0), 0) /
-                sortedData.length
-            )}
-            {currentChart.unit}
-          </p>
-        </div>
       </div>
+
+      <p className="mt-3 text-xs text-slate-500">
+        Séries issues des états financiers publiés (une valeur manquante laisse un trou, rien n'est estimé). Marge nette = résultat net / CA ; ROE = résultat net / capitaux propres
+        {base100 ? ' ; en base 100, chaque série est rapportée à sa première année disponible.' : '.'}
+      </p>
     </div>
   );
 }

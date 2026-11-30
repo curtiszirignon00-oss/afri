@@ -7,7 +7,7 @@ export function useServiceWorker() {
 
   const {
     offlineReady: [offlineReady, setOfflineReady],
-    needRefresh: [needRefreshSW, setNeedRefreshSW],
+    needRefresh: [needRefreshSW],
     updateServiceWorker,
   } = useRegisterSW({
     onRegistered(r) {

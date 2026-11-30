@@ -21,14 +21,14 @@ export default function LoadingSpinner({
 
   const spinner = (
     <div className="flex flex-col items-center justify-center gap-3">
-      <Loader2 className={`${sizeClasses[size]} animate-spin text-blue-600`} />
-      {text && <p className="text-gray-600 text-sm">{text}</p>}
+      <Loader2 className={`${sizeClasses[size]} animate-spin text-brand-500`} />
+      {text && <p className="text-slate-500 text-sm">{text}</p>}
     </div>
   );
 
   if (fullScreen) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="flex items-center justify-center min-h-[70vh] bg-white">
         {spinner}
       </div>
     );

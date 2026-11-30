@@ -12,6 +12,7 @@ import { parseStatementFile, toDraftRows } from '../services/real-portfolio/pars
 import { toIso } from '../services/real-portfolio/dates';
 import { DOCUMENT_MIME, DocumentExtractionError, extractFromDocument } from '../services/real-portfolio/document-extractor';
 import type { DraftRow } from '../services/real-portfolio/types';
+import { trackAIFeature } from '../ai/aiAnalytics.service';
 
 const uid = (req: Request) => (req as any).user?.id as string;
 
@@ -110,10 +111,14 @@ export const uploadDocument = multer({
 export const extractDocument = handle(async (req, res) => {
   const file = (req as any).file as Express.Multer.File | undefined;
   if (!file) return res.status(400).json({ message: 'Image (JPG, PNG, WebP) ou PDF attendu (10 Mo max).' });
+  const t0 = Date.now();
+  const userId = (req as any).user?.id as string | undefined;
   try {
     const table = await extractFromDocument(file.mimetype, file.buffer);
+    trackAIFeature(userId, 'real-portfolio-extract', t0, true);
     return res.json({ ...table, fileName: file.originalname });
   } catch (e: any) {
+    trackAIFeature(userId, 'real-portfolio-extract', t0, false, e?.message);
     if (e instanceof DocumentExtractionError) return res.status(422).json({ message: e.message });
     log.error('[real-portfolio] extraction document', e);
     return res.status(502).json({ message: 'La lecture du document a échoué. Réessayez, ou utilisez un fichier CSV/Excel ou la saisie manuelle.' });

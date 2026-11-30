@@ -75,10 +75,10 @@ export default function TimeMachinePlayPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-3 border-amber-200 border-t-amber-500 rounded-full animate-spin" />
-          <p className="text-gray-400 text-sm">Chargement…</p>
+          <p className="text-slate-400 text-sm">Chargement…</p>
         </div>
       </div>
     );
@@ -86,12 +86,12 @@ export default function TimeMachinePlayPage() {
 
   if (!session || !scenario) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center text-center px-4">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-center px-4">
         <div className="space-y-4">
-          <div className="w-14 h-14 bg-white border border-gray-200 shadow-sm rounded-2xl flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 bg-white border border-slate-200 rounded-2xl flex items-center justify-center mx-auto">
             <Zap className="w-7 h-7 text-amber-500" />
           </div>
-          <p className="text-lg font-semibold text-gray-800">Session introuvable.</p>
+          <p className="text-lg font-semibold text-navy-900">Session introuvable.</p>
           <button
             onClick={() => navigate(`/time-machine/${slug}`)}
             className="text-amber-600 text-sm underline cursor-pointer hover:text-amber-500 transition-colors"
@@ -161,27 +161,27 @@ export default function TimeMachinePlayPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-amber-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-amber-50/30">
       {/* Soft ambient blobs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-amber-100/60 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-violet-100/40 rounded-full blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-navy-50/40 rounded-full blur-3xl" />
       </div>
 
       {/* Top bar */}
-      <div className="bg-white/90 backdrop-blur-md border-b border-gray-200 shadow-sm sticky top-0 z-30">
+      <div className="bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
           <button
             onClick={() => navigate(`/time-machine/${slug}`)}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-800 transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-navy-900 transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] text-gray-400 uppercase tracking-widest truncate">{scenario.title}</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest truncate">{scenario.title}</p>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-gray-500">Étape {displayStep + 1}</span>
-              <span className="text-gray-300">·</span>
+              <span className="text-xs font-semibold text-slate-500">Étape {displayStep + 1}</span>
+              <span className="text-slate-300">·</span>
               <span className="text-sm font-bold text-amber-600">{year}</span>
             </div>
           </div>
@@ -212,8 +212,8 @@ export default function TimeMachinePlayPage() {
               />
             )}
 
-            <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-              <h2 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <div className="bg-white border border-slate-100 rounded-2xl p-5">
+              <h2 className="text-base font-bold text-navy-900 mb-4 flex items-center gap-2">
                 <span className="w-1.5 h-5 bg-amber-500 rounded-full inline-block" />
                 Contexte — <span className="text-amber-600">{year}</span>
               </h2>
@@ -232,9 +232,9 @@ export default function TimeMachinePlayPage() {
           <div className="space-y-4">
             {phase === 'choosing' ? (
               <>
-                <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 space-y-4">
-                  <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                    <span className="w-1.5 h-5 bg-violet-500 rounded-full inline-block" />
+                <div className="bg-white border border-slate-100 rounded-2xl p-5 space-y-4">
+                  <h2 className="text-base font-bold text-navy-900 flex items-center gap-2">
+                    <span className="w-1.5 h-5 bg-navy-700 rounded-full inline-block" />
                     Votre allocation — <span className="text-amber-600">{year}</span>
                   </h2>
                   <AllocationZone
@@ -273,12 +273,12 @@ export default function TimeMachinePlayPage() {
               </>
             ) : (
               <div className="space-y-4">
-                <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 space-y-4">
+                <div className="bg-white border border-slate-100 rounded-2xl p-5 space-y-4">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 bg-emerald-100 border border-emerald-200 rounded-lg flex items-center justify-center">
-                      <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <div className="w-7 h-7 bg-green-100 border border-green-200 rounded-lg flex items-center justify-center">
+                      <CheckCircle className="w-4 h-4 text-green-600" />
                     </div>
-                    <h2 className="text-base font-bold text-gray-900">
+                    <h2 className="text-base font-bold text-navy-900">
                       Résultats — <span className="text-amber-600">{year}</span>
                     </h2>
                   </div>
@@ -302,7 +302,7 @@ export default function TimeMachinePlayPage() {
                 {/* Animated secondary button */}
                 <button
                   onClick={handleNext}
-                  className="group relative overflow-hidden w-full flex items-center justify-center gap-2.5 py-4 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-2xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] hover:shadow-xl hover:shadow-violet-500/30 shadow-lg shadow-violet-500/20 cursor-pointer"
+                  className="group relative overflow-hidden w-full flex items-center justify-center gap-2.5 py-4 bg-navy-700 hover:bg-navy-800 text-white font-bold rounded-2xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] hover:shadow-xl hover:shadow-navy-900/10 shadow-lg shadow-navy-900/10 cursor-pointer"
                 >
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
                   {isLastStep ? 'Voir le bilan final' : `Passer à ${scenario.years[displayStep + 1]}`}

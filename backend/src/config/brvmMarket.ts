@@ -75,7 +75,17 @@ export const BRVM_COLLECTION_END_MIN = BRVM_SESSION_CLOSE_MIN + CLOSE_GRACE_MINU
  * Jours fériés de la BRVM (format 'YYYY-MM-DD', UTC) : aucune cotation, donc
  * aucune bougie. À compléter chaque année à partir du calendrier officiel.
  */
-export const BRVM_HOLIDAYS: ReadonlySet<string> = new Set<string>([]);
+export const BRVM_HOLIDAYS: ReadonlySet<string> = new Set<string>([
+  // Passé : jours où la base contenait une séance recopiée de la veille (nettoyés le 13/11/2026)
+  '2024-11-01', '2024-11-15',
+  '2025-01-01', '2025-03-27', '2025-03-31', '2025-04-21', '2025-05-01', '2025-05-29',
+  '2025-08-07', '2025-08-15', '2025-09-04',
+  '2026-03-16', '2026-03-20', '2026-05-01', '2026-05-14', '2026-05-25', '2026-05-27',
+  // À venir : dates fixes. Les fêtes mobiles (Pâques, Ascension, Pentecôte, fêtes
+  // musulmanes) sont à ajouter d'après le calendrier officiel de la BRVM.
+  '2026-12-25',
+  '2027-01-01', '2027-03-29', '2027-05-06', '2027-05-17', '2027-11-01', '2027-11-15', // 29/03 lundi de Pâques, 06/05 Ascension, 17/05 lundi de Pentecôte (le 01/05/2027 est un samedi)
+]);
 
 /** Clé 'YYYY-MM-DD' en UTC. */
 export function utcDateKey(date: Date): string {
@@ -87,6 +97,20 @@ export function isBRVMTradingDay(date: Date = new Date()): boolean {
   const day = date.getUTCDay(); // 0 = dimanche, 6 = samedi
   if (day === 0 || day === 6) return false;
   return !BRVM_HOLIDAYS.has(utcDateKey(date));
+}
+
+/**
+ * Variation du jour à afficher : nulle un jour sans cotation (week-end ou férié, en GMT).
+ * La valeur stockée reste celle de la dernière séance ; seul l'affichage change.
+ */
+export function sessionChangePercent(storedPercent: number | null | undefined, now: Date = new Date()): number {
+  if (!isBRVMTradingDay(now)) return 0;
+  return storedPercent ?? 0;
+}
+
+/** Applique sessionChangePercent au champ daily_change_percent d'une ligne (action ou indice). */
+export function withSessionChange<T extends { daily_change_percent: number }>(row: T, now: Date = new Date()): T {
+  return isBRVMTradingDay(now) ? row : { ...row, daily_change_percent: 0 };
 }
 
 /** Minutes écoulées depuis minuit UTC. */

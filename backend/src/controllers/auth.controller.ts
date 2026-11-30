@@ -2,11 +2,15 @@ import { Response, NextFunction, CookieOptions } from "express";
 import { log } from "../config/logger";
 import type { AuthenticatedRequest as Request } from "../middlewares/auth.middleware";
 import bcrypt from "bcrypt";
-import crypto from "crypto";
-import { signJWT } from "../utils";
+import { signJWT, getUserFromToken } from "../utils";
 import { createError } from "../middlewares/errorHandlers";
 import config from "../config/environnement";
-import { generateConfirmationToken, getTokenExpirationDate, isTokenExpired, hashToken } from "../utils/token.utils";
+import {
+    generateConfirmationToken, getTokenExpirationDate, isTokenExpired, hashToken,
+    generateRefreshToken, hashRefreshToken, isHashedRefreshToken, isRefreshTokenFormat,
+    deriveNextRefreshToken, REFRESH_TOKEN_MAX_IDLE_MS,
+} from "../utils/token.utils";
+import { consumeOAuthLoginCode } from "../utils/oauthLoginCodes";
 import { sendConfirmationEmail, sendPasswordResetEmail, sendReengagementEmail1 } from "../services/email.service";
 
 // --- CONSOLIDATION : N'IMPORTER QUE LE SERVICE PRISMA ---
@@ -18,6 +22,34 @@ import * as achievementService from "../services/achievement.service";
 import { prisma } from "../config/database";
 // Audit logging
 import { writeAuditLog, getClientIp, getUserAgent } from "../services/audit.service";
+
+/**
+ * Ouvre une session : génère un refresh token, n'en stocke que l'empreinte, et renvoie le
+ * token brut (à remettre au client — il n'existe nulle part ailleurs).
+ * `last_login_at` sert aussi de point de départ au délai d'inactivité de la session.
+ */
+async function startSession(userId: string): Promise<string> {
+    const refreshToken = generateRefreshToken();
+    await prisma.user.update({
+        where: { id: userId },
+        data: {
+            remember_token: hashRefreshToken(refreshToken),
+            previous_remember_token: null,
+            previous_token_rotated_at: null,
+            last_login_at: new Date(),
+        } as any,
+    });
+    return refreshToken;
+}
+
+/**
+ * TEMPORAIRE (tests de l'inscription et de l'onboarding) — inscription « paresseuse » :
+ * quand LAZY_REGISTRATION=true, un compte non confirmé peut se connecter tout de suite.
+ * L'e-mail de confirmation part quand même et la bannière de vérification reste affichée.
+ * À RETIRER après les tests (ce bloc, son usage dans login, et lazyRegistration dans la
+ * réponse de register + SignupPage).
+ */
+const isLazyRegistration = () => process.env.LAZY_REGISTRATION === 'true';
 
 // --- INSCRIPTION (REGISTER) ---
 export async function register(req: Request, res: Response, next: NextFunction) {
@@ -114,6 +146,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
             message,
             user: userWithoutSensitiveData,
             emailSent,
+            lazyRegistration: isLazyRegistration(), // TEMPORAIRE — voir isLazyRegistration
         });
 
     } catch (error) {
@@ -144,12 +177,8 @@ export async function login(req: Request, res: Response, next: NextFunction) {
             return next(createError.unauthorized("Email ou mot de passe invalide"));
         }
 
-        // 2. Confirmation email obligatoire avant toute connexion
-        if (!user.email_verified_at) {
-            return next(createError.forbidden("Veuillez confirmer votre adresse email avant de vous connecter. Vérifiez votre boîte mail ou demandez un nouveau lien de confirmation."));
-        }
-
-        // 3. Comparaison CRITIQUE du mot de passe
+        // 2. Comparaison CRITIQUE du mot de passe — AVANT tout autre message : sinon la réponse
+        // « confirmez votre e-mail » révélerait à n'importe qui qu'un compte existe pour cette adresse.
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
             // Audit log - Tentative de connexion echouee (mauvais mot de passe)
@@ -166,19 +195,15 @@ export async function login(req: Request, res: Response, next: NextFunction) {
             return next(createError.unauthorized("Email ou mot de passe invalide"));
         }
         
-        // 3. Création des tokens
+        // 3. Confirmation email obligatoire avant toute connexion (mot de passe déjà vérifié)
+        if (!user.email_verified_at && !isLazyRegistration()) {
+            return next(createError.forbidden("Veuillez confirmer votre adresse email avant de vous connecter. Vérifiez votre boîte mail ou demandez un nouveau lien de confirmation."));
+        }
+
+        // 4. Création des tokens
 
         // Refresh token : remember_token rotatif stocké en DB + cookie httpOnly
-        const newRefreshToken = crypto.randomBytes(32).toString('hex');
-        await prisma.user.update({
-            where: { id: user.id },
-            data: {
-                remember_token: newRefreshToken,
-                previous_remember_token: null,
-                previous_token_rotated_at: null,
-                last_login_at: new Date(),
-            } as any,
-        });
+        const newRefreshToken = await startSession(user.id);
 
         // Access token court-vivant (15m par défaut)
         const accessToken = signJWT({ id: user.id, email: user.email, role: user.role });
@@ -186,12 +211,13 @@ export async function login(req: Request, res: Response, next: NextFunction) {
         const {
             password: _,
             remember_token: _rt,
+            previous_remember_token: _prevRt,
             password_reset_token: _prt,
             password_reset_expires: _pre,
             email_confirmation_token: _ect,
             email_confirmation_expires: _ece,
             ...userWithoutPassword
-        } = user;
+        } = user as typeof user & { previous_remember_token?: string | null };
 
         const isProduction = config.nodeEnv === 'production';
         const baseCookieOptions: CookieOptions = {
@@ -327,8 +353,36 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
 // --- LOGOUT ---
 export async function logout(req: Request, res: Response, next: NextFunction) {
     try {
+        // La route n'a pas le middleware `auth` (elle doit répondre même si l'access token a
+        // expiré) : on identifie donc l'utilisateur ici — par son access token s'il est encore
+        // valide, sinon par le refresh token qu'il présente (cookie ou corps).
+        let user: { id: string; email: string } | null = null;
+        const fromJwt = await getUserFromToken(req);
+        if (fromJwt.user) {
+            user = fromJwt.user;
+        } else {
+            // Comme refreshToken() : on essaie le cookie PUIS le corps. Un cookie périmé (Safari,
+            // ancienne session) ne doit pas masquer le token valide gardé par le client.
+            const candidates = [...new Set([req.cookies?.rtk, req.body?.refreshToken].filter(isRefreshTokenFormat))];
+            for (const candidate of candidates) {
+                const hashed = hashRefreshToken(candidate);
+                user = await prisma.user.findFirst({
+                    where: {
+                        OR: [
+                            { remember_token: hashed },
+                            { remember_token: candidate },
+                            // token tout juste remplacé, encore accepté par refreshToken() pendant la période de grâce
+                            { previous_remember_token: hashed },
+                        ],
+                    } as any,
+                    select: { id: true, email: true },
+                });
+                if (user) break;
+            }
+        }
+        req.user = user ?? undefined;
+
         // Audit log - Deconnexion
-        const user = req.user;
         if (user) {
             await writeAuditLog({
                 userId: user.id,
@@ -409,27 +463,20 @@ export async function confirmEmail(req: Request, res: Response, next: NextFuncti
         }
 
         // 4. Créer une session (magic link — connexion automatique)
-        const newRefreshToken = crypto.randomBytes(32).toString('hex');
-        await prisma.user.update({
-            where: { id: user.id },
-            data: {
-                remember_token: newRefreshToken,
-                previous_remember_token: null,
-                previous_token_rotated_at: null,
-            } as any,
-        });
+        const newRefreshToken = await startSession(user.id);
 
         const accessToken = signJWT({ id: user.id, email: user.email, role: user.role });
 
         const {
             password: _,
             remember_token: _rt,
+            previous_remember_token: _prevRt,
             password_reset_token: _prt,
             password_reset_expires: _pre,
             email_confirmation_token: _ect,
             email_confirmation_expires: _ece,
             ...userWithoutSensitive
-        } = user;
+        } = user as typeof user & { previous_remember_token?: string | null };
 
         const isProduction = config.nodeEnv === 'production';
         const baseCookieOptions: CookieOptions = {
@@ -657,80 +704,144 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 // reste fonctionnelle pour détecter un vol de token réutilisé tardivement).
 const RTK_GRACE_PERIOD_MS = 10 * 60 * 1000;
 
-export async function refreshToken(req: Request, res: Response, next: NextFunction) {
-    try {
-        // Cookie web en priorité, body pour les clients mobiles
-        const rtkValue: string | undefined = req.cookies?.rtk || req.body?.refreshToken;
+function sessionCookieOptions(): CookieOptions {
+    const isProduction = config.nodeEnv === 'production';
+    return {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax',
+        path: '/',
+    };
+}
 
-        if (!rtkValue) {
-            return next(createError.unauthorized('Refresh token manquant'));
+type RefreshOutcome =
+    | { ok: true; user: { id: string; email: string; role: string }; refreshToken: string }
+    | { ok: false };
+
+/**
+ * Valide un refresh token présenté et renvoie le token à utiliser ensuite.
+ * En base on ne trouve que des empreintes (`h1:…`) ; les sessions ouvertes avant ce
+ * changement (token en clair) restent acceptées et basculent en empreinte à la première rotation.
+ */
+async function redeemRefreshToken(rtkValue: string): Promise<RefreshOutcome> {
+    const hashed = hashRefreshToken(rtkValue);
+
+    // 1. Token courant (empreinte, ou ancien stockage en clair)
+    const user = await prisma.user.findFirst({
+        where: { OR: [{ remember_token: hashed }, { remember_token: rtkValue }] },
+    }) as any;
+
+    if (user) {
+        // Session inactive depuis trop longtemps → reconnexion demandée
+        const lastIssued = Math.max(
+            user.previous_token_rotated_at ? new Date(user.previous_token_rotated_at).getTime() : 0,
+            user.last_login_at ? new Date(user.last_login_at).getTime() : 0,
+        );
+        if (lastIssued > 0 && Date.now() - lastIssued > REFRESH_TOKEN_MAX_IDLE_MS) {
+            await prisma.user.update({
+                where: { id: user.id },
+                data: { remember_token: null, previous_remember_token: null, previous_token_rotated_at: null } as any,
+            });
+            return { ok: false };
         }
 
-        // 1. Tenter d'abord le token courant
-        let user = await prisma.user.findFirst({
-            where: { remember_token: rtkValue },
-        });
-
-        const isProduction = config.nodeEnv === 'production';
-        const cookieOptions: CookieOptions = {
-            httpOnly: true,
-            secure: isProduction,
-            sameSite: isProduction ? 'none' : 'lax',
-            path: '/',
-        };
-
-        // 2. Sinon, chercher dans le previous_remember_token (période de grâce 30s)
-        if (!user) {
-            const userByPrevious = await prisma.user.findFirst({
-                where: { previous_remember_token: rtkValue } as any,
-            }) as any;
-
-            if (userByPrevious?.previous_token_rotated_at) {
-                const rotatedAt = new Date(userByPrevious.previous_token_rotated_at).getTime();
-                const elapsed = Date.now() - rotatedAt;
-
-                if (elapsed < RTK_GRACE_PERIOD_MS && userByPrevious.remember_token) {
-                    // Race condition détectée : retourner le token courant sans nouvelle rotation
-                    const accessToken = signJWT({
-                        id: userByPrevious.id,
-                        email: userByPrevious.email,
-                        role: userByPrevious.role,
-                    });
-                    res.cookie('token', accessToken, { ...cookieOptions, maxAge: 15 * 60 * 1000 });
-                    res.cookie('rtk', userByPrevious.remember_token, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
-                    return res.json({
-                        success: true,
-                        token: accessToken,
-                        refreshToken: userByPrevious.remember_token,
-                    });
-                }
-            }
-
-            // Token totalement invalide (révoqué, expiré, ou hors période de grâce)
-            return next(createError.unauthorized('Refresh token invalide ou expiré. Veuillez vous reconnecter.'));
-        }
-
-        // 3. Rotation normale : déplace l'actuel vers previous, génère un nouveau
-        const newRefreshToken = crypto.randomBytes(32).toString('hex');
+        // Rotation : le token présenté devient « précédent », le suivant est dérivé (voir token.utils)
+        const nextToken = deriveNextRefreshToken(rtkValue);
         await prisma.user.update({
             where: { id: user.id },
             data: {
-                remember_token: newRefreshToken,
-                previous_remember_token: rtkValue,
+                remember_token: hashRefreshToken(nextToken),
+                previous_remember_token: hashed,
                 previous_token_rotated_at: new Date(),
             } as any,
         });
+        return { ok: true, user, refreshToken: nextToken };
+    }
 
-        const newAccessToken = signJWT({ id: user.id, email: user.email, role: user.role });
+    // 2. Token précédent, pendant la période de grâce : on redonne le token courant sans nouvelle rotation
+    const userByPrevious = await prisma.user.findFirst({
+        where: { OR: [{ previous_remember_token: hashed }, { previous_remember_token: rtkValue }] } as any,
+    }) as any;
 
-        res.cookie('token', newAccessToken, { ...cookieOptions, maxAge: 15 * 60 * 1000 });
-        res.cookie('rtk', newRefreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+    if (userByPrevious?.previous_token_rotated_at && userByPrevious.remember_token) {
+        const elapsed = Date.now() - new Date(userByPrevious.previous_token_rotated_at).getTime();
+        if (elapsed < RTK_GRACE_PERIOD_MS) {
+            if (isHashedRefreshToken(userByPrevious.remember_token)) {
+                // Le token courant n'est pas stocké en clair : on le recalcule à partir du précédent
+                const currentToken = deriveNextRefreshToken(rtkValue);
+                if (hashRefreshToken(currentToken) === userByPrevious.remember_token) {
+                    return { ok: true, user: userByPrevious, refreshToken: currentToken };
+                }
+            } else {
+                // Session d'avant le passage aux empreintes : token courant encore en clair
+                return { ok: true, user: userByPrevious, refreshToken: userByPrevious.remember_token };
+            }
+        }
+    }
 
-        return res.json({
-            success: true,
-            token: newAccessToken,
-            refreshToken: newRefreshToken,
+    // Token totalement invalide (révoqué, expiré, ou hors période de grâce)
+    return { ok: false };
+}
+
+export async function refreshToken(req: Request, res: Response, next: NextFunction) {
+    try {
+        // Cookie web et/ou body (clients sans cookies cross-site). Chaque valeur doit être une
+        // simple chaîne hexadécimale : un objet (corps JSON, ou cookie « j:{…} » décodé par
+        // cookie-parser) serait interprété par Prisma comme un filtre ({ startsWith: … }) et
+        // permettrait de deviner le token d'un autre utilisateur.
+        const presented: unknown[] = [req.cookies?.rtk, req.body?.refreshToken].filter((v) => v !== undefined && v !== null && v !== '');
+        if (presented.length === 0) {
+            return next(createError.unauthorized('Refresh token manquant'));
+        }
+        const candidates = [...new Set(presented.filter(isRefreshTokenFormat))];
+
+        // Cookie d'abord, puis body : si le cookie est périmé (bloqué ou resté d'une ancienne
+        // session), le token gardé par le client fait foi.
+        for (const candidate of candidates) {
+            const outcome = await redeemRefreshToken(candidate);
+            if (!outcome.ok) continue;
+
+            const accessToken = signJWT({ id: outcome.user.id, email: outcome.user.email, role: outcome.user.role });
+            const cookieOptions = sessionCookieOptions();
+            res.cookie('token', accessToken, { ...cookieOptions, maxAge: 15 * 60 * 1000 });
+            res.cookie('rtk', outcome.refreshToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+            return res.json({ success: true, token: accessToken, refreshToken: outcome.refreshToken });
+        }
+
+        return next(createError.unauthorized('Refresh token invalide ou expiré. Veuillez vous reconnecter.'));
+    } catch (error) {
+        next(error);
+        return;
+    }
+}
+
+// ─── ÉCHANGE DU CODE OAUTH ────────────────────────────────────────────────────
+// POST /api/oauth/exchange  { code }
+// Le retour OAuth ne porte plus les jetons dans l'URL mais un code à usage unique (60 s).
+// Le front l'échange ici contre l'access token et le refresh token.
+export async function exchangeOAuthCode(req: Request, res: Response, next: NextFunction) {
+    try {
+        const userId = consumeOAuthLoginCode(req.body?.code);
+        if (!userId) {
+            return next(createError.unauthorized('Code de connexion invalide ou expiré. Veuillez vous reconnecter.'));
+        }
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true, email: true, role: true },
         });
+        if (!user) {
+            return next(createError.unauthorized('Code de connexion invalide ou expiré. Veuillez vous reconnecter.'));
+        }
+
+        const refreshTokenValue = await startSession(user.id);
+        const accessToken = signJWT({ id: user.id, email: user.email, role: user.role });
+
+        const cookieOptions = sessionCookieOptions();
+        res.cookie('token', accessToken, { ...cookieOptions, maxAge: 15 * 60 * 1000 });
+        res.cookie('rtk', refreshTokenValue, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+        res.setHeader('Cache-Control', 'no-store');
+
+        return res.status(200).json({ success: true, token: accessToken, refreshToken: refreshTokenValue });
     } catch (error) {
         next(error);
         return;

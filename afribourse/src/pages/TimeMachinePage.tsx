@@ -119,18 +119,18 @@ export default function TimeMachinePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       {/* Hero */}
-      <div className="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 py-16 px-4">
+      <div className="bg-navy-700 py-16 px-4">
         <div className="max-w-4xl mx-auto text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/20 border border-blue-400/30 rounded-full text-blue-300 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-navy-700/20 border border-navy-700/30 rounded-full text-white/75 text-xs font-semibold mb-2">
             <Clock className="w-3.5 h-3.5" />
             Apprentissage par l'histoire
           </div>
           <h1 className="text-4xl sm:text-5xl font-extrabold text-white leading-tight">
             La Time Machine
           </h1>
-          <p className="text-lg text-blue-200 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-lg text-white/75 max-w-2xl mx-auto leading-relaxed">
             Rejouez les grands événements de la BRVM. Composez votre portefeuille virtuel, prenez vos décisions et découvrez ce qui se serait réellement passé.
           </p>
           {/* Stats bar — valeurs dérivées des scénarios réels */}
@@ -148,7 +148,7 @@ export default function TimeMachinePage() {
             ].map(({ label, value }) => (
               <div key={label} className="text-center">
                 <p className="text-2xl font-extrabold text-white">{value}</p>
-                <p className="text-xs text-blue-300 font-medium">{label}</p>
+                <p className="text-xs text-white/75 font-medium">{label}</p>
               </div>
             ))}
           </div>
@@ -157,9 +157,9 @@ export default function TimeMachinePage() {
 
       <div className="max-w-6xl mx-auto px-4 py-10 space-y-8">
         {/* Legend */}
-        <div className="flex items-center gap-3 text-[11px] text-gray-500">
+        <div className="flex items-center gap-3 text-[11px] text-slate-500">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />Disponible
+            <span className="w-2 h-2 rounded-full bg-green-400 inline-block" />Disponible
           </span>
           <span className="flex items-center gap-1">
             <Timer className="w-3 h-3 text-amber-500" />Bientôt disponible
@@ -169,12 +169,12 @@ export default function TimeMachinePage() {
         {/* Loading */}
         {isLoading && (
           <div className="flex items-center justify-center py-20" role="status" aria-label="Chargement des scénarios">
-            <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-10 h-10 border-4 border-navy-700 border-t-transparent rounded-full animate-spin" />
           </div>
         )}
 
         {error && (
-          <div className="text-center py-16 text-gray-500">
+          <div className="text-center py-16 text-slate-500">
             <p className="text-lg font-semibold">Impossible de charger les scénarios.</p>
           </div>
         )}
@@ -189,17 +189,17 @@ export default function TimeMachinePage() {
         )}
 
         {/* How it works */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 text-center space-y-2">
-          <h3 className="font-bold text-gray-900">Comment ça marche ?</h3>
-          <div className="grid sm:grid-cols-3 gap-4 mt-4 text-sm text-gray-600">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-2">
+          <h3 className="font-bold text-navy-900">Comment ça marche ?</h3>
+          <div className="grid sm:grid-cols-3 gap-4 mt-4 text-sm text-slate-600">
             {[
               { n: '1', t: 'Choisissez un scénario', d: 'Crise, bull run, ou événement BRVM.' },
               { n: '2', t: 'Composez votre portefeuille', d: 'Achetez, vendez, rééquilibrez à chaque étape.' },
               { n: '3', t: 'Découvrez les résultats réels', d: "Comparez vos décisions à l'histoire." },
             ].map(({ n, t, d }) => (
               <div key={n} className="flex flex-col items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center">{n}</div>
-                <p className="font-semibold text-gray-800">{t}</p>
+                <div className="w-8 h-8 rounded-full bg-navy-50 text-navy-700 font-bold text-sm flex items-center justify-center">{n}</div>
+                <p className="font-semibold text-navy-900">{t}</p>
                 <p className="text-xs">{d}</p>
               </div>
             ))}

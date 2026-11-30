@@ -3,6 +3,7 @@
  * Score de confiance composite hybride (0–100) :
  *   • Pilier Technique   : RSI, MACD, Bollinger, MA, Volume
  *   • Pilier Fondamental : PER, PBR, ROE, Marge nette, Dividende, D/E
+ *                          + valeur intrinsèque (DCF, DDM, multiples des banques)
  *   • Pilier Croissance  : Croissance CA, RN, Tendance EPS 3 ans
  */
 
@@ -30,6 +31,15 @@ export interface FundamentalScoreInput {
   profitMargin?: number | null;
   dividendYield?: number | null;
   debtToEquity?: number | null;
+  /**
+   * Notes sur 100 de la valeur intrinsèque, calculées par le serveur (scénario de base) :
+   * potentiel du titre comparé au potentiel médian du marché pour la même méthode,
+   * 50 = dans la médiane. Seule la note arrive ici : ni valeur par action ni potentiel.
+   */
+  dcfScore?: number | null;
+  ddmScore?: number | null;
+  /** Multiples PER / PBR sectoriels — établissements financiers uniquement. */
+  multiplesScore?: number | null;
 }
 
 export interface GrowthScoreInput {
@@ -263,7 +273,11 @@ function techScore(inp: TechnicalScoreInput): { score: number | null; count: num
 
 function fundScore(inp: FundamentalScoreInput): { score: number | null; count: number; rows: WS[] } {
   const rows: WS[] = [];
-  const W = { pe: 0.28, roe: 0.22, margin: 0.20, div: 0.15, pb: 0.10, dte: 0.05 };
+  // La valeur intrinsèque pèse 30 % du pilier quand elle est disponible, les six
+  // ratios 70 % (leurs poids relatifs sont inchangés). Une méthode absente — DCF
+  // d'une banque, DCF négatif — ne compte pas : les poids restants sont renormalisés.
+  const W = { pe: 0.196, roe: 0.154, margin: 0.14, div: 0.105, pb: 0.07, dte: 0.035, dcf: 0.18, ddm: 0.12, mult: 0.18 };
+  const note = (v: number) => `${Math.round(v)}/100`;
 
   if (inp.peRatio != null)
     rows.push({ score: normalizePER(inp.peRatio), weight: W.pe, name: 'PER', rawValue: `${inp.peRatio.toFixed(1)}x` });
@@ -277,6 +291,12 @@ function fundScore(inp: FundamentalScoreInput): { score: number | null; count: n
     rows.push({ score: normalizePBR(inp.pbRatio), weight: W.pb, name: 'PBR', rawValue: `${inp.pbRatio.toFixed(2)}x` });
   if (inp.debtToEquity != null)
     rows.push({ score: normalizeDebt(inp.debtToEquity), weight: W.dte, name: 'Dette/FP', rawValue: `${inp.debtToEquity.toFixed(2)}x` });
+  if (inp.dcfScore != null)
+    rows.push({ score: inp.dcfScore, weight: W.dcf, name: 'Valorisation DCF', rawValue: note(inp.dcfScore) });
+  if (inp.multiplesScore != null)
+    rows.push({ score: inp.multiplesScore, weight: W.mult, name: 'Multiples du secteur', rawValue: note(inp.multiplesScore) });
+  if (inp.ddmScore != null)
+    rows.push({ score: inp.ddmScore, weight: W.ddm, name: 'Valorisation DDM', rawValue: note(inp.ddmScore) });
 
   if (rows.length === 0) return { score: null, count: 0, rows: [] };
   const tw = rows.reduce((s, r) => s + r.weight, 0);
@@ -430,11 +450,11 @@ export function calculateSignalScore(
 // ── Utilitaires ───────────────────────────────────────────────────────────────
 
 export function getScoreHexColor(score: number): string {
-  if (score <= 25) return '#dc2626';
-  if (score <= 40) return '#f97316';
-  if (score <= 59) return '#6b7280';
-  if (score <= 74) return '#22c55e';
-  return '#16a34a';
+  if (score <= 25) return '#DC2626';
+  if (score <= 40) return '#D86C0B'; // orange du logo (foncé pour le fond clair)
+  if (score <= 59) return '#64748B';
+  if (score <= 74) return '#059669';
+  return '#047857';
 }
 
 export function computeBBPosition(close: number, upper: number, lower: number): number | null {

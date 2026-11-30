@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, BarChart2, RefreshCw, CheckCircle } from 'lucide-react';
 import { apiFetch } from '../hooks/useApi';
 import { useQueryClient } from '@tanstack/react-query';
+import AchievementGlyph from './common/AchievementGlyph';
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -262,7 +263,7 @@ export default function InvestorProfileQuiz({ onComplete }: Props) {
         {/* Header */}
         <div className="flex items-center gap-3 mb-2">
           <div className="w-8 h-8 rounded-full flex items-center justify-center text-lg"
-               style={{ background: P.badgeBg }}>{P.emoji}</div>
+               style={{ background: P.badgeBg }}><AchievementGlyph icon={P.emoji} className="w-[1em] h-[1em] inline-block" /></div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Votre profil investisseur</p>
             <h3 className="text-lg font-bold text-slate-900">{P.name}</h3>
@@ -273,7 +274,7 @@ export default function InvestorProfileQuiz({ onComplete }: Props) {
         <div className="rounded-xl border border-slate-200 p-5 space-y-4">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
                 style={{ background: P.badgeBg, color: P.badgeText }}>
-            {P.emoji} {P.name}
+            {P.name}
           </span>
           <p className="text-sm text-slate-600 leading-relaxed">{P.desc}</p>
 
@@ -320,7 +321,7 @@ export default function InvestorProfileQuiz({ onComplete }: Props) {
           </p>
           {P.recos.map(r => (
             <div key={r.head} className="flex gap-3 border border-slate-200 rounded-xl p-4">
-              <span className="text-xl flex-shrink-0">{r.icon}</span>
+              <span className="text-xl flex-shrink-0"><AchievementGlyph icon={r.icon} className="w-[1em] h-[1em] inline-block" /></span>
               <div>
                 <p className="text-sm font-semibold text-slate-800 mb-0.5">{r.head}</p>
                 <p className="text-xs text-slate-500 leading-relaxed">{r.body}</p>
@@ -415,7 +416,7 @@ export default function InvestorProfileQuiz({ onComplete }: Props) {
                   : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <span className="text-xl flex-shrink-0 mt-0.5">{opt.icon}</span>
+              <span className="text-xl flex-shrink-0 mt-0.5"><AchievementGlyph icon={opt.icon} className="w-[1em] h-[1em] inline-block" /></span>
               <span className="flex-1">
                 <span className={`block text-sm font-medium leading-snug ${selected ? 'text-[#00894F]' : 'text-slate-800'}`}>
                   {opt.title}

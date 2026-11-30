@@ -1,12 +1,21 @@
 // src/components/profile/PostComposer.tsx
 import { useState } from 'react';
-import { Send, TrendingUp, X, Loader2 } from 'lucide-react';
+import { Send, TrendingUp, X, Loader2, Hash } from 'lucide-react';
 import { useCreatePost } from '../../hooks/useSocial';
 import type { CreatePostData } from '../../hooks/useSocial';
 import { useAuth } from '../../contexts/AuthContext';
-import { Card } from '../ui';
 import toast from 'react-hot-toast';
 
+const TYPES: { value: CreatePostData['type']; label: string }[] = [
+    { value: 'OPINION', label: 'Opinion' },
+    { value: 'ANALYSIS', label: 'Analyse' },
+    { value: 'QUESTION', label: 'Question' },
+    { value: 'TRANSACTION', label: 'Transaction' },
+];
+
+const FIELD = 'w-full px-3.5 py-2.5 text-sm text-navy-700 placeholder:text-slate-400 bg-white border border-navy-700/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent';
+
+/** Éditeur de publication sans carte, posé dans la page (charte AfriBourse). */
 export default function PostComposer() {
     const { userProfile } = useAuth();
     const [isExpanded, setIsExpanded] = useState(false);
@@ -18,6 +27,15 @@ export default function PostComposer() {
     const [tagInput, setTagInput] = useState('');
 
     const { mutate: createPost, isPending } = useCreatePost();
+
+    const reset = () => {
+        setContent('');
+        setTitle('');
+        setStockSymbol('');
+        setTags([]);
+        setTagInput('');
+        setIsExpanded(false);
+    };
 
     const handleSubmit = () => {
         if (!content.trim()) {
@@ -37,11 +55,7 @@ export default function PostComposer() {
         createPost(postData, {
             onSuccess: () => {
                 toast.success('Post publié !');
-                setContent('');
-                setTitle('');
-                setStockSymbol('');
-                setTags([]);
-                setIsExpanded(false);
+                reset();
             },
             onError: (error: any) => {
                 toast.error(error.response?.data?.error || 'Erreur lors de la publication');
@@ -50,154 +64,135 @@ export default function PostComposer() {
     };
 
     const addTag = () => {
-        if (tagInput.trim() && !tags.includes(tagInput.trim())) {
-            setTags([...tags, tagInput.trim()]);
-            setTagInput('');
+        const t = tagInput.trim().replace(/^#/, '');
+        if (t && !tags.includes(t)) {
+            setTags([...tags, t]);
         }
+        setTagInput('');
     };
 
-    const removeTag = (tag: string) => {
-        setTags(tags.filter(t => t !== tag));
-    };
+    const initials = `${userProfile?.name?.[0]?.toUpperCase() ?? ''}${userProfile?.lastname?.[0]?.toUpperCase() ?? ''}`;
 
     return (
-        <Card className="p-6">
-            <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-purple-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                    {userProfile?.name?.[0]?.toUpperCase() ?? ''}{userProfile?.lastname?.[0]?.toUpperCase() ?? ''}
-                </div>
+        <div className="flex items-start gap-3">
+            <div className="w-11 h-11 rounded-full bg-navy-700 flex items-center justify-center text-white font-bold text-sm flex-shrink-0" aria-hidden="true">
+                {initials}
+            </div>
 
-                <div className="flex-1">
-                    {!isExpanded ? (
-                        <button
-                            onClick={() => setIsExpanded(true)}
-                            className="w-full text-left px-4 py-3 bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200 transition-colors"
-                        >
-                            Partagez votre analyse ou opinion...
-                        </button>
-                    ) : (
-                        <div className="space-y-4">
-                            {/* Type Selection */}
-                            <div className="flex gap-2 flex-wrap">
-                                {(['OPINION', 'ANALYSIS', 'QUESTION', 'TRANSACTION'] as const).map((t) => (
-                                    <button
-                                        key={t}
-                                        onClick={() => setType(t)}
-                                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${type === t
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                            }`}
-                                    >
-                                        {t === 'OPINION' && 'Opinion'}
-                                        {t === 'ANALYSIS' && 'Analyse'}
-                                        {t === 'QUESTION' && 'Question'}
-                                        {t === 'TRANSACTION' && 'Transaction'}
-                                    </button>
-                                ))}
-                            </div>
+            <div className="flex-1 min-w-0">
+                {!isExpanded ? (
+                    <button
+                        onClick={() => setIsExpanded(true)}
+                        className="w-full text-left px-4 py-3 rounded-full border border-navy-700/15 text-sm text-slate-500 hover:border-brand-500 hover:text-navy-700 transition-colors"
+                    >
+                        Partagez votre analyse ou votre opinion…
+                    </button>
+                ) : (
+                    <div className="space-y-3">
+                        {/* Type */}
+                        <div className="flex gap-1.5 flex-wrap" role="radiogroup" aria-label="Type de publication">
+                            {TYPES.map((t) => (
+                                <button
+                                    key={t.value}
+                                    role="radio"
+                                    aria-checked={type === t.value}
+                                    onClick={() => setType(t.value)}
+                                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${type === t.value
+                                        ? 'bg-navy-700 text-white'
+                                        : 'border border-navy-700/15 text-navy-700 hover:border-brand-500'
+                                        }`}
+                                >
+                                    {t.label}
+                                </button>
+                            ))}
+                        </div>
 
-                            {/* Title */}
-                            <input
-                                type="text"
-                                placeholder="Titre (optionnel)"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            />
+                        <input
+                            type="text"
+                            placeholder="Titre (optionnel)"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            className={`${FIELD} font-semibold`}
+                        />
 
-                            {/* Content */}
-                            <textarea
-                                placeholder="Partagez vos réflexions..."
-                                value={content}
-                                onChange={(e) => setContent(e.target.value)}
-                                rows={4}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                            />
+                        <textarea
+                            placeholder="Partagez vos réflexions…"
+                            value={content}
+                            onChange={(e) => setContent(e.target.value)}
+                            rows={4}
+                            autoFocus
+                            className={`${FIELD} resize-none leading-relaxed`}
+                        />
 
-                            {/* Stock Symbol */}
-                            <div className="flex items-center gap-2">
-                                <TrendingUp className="w-5 h-5 text-gray-400" />
+                        <div className="grid sm:grid-cols-2 gap-3">
+                            <label className="relative block">
+                                <span className="sr-only">Symbole boursier</span>
+                                <TrendingUp className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                                 <input
                                     type="text"
-                                    placeholder="Symbole boursier (ex: SNTS)"
+                                    placeholder="Symbole (ex : SNTS)"
                                     value={stockSymbol}
                                     onChange={(e) => setStockSymbol(e.target.value.toUpperCase())}
                                     maxLength={10}
-                                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    className={`${FIELD} pl-9 font-mono`}
                                 />
-                            </div>
-
-                            {/* Tags */}
-                            <div>
-                                <div className="flex items-center gap-2 mb-2">
-                                    <input
-                                        type="text"
-                                        placeholder="Ajouter un tag"
-                                        value={tagInput}
-                                        onChange={(e) => setTagInput(e.target.value)}
-                                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                    />
-                                    <button
-                                        onClick={addTag}
-                                        className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-                                    >
-                                        Ajouter
-                                    </button>
-                                </div>
-                                {tags.length > 0 && (
-                                    <div className="flex flex-wrap gap-2">
-                                        {tags.map((tag) => (
-                                            <span
-                                                key={tag}
-                                                className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm flex items-center gap-2"
-                                            >
-                                                #{tag}
-                                                <button onClick={() => removeTag(tag)}>
-                                                    <X className="w-3 h-3" />
-                                                </button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Actions */}
-                            <div className="flex items-center justify-end gap-2 pt-4 border-t border-gray-200">
-                                <button
-                                    onClick={() => {
-                                        setIsExpanded(false);
-                                        setContent('');
-                                        setTitle('');
-                                        setStockSymbol('');
-                                        setTags([]);
-                                    }}
-                                    className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg"
-                                >
-                                    Annuler
-                                </button>
-                                <button
-                                    onClick={handleSubmit}
-                                    disabled={isPending || !content.trim()}
-                                    className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                                >
-                                    {isPending ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                            Publication...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Send className="w-4 h-4" />
-                                            Publier
-                                        </>
-                                    )}
-                                </button>
-                            </div>
+                            </label>
+                            <label className="relative block">
+                                <span className="sr-only">Ajouter un tag</span>
+                                <Hash className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                                <input
+                                    type="text"
+                                    placeholder="Tag puis Entrée"
+                                    value={tagInput}
+                                    onChange={(e) => setTagInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                                    onBlur={() => tagInput.trim() && addTag()}
+                                    className={`${FIELD} pl-9`}
+                                />
+                            </label>
                         </div>
-                    )}
-                </div>
+
+                        {tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                                {tags.map((tag) => (
+                                    <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-navy-700/[0.06] text-navy-700 text-xs font-medium">
+                                        #{tag}
+                                        <button onClick={() => setTags(tags.filter(t => t !== tag))} aria-label={`Retirer ${tag}`} className="hover:text-brand-700">
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="flex items-center justify-end gap-2 pt-1">
+                            <button
+                                onClick={reset}
+                                className="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-navy-700 rounded-lg"
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                onClick={handleSubmit}
+                                disabled={isPending || !content.trim()}
+                                className="px-5 py-2 text-sm font-bold bg-brand-500 text-navy-900 rounded-lg hover:bg-brand-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
+                            >
+                                {isPending ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Publication…
+                                    </>
+                                ) : (
+                                    <>
+                                        <Send className="w-4 h-4" />
+                                        Publier
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
-        </Card>
+        </div>
     );
 }

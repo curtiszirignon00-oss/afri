@@ -46,7 +46,7 @@ function PercentField({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-gray-600">{label}</span>
+      <span className="block text-xs font-medium text-slate-600">{label}</span>
       <div className="mt-1 flex items-center gap-1">
         <input
           type="number"
@@ -57,11 +57,11 @@ function PercentField({
             const next = Number(e.target.value);
             if (Number.isFinite(next)) onChange(next / 100);
           }}
-          className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm tabular-nums focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:bg-gray-50 disabled:text-gray-500"
+          className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm tabular-nums focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
         />
-        <span className="text-sm text-gray-400">%</span>
+        <span className="text-sm text-slate-400">%</span>
       </div>
-      {hint && <span className="mt-0.5 block text-[11px] text-gray-400">{hint}</span>}
+      {hint && <span className="mt-0.5 block text-[11px] text-slate-400">{hint}</span>}
     </label>
   );
 }
@@ -84,13 +84,13 @@ export default function AssumptionsPanel({
   const availableDatasets = inputs.sectorBetas.map((b) => b.dataset);
 
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-6">
+    <section className="bg-white rounded-xl border border-slate-200 p-6">
       <header className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-bold" style={{ color: NAVY }}>
             Hypothèses
           </h3>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-500">
             Chaque valeur est pilotable ; tout se recalcule en direct.
           </p>
         </div>
@@ -98,7 +98,7 @@ export default function AssumptionsPanel({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Réinitialiser
@@ -108,7 +108,7 @@ export default function AssumptionsPanel({
 
       {/* --- Coût du capital */}
       <div className="mt-6">
-        <h4 className="text-xs font-bold uppercase tracking-wide text-gray-500">Coût du capital</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">Coût du capital</h4>
         <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3">
           <PercentField label="Taux sans risque (Rf)" value={assumptions.riskFreeRate} onChange={(v) => onChange('riskFreeRate', v)} disabled={readOnly} />
           <PercentField label="Prime action (ERP)" value={assumptions.erp} onChange={(v) => onChange('erp', v)} disabled={readOnly} />
@@ -128,9 +128,9 @@ export default function AssumptionsPanel({
 
         {/* Coût de la dette : dérivé d'un rating synthétique, effectif en contrôle. */}
         {debtAnalysis && (
-        <div className="mt-4 rounded-lg bg-gray-50 p-3">
+        <div className="mt-4 rounded-lg bg-slate-50 p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wide text-gray-500">Coût de la dette</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Coût de la dette</span>
             {capital.gearing === 0 && (
               <span className="text-[11px] font-medium text-amber-700">
                 sans effet ici : gearing 0 % (WACC = Ke)
@@ -139,36 +139,36 @@ export default function AssumptionsPanel({
           </div>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs lg:grid-cols-4">
             <div>
-              <dt className="text-gray-500">Couverture des intérêts</dt>
-              <dd className="font-medium tabular-nums text-gray-800">
+              <dt className="text-slate-500">Couverture des intérêts</dt>
+              <dd className="font-medium tabular-nums text-navy-900">
                 {debtAnalysis.interestCoverage !== null ? `${debtAnalysis.interestCoverage.toFixed(1)}×` : 'n.d.'}
-                {debtAnalysis.rating && <span className="ml-1 font-normal text-gray-400">→ {debtAnalysis.rating}</span>}
+                {debtAnalysis.rating && <span className="ml-1 font-normal text-slate-400">→ {debtAnalysis.rating}</span>}
               </dd>
             </div>
             <div>
-              <dt className="text-gray-500">Kd synthétique (Rf + spread)</dt>
+              <dt className="text-slate-500">Kd synthétique (Rf + spread)</dt>
               <dd className="font-bold tabular-nums" style={{ color: NAVY }}>
                 {debtAnalysis.syntheticPreTax !== null ? formatPercent(debtAnalysis.syntheticPreTax) : 'n.d.'}
               </dd>
             </div>
             <div>
-              <dt className="text-gray-500">Kd effectif (contrôle)</dt>
-              <dd className="font-medium tabular-nums text-gray-800">
+              <dt className="text-slate-500">Kd effectif (contrôle)</dt>
+              <dd className="font-medium tabular-nums text-navy-900">
                 {debtAnalysis.effectivePreTax !== null ? formatPercent(debtAnalysis.effectivePreTax) : 'n.d.'}
               </dd>
             </div>
             <div>
-              <dt className="text-gray-500">Kd retenu (avant impôt)</dt>
+              <dt className="text-slate-500">Kd retenu (avant impôt)</dt>
               <dd className="font-bold tabular-nums" style={{ color: NAVY }}>
                 {formatPercent(assumptions.costOfDebtOverride ?? debtAnalysis.retainedPreTax)}
-                <span className="ml-1 font-normal text-gray-400">
+                <span className="ml-1 font-normal text-slate-400">
                   {assumptions.costOfDebtOverride !== null ? '(manuel)' : debtAnalysis.source === 'SYNTHETIC' ? '(synth.)' : '(repli)'}
                 </span>
               </dd>
             </div>
           </dl>
           <label className="mt-2 flex items-center gap-2">
-            <span className="text-[11px] text-gray-500">Forcer Kd (avant impôt) :</span>
+            <span className="text-[11px] text-slate-500">Forcer Kd (avant impôt) :</span>
             <input
               type="number"
               step={0.05}
@@ -181,17 +181,17 @@ export default function AssumptionsPanel({
                 const v = Number(raw);
                 if (Number.isFinite(v)) onChange('costOfDebtOverride', v / 100);
               }}
-              className="w-20 rounded-md border border-gray-300 px-2 py-1 text-xs tabular-nums focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:bg-gray-100"
+              className="w-20 rounded-md border border-slate-300 px-2 py-1 text-xs tabular-nums focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-100"
             />
-            <span className="text-[11px] text-gray-400">% — vide = auto (synthétique)</span>
+            <span className="text-[11px] text-slate-400">% — vide = auto (synthétique)</span>
           </label>
         </div>
         )}
       </div>
 
       {/* --- Bêta : le choix revient à l'utilisateur */}
-      <div className="mt-6 pt-5 border-t border-gray-100">
-        <h4 className="text-xs font-bold uppercase tracking-wide text-gray-500">Bêta</h4>
+      <div className="mt-6 pt-5 border-t border-slate-100">
+        <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">Bêta</h4>
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap gap-2">
             {BETA_SOURCES.map((s) => (
@@ -213,7 +213,7 @@ export default function AssumptionsPanel({
                 className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                   assumptions.betaSource === s.value
                     ? 'border-transparent text-white'
-                    : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                    : 'border-slate-300 text-slate-700 hover:bg-slate-50'
                 }`}
                 style={assumptions.betaSource === s.value ? { backgroundColor: NAVY } : undefined}
               >
@@ -224,10 +224,10 @@ export default function AssumptionsPanel({
 
           {assumptions.betaSource === 'BOTTOM_UP' && (
             <div>
-              <span className="block text-xs font-medium text-gray-600">
+              <span className="block text-xs font-medium text-slate-600">
                 Fiches Damodaran moyennées
                 {inputs.damodaranSector && (
-                  <span className="ml-1 font-normal text-gray-400">— {inputs.damodaranSector}</span>
+                  <span className="ml-1 font-normal text-slate-400">— {inputs.damodaranSector}</span>
                 )}
               </span>
               {availableDatasets.length === 0 ? (
@@ -237,7 +237,7 @@ export default function AssumptionsPanel({
               ) : (
                 <div className="mt-1.5 flex flex-wrap gap-3">
                   {inputs.sectorBetas.map((b) => (
-                    <label key={b.dataset} className="inline-flex items-center gap-1.5 text-xs text-gray-700">
+                    <label key={b.dataset} className="inline-flex items-center gap-1.5 text-xs text-slate-700">
                       <input
                         type="checkbox"
                         disabled={readOnly}
@@ -250,10 +250,10 @@ export default function AssumptionsPanel({
                           // bottom-up n'a plus de source.
                           if (next.length > 0) onChange('betaDatasets', next);
                         }}
-                        className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                        className="rounded border-slate-300 text-brand-700 focus:ring-brand-500"
                       />
                       {DATASET_LABELS[b.dataset]}
-                      <span className="tabular-nums text-gray-400">{formatNumber(b.beta_unlevered, 4)}</span>
+                      <span className="tabular-nums text-slate-400">{formatNumber(b.beta_unlevered, 4)}</span>
                     </label>
                   ))}
                 </div>
@@ -263,7 +263,7 @@ export default function AssumptionsPanel({
 
           {assumptions.betaSource === 'MANUAL' && (
             <label className="block max-w-xs">
-              <span className="block text-xs font-medium text-gray-600">Bêta désendetté imposé</span>
+              <span className="block text-xs font-medium text-slate-600">Bêta désendetté imposé</span>
               <input
                 type="number"
                 step={0.01}
@@ -273,53 +273,53 @@ export default function AssumptionsPanel({
                   const v = Number(e.target.value);
                   onChange('betaUnleveredOverride', Number.isFinite(v) ? v : null);
                 }}
-                className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm tabular-nums focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm tabular-nums focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
             </label>
           )}
 
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-gray-50 p-3 text-xs lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-slate-50 p-3 text-xs lg:grid-cols-4">
             <div>
-              <dt className="text-gray-500">β désendetté</dt>
+              <dt className="text-slate-500">β désendetté</dt>
               <dd className="font-bold tabular-nums" style={{ color: NAVY }}>
                 {formatNumber(capital.betaUnlevered, 4)}
               </dd>
             </div>
             <div>
-              <dt className="text-gray-500">β réendetté</dt>
+              <dt className="text-slate-500">β réendetté</dt>
               <dd className="font-bold tabular-nums" style={{ color: NAVY }}>
                 {formatNumber(capital.betaLevered, 4)}
               </dd>
             </div>
             <div>
-              <dt className="text-gray-500">Ke</dt>
+              <dt className="text-slate-500">Ke</dt>
               <dd className="font-bold tabular-nums" style={{ color: NAVY }}>
                 {formatPercent(capital.costOfEquity)}
               </dd>
             </div>
             <div>
-              <dt className="text-gray-500">WACC</dt>
+              <dt className="text-slate-500">WACC</dt>
               <dd className="font-bold tabular-nums" style={{ color: NAVY }}>
                 {formatPercent(capital.wacc)}
               </dd>
             </div>
             <div className="col-span-2 lg:col-span-2">
-              <dt className="text-gray-500">Gearing retenu</dt>
-              <dd className="font-medium tabular-nums text-gray-800">
+              <dt className="text-slate-500">Gearing retenu</dt>
+              <dd className="font-medium tabular-nums text-navy-900">
                 {formatPercent(capital.gearing, 1)}
                 {capital.gearingObserved !== null && (
-                  <span className="ml-1 font-normal text-gray-400">
+                  <span className="ml-1 font-normal text-slate-400">
                     (observé {formatPercent(capital.gearingObserved, 1)})
                   </span>
                 )}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-gray-500">β régression (contrôle)</dt>
-              <dd className="font-medium tabular-nums text-gray-800">
+              <dt className="text-slate-500">β régression (contrôle)</dt>
+              <dd className="font-medium tabular-nums text-navy-900">
                 {formatNumber(inputs.regression.beta, 4)}
                 {inputs.regression.correlation !== null && (
-                  <span className="ml-1 font-normal text-gray-400">
+                  <span className="ml-1 font-normal text-slate-400">
                     corr. {formatNumber(inputs.regression.correlation, 3)} · {inputs.regression.points} pts
                   </span>
                 )}
@@ -330,11 +330,11 @@ export default function AssumptionsPanel({
       </div>
 
       {/* --- Structure & synthèse */}
-      <div className="mt-6 pt-5 border-t border-gray-100">
-        <h4 className="text-xs font-bold uppercase tracking-wide text-gray-500">Structure & synthèse</h4>
+      <div className="mt-6 pt-5 border-t border-slate-100">
+        <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">Structure & synthèse</h4>
         <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
           <label className="block">
-            <span className="block text-xs font-medium text-gray-600">Nombre d'actions</span>
+            <span className="block text-xs font-medium text-slate-600">Nombre d'actions</span>
             <input
               type="number"
               disabled={readOnly}
@@ -343,7 +343,7 @@ export default function AssumptionsPanel({
                 const v = Number(e.target.value);
                 if (Number.isFinite(v) && v > 0) onChange('sharesOutstanding', v);
               }}
-              className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm tabular-nums focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:bg-gray-50"
+              className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm tabular-nums focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-50"
             />
           </label>
           <PercentField label="Poids DCF" step={5} value={assumptions.weights.dcf} onChange={(v) => onChange('weights', { ...assumptions.weights, dcf: v })} disabled={readOnly} />
@@ -353,12 +353,12 @@ export default function AssumptionsPanel({
 
         <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
           <label className="block">
-            <span className="block text-xs font-medium text-gray-600">DDM retenu en synthèse</span>
+            <span className="block text-xs font-medium text-slate-600">DDM retenu en synthèse</span>
             <select
               disabled={readOnly}
               value={assumptions.ddmBasis}
               onChange={(e) => onChange('ddmBasis', e.target.value as EditableAssumptions['ddmBasis'])}
-              className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:bg-gray-50"
+              className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-50"
             >
               <option value="TWO_STAGE">2 phases</option>
               <option value="GORDON">Gordon</option>
@@ -366,21 +366,21 @@ export default function AssumptionsPanel({
             </select>
           </label>
           <label className="block">
-            <span className="block text-xs font-medium text-gray-600">Saisonnalité</span>
+            <span className="block text-xs font-medium text-slate-600">Saisonnalité</span>
             <select
               disabled={readOnly}
               value={assumptions.seasonalityStat}
               onChange={(e) => onChange('seasonalityStat', e.target.value as EditableAssumptions['seasonalityStat'])}
-              className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:bg-gray-50"
+              className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-50"
             >
               <option value="MEAN">Moyenne</option>
               <option value="MEDIAN">Médiane</option>
             </select>
           </label>
           <label className="col-span-2 block">
-            <span className="block text-xs font-medium text-gray-600">
+            <span className="block text-xs font-medium text-slate-600">
               Poids de l'ancrage T-1
-              <span className="ml-1 font-normal text-gray-400">
+              <span className="ml-1 font-normal text-slate-400">
                 {(assumptions.anchorWeight * 100).toFixed(0)} % — 0 = tendance pure, 100 = ancrage pur
               </span>
             </span>
@@ -399,9 +399,9 @@ export default function AssumptionsPanel({
 
         <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
           <label className="block">
-            <span className="block text-xs font-medium text-gray-600">
+            <span className="block text-xs font-medium text-slate-600">
               Convergence du BFR
-              <span className="ml-1 font-normal text-gray-400">exercices</span>
+              <span className="ml-1 font-normal text-slate-400">exercices</span>
             </span>
             <input
               type="number"
@@ -414,9 +414,9 @@ export default function AssumptionsPanel({
                 const v = Number(e.target.value);
                 if (Number.isFinite(v) && v >= 0) onChange('bfrConvergenceYears', v);
               }}
-              className="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm tabular-nums focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 disabled:bg-gray-50"
+              className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm tabular-nums focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-50"
             />
-            <span className="mt-0.5 block text-[11px] text-gray-400">
+            <span className="mt-0.5 block text-[11px] text-slate-400">
               Nombre d'exercices pour ramener le ratio BFR/CA à sa cible.
             </span>
           </label>
@@ -426,11 +426,11 @@ export default function AssumptionsPanel({
               disabled={readOnly}
               checked={assumptions.dropDcfWhenNegative}
               onChange={(e) => onChange('dropDcfWhenNegative', e.target.checked)}
-              className="mt-0.5 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+              className="mt-0.5 rounded border-slate-300 text-brand-700 focus:ring-brand-500"
             />
-            <span className="text-xs text-gray-600">
+            <span className="text-xs text-slate-600">
               Exclure le DCF de la synthèse quand il ressort négatif
-              <span className="mt-0.5 block text-[11px] text-gray-400">
+              <span className="mt-0.5 block text-[11px] text-slate-400">
                 Son poids est alors reparti sur le DDM et l'ANC ; la valeur DCF reste affichée en
                 diagnostic. Sans dette couverte, une moyenne incluant un DCF négatif n'a pas de sens.
               </span>
@@ -453,7 +453,7 @@ function GuardBadge({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium ${
-        ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'
+        ok ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'
       }`}
     >
       <span aria-hidden>{ok ? '✓' : '✕'}</span>

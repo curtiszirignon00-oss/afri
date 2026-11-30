@@ -5,15 +5,16 @@ import confetti from 'canvas-confetti';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOnboardingGuideContext } from '../../context/OnboardingGuideContext';
 import { useNavigate } from 'react-router-dom';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 const ACTIONS_DONE = [
-  'Tu as terminé ton premier module',
-  'Tu as réalisé ton premier achat simulé',
+  'Tu as choisi et acheté ta première action',
+  'Tu as terminé le module 0',
 ];
 
 export default function CelebrationModal() {
   const { userProfile } = useAuth();
-  const { isComplete, forceHideChecklist } = useOnboardingGuideContext();
+  const { isComplete, forceHideChecklist, markCelebrated } = useOnboardingGuideContext();
   const navigate = useNavigate();
   const [visible, setVisible] = useState(false);
 
@@ -21,6 +22,7 @@ export default function CelebrationModal() {
     if (!isComplete) return;
     const t = setTimeout(() => {
       setVisible(true);
+      markCelebrated(); // un rechargement ne la remontrera pas
       confetti({
         particleCount: 150,
         spread: 70,
@@ -29,9 +31,11 @@ export default function CelebrationModal() {
       });
     }, 800);
     return () => clearTimeout(t);
-  }, [isComplete]);
+  }, [isComplete, markCelebrated]);
 
   const handleClose = () => {
+    // Pas de promotion juste après les félicitations : elle attendra la prochaine visite.
+    try { sessionStorage.setItem('afribourse_journey_finished', '1'); } catch { /* navigation privée */ }
     setVisible(false);
     forceHideChecklist();
   };
@@ -42,7 +46,7 @@ export default function CelebrationModal() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 overflow-y-auto"
       style={{ backgroundColor: 'rgba(10,22,40,0.75)', animation: 'ob-fadeIn 0.25s ease-out' }}
     >
       <div
@@ -60,7 +64,7 @@ export default function CelebrationModal() {
           >
             <X className="w-4 h-4" />
           </button>
-          <div className="text-5xl mb-3">🏆</div>
+          <div className="text-5xl mb-3"><AchievementGlyph icon="🏆" className="w-[1em] h-[1em] inline-block" /></div>
           <h2 className="text-2xl font-bold text-white mb-1">
             {firstName ? `Félicitations, ${firstName} !` : 'Félicitations !'}
           </h2>
@@ -71,10 +75,10 @@ export default function CelebrationModal() {
 
         {/* Actions accomplies */}
         <div className="px-6 pt-5 pb-3">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Ce que tu as accompli</p>
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Ce que tu as accompli</p>
           <ul className="space-y-2">
             {ACTIONS_DONE.map((action, i) => (
-              <li key={i} className="flex items-center gap-3 text-sm text-gray-700">
+              <li key={i} className="flex items-center gap-3 text-sm text-slate-700">
                 <span
                   className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
                   style={{ backgroundColor: '#00D4A8' }}
@@ -93,27 +97,27 @@ export default function CelebrationModal() {
             className="flex items-center gap-3 p-4 rounded-xl border"
             style={{ backgroundColor: 'rgba(0,212,168,0.06)', borderColor: 'rgba(0,212,168,0.3)' }}
           >
-            <span className="text-2xl flex-shrink-0">🎖️</span>
+            <span className="text-2xl flex-shrink-0"><AchievementGlyph icon="🎖️" className="w-[1em] h-[1em] inline-block" /></span>
             <div>
-              <p className="text-sm font-bold text-gray-900">Badge débloqué : <span style={{ color: '#00D4A8' }}>Éveillé BRVM</span></p>
-              <p className="text-xs text-gray-500 mt-0.5">Tu as les bases pour investir intelligemment</p>
+              <p className="text-sm font-bold text-navy-900">Badge débloqué : <span style={{ color: '#00D4A8' }}>Éveillé BRVM</span></p>
+              <p className="text-xs text-slate-500 mt-0.5">Tu as les bases pour investir intelligemment</p>
             </div>
           </div>
         </div>
 
         {/* Prochaine étape */}
         <div className="px-6 pb-4">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Prochaine étape</p>
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100">
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Prochaine étape</p>
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
             <div
               className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs"
               style={{ backgroundColor: '#0A1628' }}
             >
-              2
+              1
             </div>
             <div>
-              <p className="text-sm font-semibold text-gray-900">Module 2 — Lire les marchés</p>
-              <p className="text-xs text-gray-500 mt-0.5">Analyse technique · <span className="font-semibold" style={{ color: '#00D4A8' }}>+75 XP</span></p>
+              <p className="text-sm font-semibold text-navy-900">Module 1 — Les Fondations de la Bourse</p>
+              <p className="text-xs text-slate-500 mt-0.5">Qu’est-ce que la Bourse et la BRVM ? · Quiz inclus</p>
             </div>
           </div>
         </div>
@@ -121,15 +125,15 @@ export default function CelebrationModal() {
         {/* CTAs */}
         <div className="px-6 pb-6 space-y-2">
           <button
-            onClick={() => { handleClose(); navigate('/learn'); }}
+            onClick={() => { handleClose(); navigate('/learn/fondations-bourse-brvm'); }}
             className="w-full py-3 rounded-xl font-semibold text-white text-sm transition-opacity hover:opacity-90"
             style={{ backgroundColor: '#00D4A8' }}
           >
-            Continuer avec SIMBA →
+            Continuer avec le module 1 →
           </button>
           <button
             onClick={() => { handleClose(); navigate('/dashboard'); }}
-            className="w-full py-2.5 rounded-xl font-semibold text-sm transition-colors border border-gray-200 text-gray-700 hover:bg-gray-50"
+            className="w-full py-2.5 rounded-xl font-semibold text-sm transition-colors border border-slate-200 text-slate-700 hover:bg-slate-50"
           >
             Explorer le dashboard
           </button>

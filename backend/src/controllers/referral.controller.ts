@@ -2,11 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/database';
 import logger from '../config/logger';
 
-const PACK_REFERRAL_DISCOUNT_PRICE = 24500;
-const PACK_REFERRAL_ORIGINAL_PRICE = 35000;
-
 // ─── GET /api/pack-referral/check?code= ──────────────────────────────────────
-// Public — valide un code et retourne les infos de réduction
+// Public — valide un code. Plus de réduction pour le parrainé : le pack est payé plein tarif
+// (prix fixé côté serveur), seul le parrain est crédité (+1 mois d'accompagnement).
 export async function checkReferralCode(req: Request, res: Response, next: NextFunction) {
   try {
     const { code } = req.query as { code?: string };
@@ -26,11 +24,7 @@ export async function checkReferralCode(req: Request, res: Response, next: NextF
       data: { totalClicks: { increment: 1 } },
     }).catch(() => {});
 
-    return res.json({
-      valid: true,
-      discountedPrice: PACK_REFERRAL_DISCOUNT_PRICE,
-      originalPrice: PACK_REFERRAL_ORIGINAL_PRICE,
-    });
+    return res.json({ valid: true });
   } catch (error) {
     return next(error);
   }

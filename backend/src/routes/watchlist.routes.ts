@@ -8,9 +8,17 @@ import {
     getMyWatchlistScores,
     addItemToMyWatchlist,
     updateMyWatchlistItem,
-    removeItemFromMyWatchlist
+    removeItemFromMyWatchlist,
+    getMyLists,
+    createMyList,
+    updateMyList,
+    deleteMyList,
+    addStockToMyList,
+    removeStockFromMyList,
 } from '../controllers/watchlist.controller';
-import { validateAddWatchlistItem, validateUpdateWatchlistItem } from '../validation/watchlist.validation';
+import {
+    validateAddWatchlistItem, validateUpdateWatchlistItem, validateCreateList, validateUpdateList, validateListStock,
+} from '../validation/watchlist.validation';
 
 const router = Router();
 
@@ -23,5 +31,13 @@ router.get('/my/scores', getMyWatchlistScores);           // GET /api/watchlist/
 router.post('/my', validateAddWatchlistItem, addItemToMyWatchlist);                  // POST /api/watchlist/my
 router.patch('/my/:ticker', validateUpdateWatchlistItem, updateMyWatchlistItem);     // PATCH /api/watchlist/my/SNTS
 router.delete('/my/:ticker', removeItemFromMyWatchlist);   // DELETE /api/watchlist/my/SNTS
+
+// Listes nommées (onglets), ordre et sections
+router.get('/lists', getMyLists);
+router.post('/lists', validateCreateList, createMyList);
+router.patch('/lists/:id', validateUpdateList, updateMyList);
+router.delete('/lists/:id', deleteMyList);
+router.post('/lists/:id/stocks', validateListStock, addStockToMyList);
+router.delete('/lists/:id/stocks/:ticker', removeStockFromMyList);
 
 export default router;

@@ -13,7 +13,7 @@ import { apiFetch } from '../../hooks/useApi';
 const fmt = (n: number | null | undefined) => (n == null ? '—' : Math.round(n).toLocaleString('fr-FR'));
 
 const STATUS = {
-  VALID: { icon: CheckCircle2, cls: 'text-emerald-300', bg: '', label: 'Valide' },
+  VALID: { icon: CheckCircle2, cls: 'text-green-300', bg: '', label: 'Valide' },
   WARNING: { icon: AlertTriangle, cls: 'text-amber-300', bg: 'bg-amber-400/10 !border-amber-300/25', label: 'À vérifier' },
   BLOCKING: { icon: XOctagon, cls: 'text-rose-300', bg: 'bg-rose-500/10 !border-rose-300/30', label: 'Bloquant' },
 } as const;
@@ -75,15 +75,15 @@ export default function ValidationTable({ rows, onChange, report, validating, mo
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 rounded-full border transition-colors ${filter === f ? 'bg-white text-stone-900 border-white' : 'bg-white/10 text-white/80 border-white/15 hover:bg-white/20'}`}
+            className={`px-3 py-1.5 rounded-full border transition-colors ${filter === f ? 'bg-white text-navy-900 border-white' : 'bg-white/10 text-white/80 border-white/15 hover:bg-white/20'}`}
           >
             {f === 'ALL' ? `Toutes (${rows.length})` : f === 'BLOCKING' ? `⛔ Bloquantes (${s?.blocking ?? 0})` : `⚠️ À vérifier (${s?.warning ?? 0})`}
           </button>
         ))}
-        {s && <span className="text-emerald-300">✅ {s.valid} valides</span>}
+        {s && <span className="text-green-300">✅ {s.valid} valides</span>}
         {validating && <span className="inline-flex items-center gap-1 text-white/55"><Loader2 className="w-4 h-4 animate-spin" /> Vérification…</span>}
         {splitFixCount > 1 && (
-          <button onClick={fixAllSplits} className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-400/15 border border-orange-300/30 text-orange-200 hover:bg-orange-400/25">
+          <button onClick={fixAllSplits} className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-400/15 border border-brand-200/30 text-brand-400 hover:bg-orange-400/25">
             <Wand2 className="w-4 h-4" /> Ajuster les {splitFixCount} lignes concernées par un split
           </button>
         )}
@@ -144,7 +144,7 @@ export default function ValidationTable({ rows, onChange, report, validating, mo
               </div>
 
               {row.splitAdjusted && (
-                <p className="mt-2 text-xs text-orange-200">
+                <p className="mt-2 text-xs text-brand-400">
                   Ajusté d'un split — saisie d'origine : {fmt(row.originalQuantity)} titres à {fmt(row.originalPrice)} F
                 </p>
               )}
@@ -162,7 +162,7 @@ export default function ValidationTable({ rows, onChange, report, validating, mo
                             <button
                               key={j}
                               onClick={() => fix(row.rowId, f)}
-                              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-stone-900 hover:bg-white/90"
+                              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-navy-900 hover:bg-white/90"
                             >
                               <Wand2 className="w-3 h-3" /> {f.label}
                             </button>

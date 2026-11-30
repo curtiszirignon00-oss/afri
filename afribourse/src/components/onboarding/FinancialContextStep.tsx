@@ -1,5 +1,6 @@
 // src/components/onboarding/FinancialContextStep.tsx
 import { useState } from 'react';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 const INCOME_SOURCES = [
   { value: 'salarie', label: 'Salarié (public / privé)', icon: '👔' },
@@ -34,15 +35,15 @@ export default function FinancialContextStep({ onNext, onBack }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Votre contexte financier</h2>
-        <p className="text-gray-600 mt-1">
+        <h2 className="text-2xl font-bold text-navy-900">Votre contexte financier</h2>
+        <p className="text-slate-600 mt-1">
           Ces informations nous aident à calibrer votre expérience BRVM.
         </p>
       </div>
 
       {/* Source de revenus */}
       <div>
-        <p className="text-sm font-semibold text-gray-700 mb-3">Quelle est votre source principale de revenus ?</p>
+        <p className="text-sm font-semibold text-slate-700 mb-3">Quelle est votre source principale de revenus ?</p>
         <div className="grid grid-cols-2 gap-3">
           {INCOME_SOURCES.map((src) => (
             <button
@@ -50,12 +51,12 @@ export default function FinancialContextStep({ onNext, onBack }: Props) {
               onClick={() => setIncomeSource(src.value)}
               className={`flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                 incomeSource === src.value
-                  ? 'border-emerald-500 bg-emerald-50'
-                  : 'border-gray-200 hover:border-emerald-300'
+                  ? 'border-green-500 bg-green-50'
+                  : 'border-slate-200 hover:border-green-300'
               }`}
             >
-              <span className="text-xl">{src.icon}</span>
-              <span className="text-sm font-medium text-gray-800">{src.label}</span>
+              <span className="text-xl"><AchievementGlyph icon={src.icon} className="w-[1em] h-[1em] inline-block" /></span>
+              <span className="text-sm font-medium text-navy-900">{src.label}</span>
             </button>
           ))}
         </div>
@@ -63,15 +64,15 @@ export default function FinancialContextStep({ onNext, onBack }: Props) {
 
       {/* Budget mensuel */}
       <div>
-        <p className="text-sm font-semibold text-gray-700 mb-1">
+        <p className="text-sm font-semibold text-slate-700 mb-1">
           Combien envisagez-vous d'investir par mois ?
         </p>
-        <p className="text-xs text-gray-400 mb-4">
+        <p className="text-xs text-slate-400 mb-4">
           À titre indicatif — aucun minimum requis sur la BRVM.
         </p>
 
         <div className="space-y-3">
-          <div className="flex justify-between text-xs text-gray-500">
+          <div className="flex justify-between text-xs text-slate-500">
             <span>&lt; 10 000</span>
             <span>&gt; 500 000 FCFA</span>
           </div>
@@ -85,7 +86,7 @@ export default function FinancialContextStep({ onNext, onBack }: Props) {
             className="w-full accent-emerald-600"
           />
           <div className="text-center">
-            <span className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-800 rounded-full text-sm font-semibold">
+            <span className="inline-block px-4 py-1.5 bg-green-100 text-green-800 rounded-full text-sm font-semibold">
               {INVEST_LABELS[budgetIndex]}
             </span>
           </div>
@@ -95,14 +96,14 @@ export default function FinancialContextStep({ onNext, onBack }: Props) {
       <div className="flex gap-3">
         <button
           onClick={onBack}
-          className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors"
+          className="flex-1 py-3 border border-slate-300 text-slate-700 rounded-xl font-medium hover:bg-slate-50 transition-colors"
         >
           Retour
         </button>
         <button
           disabled={!canContinue}
           onClick={() => incomeSource && onNext(incomeSource, INVEST_VALUES[budgetIndex])}
-          className="flex-1 py-3 bg-emerald-600 text-white rounded-xl font-medium disabled:opacity-40 hover:bg-emerald-700 transition-colors"
+          className="flex-1 py-3 bg-green-600 text-white rounded-xl font-medium disabled:opacity-40 hover:bg-green-700 transition-colors"
         >
           Continuer
         </button>

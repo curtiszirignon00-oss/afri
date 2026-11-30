@@ -12,10 +12,10 @@ interface ZoneStyle {
 }
 
 const ZONE_STYLES: Record<SignalZone, ZoneStyle> = {
-  'Achat Fort':    { bg: 'bg-emerald-100', text: 'text-emerald-800', ring: 'ring-emerald-400', label: 'Achat Fort',    dot: 'bg-emerald-500' },
+  'Achat Fort':    { bg: 'bg-green-100', text: 'text-green-800', ring: 'ring-green-400', label: 'Achat Fort',    dot: 'bg-green-500' },
   'Signal Achat':  { bg: 'bg-green-50',    text: 'text-green-700',   ring: 'ring-green-300',   label: 'Achat',         dot: 'bg-green-400'   },
-  'Neutre':        { bg: 'bg-gray-100',     text: 'text-gray-600',    ring: 'ring-gray-300',    label: 'Neutre',        dot: 'bg-gray-400'    },
-  'Signal Vente':  { bg: 'bg-orange-100',  text: 'text-orange-700',  ring: 'ring-orange-300',  label: 'Vente',         dot: 'bg-orange-400'  },
+  'Neutre':        { bg: 'bg-slate-100',     text: 'text-slate-600',    ring: 'ring-slate-300',    label: 'Neutre',        dot: 'bg-slate-400'    },
+  'Signal Vente':  { bg: 'bg-brand-100',  text: 'text-brand-700',  ring: 'ring-brand-500',  label: 'Vente',         dot: 'bg-orange-400'  },
   'Vente Forte':   { bg: 'bg-red-100',     text: 'text-red-700',     ring: 'ring-red-400',     label: 'Vente Forte',   dot: 'bg-red-500'     },
 };
 
@@ -89,14 +89,14 @@ export default function WatchlistScoreBadge({ score, variant = 'compact' }: Prop
         </span>
         <div className="flex gap-2 mt-1">
           {score.technical != null && (
-            <SubBar label="T" value={score.technical} color="bg-blue-400" />
+            <SubBar label="T" value={score.technical} color="bg-navy-400" />
           )}
           {score.fundamental != null && (
-            <SubBar label="F" value={score.fundamental} color="bg-purple-400" />
+            <SubBar label="F" value={score.fundamental} color="bg-brand-400" />
           )}
         </div>
         {score.dataQuality === 'low' && (
-          <p className="text-[9px] text-gray-400 mt-0.5">données limitées</p>
+          <p className="text-[9px] text-slate-400 mt-0.5">données limitées</p>
         )}
       </div>
     </div>
@@ -106,8 +106,8 @@ export default function WatchlistScoreBadge({ score, variant = 'compact' }: Prop
 function SubBar({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div className="flex items-center gap-1" title={`${label === 'T' ? 'Technique' : 'Fondamental'}: ${value}/100`}>
-      <span className="text-[9px] text-gray-400 font-medium w-2">{label}</span>
-      <div className="w-12 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+      <span className="text-[9px] text-slate-400 font-medium w-2">{label}</span>
+      <div className="w-12 h-1.5 bg-slate-200 rounded-full overflow-hidden">
         <div className={`h-full rounded-full ${color}`} style={{ width: `${value}%` }} />
       </div>
     </div>

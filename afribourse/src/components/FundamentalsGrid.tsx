@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from "react";
 import {
   TrendingUp, TrendingDown, Minus, ChevronRight,
-  BarChart2, Landmark, Leaf, Fuel, Radio, Filter,
-  Clock, ArrowUpRight, ArrowDownRight, X,
+  BarChart2, Landmark, Leaf, Fuel, Radio, Search,
+  ArrowUpRight, ArrowDownRight, X, MapPin,
 } from "lucide-react";
 import { NEWS_DATA, StockNews, Sector, SECTORS } from "../data/newsData";
 
@@ -16,93 +16,74 @@ function fmtM(v: number): string {
 
 function fmtPct(v: number, withSign = true): string {
   const s = withSign && v > 0 ? "+" : "";
-  return s + v.toFixed(1) + "%";
+  return s + v.toFixed(1) + " %";
 }
 
 function relativeTime(iso: string): string {
   const d = new Date(iso);
-  const now = new Date();
-  const diff = Math.floor((now.getTime() - d.getTime()) / 86400000);
+  const diff = Math.floor((Date.now() - d.getTime()) / 86400000);
   if (diff === 0) return "Aujourd'hui";
   if (diff === 1) return "Hier";
   if (diff < 7) return `Il y a ${diff} jours`;
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-const SECTOR_ICONS: Record<Sector, () => React.ReactNode> = {
-  Banque: () => <Landmark size={13} />,
-  "Agro-industrie": () => <Leaf size={13} />,
-  "Distribution pétrolière": () => <Fuel size={13} />,
-  Télécommunications: () => <Radio size={13} />,
+const SECTOR_ICONS: Record<Sector, React.ElementType> = {
+  Banque: Landmark,
+  "Agro-industrie": Leaf,
+  "Distribution pétrolière": Fuel,
+  Télécommunications: Radio,
 };
 
-const COUNTRY_FLAG: Record<string, string> = {
-  CI: "🇨🇮", BF: "🇧🇫", SN: "🇸🇳",
-};
+const COUNTRY: Record<string, string> = { CI: "Côte d'Ivoire", BF: "Burkina Faso", SN: "Sénégal" };
 
 type SortKey = "date" | "ticker" | "dy" | "income";
 
-// ── Sparkline ─────────────────────────────────────────────────────────────────
+const UP = "#059669";
+const DOWN = "#DC2626";
+const BRAND = "#F48418";
+
+// ── Petits éléments ──────────────────────────────────────────────────────────
 
 function Sparkline({ values, color }: { values: number[]; color: string }) {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || 1;
-  const W = 80; const H = 28; const pad = 2;
+  const W = 120; const H = 32; const pad = 2;
   const pts = values.map((v, i) => {
     const x = pad + (i / (values.length - 1)) * (W - pad * 2);
     const y = H - pad - ((v - min) / range) * (H - pad * 2);
     return `${x},${y}`;
   });
   const area = `${pts[0]} ${pts.join(" ")} ${W - pad},${H - pad} ${pad},${H - pad}`;
+  const [lx, ly] = pts[pts.length - 1].split(",").map(Number);
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="overflow-visible">
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="overflow-visible" aria-hidden="true">
       <polygon points={area} fill={color} fillOpacity={0.12} />
-      <polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-      {pts.map((p, i) => i === pts.length - 1 ? (
-        <circle key={i} cx={+p.split(",")[0]} cy={+p.split(",")[1]} r={2.5} fill={color} />
-      ) : null)}
+      <polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={lx} cy={ly} r={2.5} fill={color} />
     </svg>
   );
 }
 
-// ── TrendBadge ────────────────────────────────────────────────────────────────
-
 function TrendBadge({ trend }: { trend: "hausse" | "baisse" | "stable" }) {
   if (trend === "hausse")
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
-        <TrendingUp size={10} /> Hausse
-      </span>
-    );
+    return <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-700"><TrendingUp size={12} aria-hidden="true" /> Dividende en hausse</span>;
   if (trend === "baisse")
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">
-        <TrendingDown size={10} /> Baisse
-      </span>
-    );
-  return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 border border-slate-200 rounded-full px-2 py-0.5">
-      <Minus size={10} /> Stable
-    </span>
-  );
+    return <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-600"><TrendingDown size={12} aria-hidden="true" /> Dividende en baisse</span>;
+  return <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500"><Minus size={12} aria-hidden="true" /> Dividende stable</span>;
 }
 
-// ── DividendBar ───────────────────────────────────────────────────────────────
-
 function DividendBar({ history }: { history: StockNews["history"] }) {
-  const maxDiv = Math.max(...history.map(h => h.dividend));
+  const maxDiv = Math.max(...history.map(h => h.dividend)) || 1;
   return (
-    <div className="flex items-end gap-1.5 h-10">
+    <div className="flex items-end gap-1.5 h-10 w-28" aria-label="Dividende sur 5 ans">
       {history.map((h, i) => {
         const isLast = i === history.length - 1;
         const pct = Math.round((h.dividend / maxDiv) * 100);
         return (
           <div key={h.year} className="flex flex-col items-center gap-0.5 flex-1">
-            <div
-              className="w-full rounded-sm"
-              style={{ height: `${Math.max(pct * 0.36, 4)}px`, background: isLast ? "#00D4A8" : "#CBD5E1" }}
-            />
+            <div className="w-full rounded-sm" style={{ height: `${Math.max(pct * 0.3, 3)}px`, background: isLast ? BRAND : "rgba(11,55,92,0.18)" }} />
             <span className="text-[9px] text-slate-400">{String(h.year).slice(2)}</span>
           </div>
         );
@@ -111,198 +92,165 @@ function DividendBar({ history }: { history: StockNews["history"] }) {
   );
 }
 
-// ── NewsCard ──────────────────────────────────────────────────────────────────
+function Variation({ v }: { v: number }) {
+  const up = v >= 0;
+  return (
+    <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${up ? "text-green-700" : "text-red-600"}`}>
+      {up ? <ArrowUpRight size={11} aria-hidden="true" /> : <ArrowDownRight size={11} aria-hidden="true" />}
+      {fmtPct(v)}
+    </span>
+  );
+}
 
-function NewsCard({ news, onOpen }: { news: StockNews; onOpen: (n: StockNews) => void }) {
+// ── Publication (sans carte) ─────────────────────────────────────────────────
+
+function PublicationRow({ news, onOpen }: { news: StockNews; onOpen: (n: StockNews) => void }) {
   const last = news.history[news.history.length - 1];
   const prev = news.history[news.history.length - 2];
+  const revVar = ((last.revenue - prev.revenue) / Math.abs(prev.revenue)) * 100;
   const incomeVar = ((last.netIncome - prev.netIncome) / Math.abs(prev.netIncome)) * 100;
-  const divVar    = ((last.dividend - prev.dividend)   / Math.abs(prev.dividend))   * 100;
+  const divVar = ((last.dividend - prev.dividend) / Math.abs(prev.dividend)) * 100;
+  const SectorIcon = SECTOR_ICONS[news.sector];
 
   return (
     <article
-      className="group bg-white border border-slate-200 rounded-xl hover:border-[#00D4A8] hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden"
+      className="group cursor-pointer py-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
       onClick={() => onOpen(news)}
+      role="link"
+      tabIndex={0}
+      aria-label={`${news.ticker} — ${news.headline}`}
+      onKeyDown={e => { if (e.key === "Enter") onOpen(news); }}
     >
-      <div className="h-0.5 bg-slate-100 group-hover:bg-[#00D4A8] transition-colors" />
-      <div className="p-5">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono text-sm font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">
-              {news.ticker}
-            </span>
-            <span className="text-base" title={news.country}>{COUNTRY_FLAG[news.country]}</span>
-            <span className="inline-flex items-center gap-1 text-xs text-slate-500 border border-slate-200 rounded-full px-2 py-0.5">
-              {SECTOR_ICONS[news.sector]?.()}{news.sector}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0">
-            <Clock size={11} />{relativeTime(news.publishedAt)}
-          </div>
-        </div>
-
-        {/* Headline */}
-        <h3 className="text-sm font-semibold text-slate-900 leading-snug mb-2 group-hover:text-[#00D4A8] transition-colors line-clamp-2">
-          {news.headline}
-        </h3>
-        <p className="text-xs text-slate-500 leading-relaxed line-clamp-2 mb-4">{news.summary}</p>
-
-        {/* Metrics */}
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          {[
-            {
-              label: `${news.revenueLabel} 2025`,
-              value: `${fmtM(last.revenue)} XOF`,
-              varPct: ((last.revenue - prev.revenue) / Math.abs(prev.revenue)) * 100,
-              up: news.revenueTrend === "hausse",
-            },
-            { label: "Résultat net", value: `${fmtM(last.netIncome)} XOF`, varPct: incomeVar, up: incomeVar >= 0 },
-            { label: "Dividende",    value: `${last.dividend.toLocaleString("fr-FR")} XOF`, varPct: divVar, up: divVar >= 0, accent: true },
-          ].map(m => (
-            <div key={m.label} className="bg-slate-50 rounded-lg p-2.5">
-              <p className="text-[10px] text-slate-400 mb-0.5">{m.label}</p>
-              <p className={`text-xs font-semibold ${m.accent ? "text-[#00D4A8]" : "text-slate-700"}`}>{m.value}</p>
-              <div className="flex items-center gap-0.5 mt-0.5">
-                {m.up ? <ArrowUpRight size={10} className="text-emerald-500" /> : <ArrowDownRight size={10} className="text-red-400" />}
-                <span className={`text-[10px] font-medium ${m.up ? "text-emerald-600" : "text-red-500"}`}>{fmtPct(m.varPct)}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Dividend bar + ratios */}
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-[9px] text-slate-400 mb-1 uppercase tracking-wide">Dividende 5 ans</p>
-            <DividendBar history={news.history} />
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-slate-400">DY</span>
-              <span className="text-xs font-bold text-[#00D4A8]">{fmtPct(news.dyAnnual, false)}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-slate-400">PER</span>
-              <span className="text-xs font-semibold text-slate-600">{news.per.toFixed(1)}x</span>
-            </div>
-            <TrendBadge trend={news.dividendTrend} />
-          </div>
-        </div>
-
-        {/* Tags */}
-        <div className="flex gap-1.5 mt-3 flex-wrap">
-          {news.tags.slice(0, 3).map(t => (
-            <span key={t} className="text-[10px] text-slate-400 bg-slate-50 border border-slate-100 rounded px-1.5 py-0.5">#{t}</span>
-          ))}
-        </div>
+      {/* En-tête */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-xs text-slate-500">
+        <span className="rounded bg-navy-700/[0.06] px-1.5 py-0.5 font-mono text-[13px] font-bold text-navy-700">{news.ticker}</span>
+        <span className="inline-flex items-center gap-1">{SectorIcon && <SectorIcon size={12} className="text-brand-600" aria-hidden="true" />}{news.sector}</span>
+        <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden="true" />{COUNTRY[news.country] ?? news.country}</span>
+        <span className="ml-auto">{relativeTime(news.publishedAt)}</span>
       </div>
 
-      <div className="px-5 pb-4 flex justify-end">
-        <span className="text-[11px] text-[#00D4A8] font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          Lire l'analyse <ChevronRight size={12} />
+      <h3 className="text-lg font-bold leading-snug text-navy-700 transition-colors group-hover:text-brand-700">{news.headline}</h3>
+      <p className="mt-1 text-sm text-slate-500 leading-relaxed line-clamp-2">{news.summary}</p>
+
+      {/* Chiffres 2025 */}
+      <dl className="mt-4 grid grid-cols-3 gap-4">
+        {[
+          { label: `${news.revenueLabel} 2025`, value: `${fmtM(last.revenue)}`, v: revVar },
+          { label: "Résultat net", value: `${fmtM(last.netIncome)}`, v: incomeVar },
+          { label: "Dividende", value: `${last.dividend.toLocaleString("fr-FR")} F`, v: divVar, accent: true },
+        ].map(m => (
+          <div key={m.label} className="border-l-2 border-navy-700/10 pl-3">
+            <dt className="text-[11px] text-slate-500 truncate">{m.label}</dt>
+            <dd className={`text-[15px] font-bold tabular-nums ${m.accent ? "text-brand-700" : "text-navy-700"}`}>{m.value}</dd>
+            <dd><Variation v={m.v} /></dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* Dividende 5 ans + ratios */}
+      <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-2">
+        <DividendBar history={news.history} />
+        <div className="flex items-center gap-4 text-xs">
+          <span className="text-slate-500">Rendement <span className="font-bold text-brand-700">{fmtPct(news.dyAnnual, false)}</span></span>
+          <span className="text-slate-500">PER <span className="font-bold text-navy-700">{news.per.toFixed(1)}x</span></span>
+        </div>
+        <TrendBadge trend={news.dividendTrend} />
+        <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-navy-700 group-hover:text-brand-700">
+          Lire l'analyse <ChevronRight size={13} aria-hidden="true" />
         </span>
       </div>
     </article>
   );
 }
 
-// ── DetailPanel ───────────────────────────────────────────────────────────────
+// ── Panneau de détail ────────────────────────────────────────────────────────
 
 function DetailPanel({ news, onClose }: { news: StockNews; onClose: () => void }) {
   const divValues = news.history.map(h => h.dividend);
-  const rnValues  = news.history.map(h => h.netIncome);
+  const rnValues = news.history.map(h => h.netIncome);
   const last = news.history[news.history.length - 1];
   const prev = news.history[news.history.length - 2];
   const incomeVar = ((last.netIncome - prev.netIncome) / Math.abs(prev.netIncome)) * 100;
+  const SectorIcon = SECTOR_ICONS[news.sector];
+  const lastYear = last.year;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+    <div className="fixed inset-0 z-[60] flex justify-end" role="dialog" aria-modal="true" aria-label={`Résultats 2025 — ${news.name}`}>
+      <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-xl bg-white shadow-2xl overflow-y-auto flex flex-col" style={{ animation: "slideIn 0.25s cubic-bezier(0.16,1,0.3,1)" }}>
-
-        {/* Header — couleurs plateforme (blanc/slate, pas de fond sombre) */}
-        <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-5 z-10">
-          <div className="flex items-start justify-between">
+        <div className="h-1 bg-brand-500 shrink-0" aria-hidden="true" />
+        <div className="sticky top-0 bg-white border-b border-navy-700/10 px-6 py-5 z-10">
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-mono text-lg font-bold text-slate-900">{news.ticker}</span>
-                <span className="text-xl">{COUNTRY_FLAG[news.country]}</span>
-                <span className="inline-flex items-center gap-1 text-xs text-slate-500 border border-slate-200 rounded-full px-2 py-0.5">
-                  {SECTOR_ICONS[news.sector]?.()}{news.sector}
-                </span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1 text-xs text-slate-500">
+                <span className="font-mono text-lg font-extrabold text-navy-700">{news.ticker}</span>
+                <span className="inline-flex items-center gap-1">{SectorIcon && <SectorIcon size={12} className="text-brand-600" aria-hidden="true" />}{news.sector}</span>
+                <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden="true" />{COUNTRY[news.country] ?? news.country}</span>
               </div>
-              <p className="text-sm text-slate-600">{news.name}</p>
+              <p className="text-sm font-semibold text-slate-700">{news.name}</p>
               <p className="text-xs text-slate-400 mt-0.5">{relativeTime(news.publishedAt)}</p>
             </div>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-700 mt-1 p-1 rounded-lg hover:bg-slate-100 transition-colors">
+            <button onClick={onClose} aria-label="Fermer" className="w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-slate-400 hover:text-navy-700 hover:bg-navy-700/5">
               <X size={18} />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 px-6 py-6 space-y-6">
-          {/* Headline + résumé */}
+        <div className="flex-1 px-6 py-6 space-y-7">
           <div>
-            <h2 className="text-base font-bold text-slate-900 leading-snug mb-3">{news.headline}</h2>
+            <h2 className="text-xl font-extrabold text-navy-700 leading-snug mb-2">{news.headline}</h2>
             <p className="text-sm text-slate-600 leading-relaxed">{news.summary}</p>
           </div>
 
-          {/* KPIs */}
-          <div className="grid grid-cols-3 gap-3">
+          {/* Indicateurs */}
+          <dl className="grid grid-cols-3 gap-x-4 gap-y-5">
             {[
-              { label: "DY annuel",  value: fmtPct(news.dyAnnual, false), accent: true },
-              { label: "PER",        value: `${news.per.toFixed(1)}x`,     accent: false },
-              { label: "P/B",        value: `${news.pb.toFixed(2)}x`,      accent: false },
-              { label: "BNPA",       value: `${news.bnpa.toLocaleString("fr-FR")} XOF`, accent: false },
-              { label: "Var. BNPA",  value: fmtPct(news.bnpaVar),           accent: news.bnpaVar > 0 },
-              { label: "Payout",     value: fmtPct(news.payout, false),     accent: false },
+              { label: "Rendement", value: fmtPct(news.dyAnnual, false), accent: true },
+              { label: "PER", value: `${news.per.toFixed(1)}x` },
+              { label: "P/B", value: `${news.pb.toFixed(2)}x` },
+              { label: "BNPA", value: `${news.bnpa.toLocaleString("fr-FR")} F` },
+              { label: "Var. BNPA", value: fmtPct(news.bnpaVar), tone: news.bnpaVar >= 0 ? "text-green-700" : "text-red-600" },
+              { label: "Taux de distribution", value: fmtPct(news.payout, false) },
             ].map(k => (
-              <div key={k.label} className="bg-slate-50 rounded-lg p-3 text-center">
-                <p className="text-[10px] text-slate-400 mb-1 uppercase tracking-wide">{k.label}</p>
-                <p className={`text-sm font-bold ${k.accent ? "text-[#00D4A8]" : "text-slate-900"}`}>{k.value}</p>
+              <div key={k.label} className="border-l-2 border-navy-700/10 pl-3">
+                <dt className="text-[11px] text-slate-500">{k.label}</dt>
+                <dd className={`text-base font-bold tabular-nums ${k.accent ? "text-brand-700" : k.tone ?? "text-navy-700"}`}>{k.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
 
           {/* Tableau 5 ans */}
           <div>
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Évolution sur 5 ans (M XOF)</h3>
-            <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Évolution sur 5 ans (millions de FCFA)</h3>
+            <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-slate-800 text-white">
-                    <th className="text-left px-3 py-2 font-medium">Indicateur</th>
+                  <tr className="border-b-2 border-navy-700/15">
+                    <th className="text-left py-2 pr-3 font-semibold text-slate-500">Indicateur</th>
                     {news.history.map(h => (
-                      <th key={h.year} className={`px-3 py-2 font-medium text-right ${h.year === 2025 ? "text-[#00D4A8]" : ""}`}>{h.year}</th>
+                      <th key={h.year} className={`px-2 py-2 font-semibold text-right ${h.year === lastYear ? "text-brand-700" : "text-slate-500"}`}>{h.year}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-navy-700/[0.07]">
                   {[
                     { label: news.revenueLabel, key: "revenue" as const },
-                    { label: "Résultat net",    key: "netIncome" as const },
-                    { label: "Dividende (XOF)", key: "dividend" as const },
-                    { label: "DY (%)",          key: "dy" as const },
-                  ].map((row, ri) => (
-                    <tr key={row.label} className={ri % 2 === 0 ? "bg-white" : "bg-slate-50"}>
-                      <td className="px-3 py-2 font-medium text-slate-600">{row.label}</td>
+                    { label: "Résultat net", key: "netIncome" as const },
+                    { label: "Dividende (F)", key: "dividend" as const },
+                    { label: "Rendement (%)", key: "dy" as const },
+                  ].map(row => (
+                    <tr key={row.label}>
+                      <td className="py-2 pr-3 font-medium text-slate-700">{row.label}</td>
                       {news.history.map((h, hi) => {
-                        const val = h[row.key];
-                        const prevVal = hi > 0 ? news.history[hi - 1][row.key] : null;
-                        const isLast = h.year === 2025;
-                        const isUp   = prevVal !== null && (val as number) > (prevVal as number);
-                        const isDown = prevVal !== null && (val as number) < (prevVal as number);
+                        const val = h[row.key] as number;
+                        const prevVal = hi > 0 ? (news.history[hi - 1][row.key] as number) : null;
+                        const isLast = h.year === lastYear;
                         return (
-                          <td key={h.year} className={`px-3 py-2 text-right font-mono ${isLast ? "font-bold text-[#00D4A8]" : "text-slate-700"}`}>
-                            <span className="flex items-center justify-end gap-1">
-                              {isLast && isUp   && <ArrowUpRight   size={10} className="text-emerald-500" />}
-                              {isLast && isDown && <ArrowDownRight size={10} className="text-red-400" />}
-                              {row.key === "dy"
-                                ? `${(val as number).toFixed(1)}%`
-                                : row.key === "dividend"
-                                ? (val as number).toLocaleString("fr-FR")
-                                : fmtM(val as number)}
+                          <td key={h.year} className={`px-2 py-2 text-right tabular-nums ${isLast ? "font-bold text-navy-700" : "text-slate-600"}`}>
+                            <span className="inline-flex items-center justify-end gap-0.5">
+                              {isLast && prevVal != null && val > prevVal && <ArrowUpRight size={10} className="text-green-600" aria-hidden="true" />}
+                              {isLast && prevVal != null && val < prevVal && <ArrowDownRight size={10} className="text-red-500" aria-hidden="true" />}
+                              {row.key === "dy" ? `${val.toFixed(1)}` : row.key === "dividend" ? val.toLocaleString("fr-FR") : fmtM(val)}
                             </span>
                           </td>
                         );
@@ -314,66 +262,54 @@ function DetailPanel({ news, onClose }: { news: StockNews; onClose: () => void }
             </div>
           </div>
 
-          {/* Sparklines */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-slate-50 rounded-lg p-3">
-              <p className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">Résultat net — tendance</p>
-              <Sparkline values={rnValues} color={incomeVar >= 0 ? "#10b981" : "#ef4444"} />
+          {/* Tendances */}
+          <div className="grid grid-cols-2 gap-6">
+            <div className="border-l-2 border-navy-700/10 pl-3">
+              <p className="text-[11px] text-slate-500 mb-2">Résultat net — tendance</p>
+              <Sparkline values={rnValues} color={incomeVar >= 0 ? UP : DOWN} />
             </div>
-            <div className="bg-slate-50 rounded-lg p-3">
-              <p className="text-[10px] text-slate-400 uppercase tracking-wide mb-2">Dividende — tendance</p>
-              <Sparkline values={divValues} color="#00D4A8" />
+            <div className="border-l-2 border-navy-700/10 pl-3">
+              <p className="text-[11px] text-slate-500 mb-2">Dividende — tendance</p>
+              <Sparkline values={divValues} color={BRAND} />
             </div>
           </div>
 
           {/* Points clés */}
           <div>
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Points clés</h3>
+            <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Points clés</h3>
             <ul className="space-y-2">
               {news.keyFacts.map((fact, i) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#00D4A8] shrink-0" />
+                  <span className="mt-2 w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0" aria-hidden="true" />
                   {fact}
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Note analytique */}
-          <div className="border-l-2 border-[#00D4A8] pl-4 py-1">
-            <p className="text-[10px] font-semibold text-[#00D4A8] uppercase tracking-wide mb-2">Note analytique</p>
-            <p className="text-sm text-slate-600 leading-relaxed italic">{news.analyst_note}</p>
+          <div className="border-l-4 border-brand-500 bg-brand-50/50 rounded-r-lg px-4 py-3">
+            <p className="text-[11px] font-bold text-brand-800 uppercase tracking-wider mb-1">Note analytique</p>
+            <p className="text-sm text-slate-700 leading-relaxed">{news.analyst_note}</p>
           </div>
 
-          {/* Tags */}
-          <div className="flex gap-2 flex-wrap">
-            {news.tags.map(t => (
-              <span key={t} className="text-xs text-slate-500 bg-slate-100 border border-slate-200 rounded px-2 py-0.5">#{t}</span>
-            ))}
-          </div>
-
-          <p className="text-[10px] text-slate-400 italic text-center border-t border-slate-100 pt-4">
-            Ces informations sont fournies à titre éducatif uniquement et ne constituent pas un conseil en investissement.
-            Données issues des publications officielles BRVM.
+          <p className="text-[11px] text-slate-400 text-center border-t border-navy-700/10 pt-4">
+            Informations fournies à titre éducatif, sans valeur de conseil en investissement. Données issues des publications officielles de la BRVM.
           </p>
         </div>
       </div>
-
-      <style>{`
-        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
-      `}</style>
+      <style>{`@keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }`}</style>
     </div>
   );
 }
 
-// ── FundamentalsGrid (export principal) ───────────────────────────────────────
+// ── Vue « Résultats 2025 » ───────────────────────────────────────────────────
 
 export default function FundamentalsGrid() {
-  const [search, setSearch]           = useState("");
+  const [search, setSearch] = useState("");
   const [sectorFilter, setSectorFilter] = useState<Sector | "Tous">("Tous");
-  const [trendFilter, setTrendFilter]   = useState<"Tous" | "hausse" | "baisse">("Tous");
-  const [sortKey, setSortKey]           = useState<SortKey>("date");
-  const [selected, setSelected]         = useState<StockNews | null>(null);
+  const [trendFilter, setTrendFilter] = useState<"Tous" | "hausse" | "baisse">("Tous");
+  const [sortKey, setSortKey] = useState<SortKey>("date");
+  const [selected, setSelected] = useState<StockNews | null>(null);
 
   const filtered = useMemo(() => {
     let data = [...NEWS_DATA];
@@ -383,15 +319,15 @@ export default function FundamentalsGrid() {
         n.ticker.toLowerCase().includes(q) ||
         n.name.toLowerCase().includes(q) ||
         n.headline.toLowerCase().includes(q) ||
-        n.tags.some(t => t.includes(q))
+        n.tags.some(t => t.includes(q)),
       );
     }
     if (sectorFilter !== "Tous") data = data.filter(n => n.sector === sectorFilter);
-    if (trendFilter  !== "Tous") data = data.filter(n => n.dividendTrend === trendFilter || n.incomeTrend === trendFilter);
+    if (trendFilter !== "Tous") data = data.filter(n => n.dividendTrend === trendFilter || n.incomeTrend === trendFilter);
     data.sort((a, b) => {
-      if (sortKey === "date")   return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+      if (sortKey === "date") return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
       if (sortKey === "ticker") return a.ticker.localeCompare(b.ticker);
-      if (sortKey === "dy")     return b.dyAnnual - a.dyAnnual;
+      if (sortKey === "dy") return b.dyAnnual - a.dyAnnual;
       if (sortKey === "income") return b.history[b.history.length - 1].netIncome - a.history[a.history.length - 1].netIncome;
       return 0;
     });
@@ -399,117 +335,100 @@ export default function FundamentalsGrid() {
   }, [search, sectorFilter, trendFilter, sortKey]);
 
   const stats = useMemo(() => ({
-    total:   NEWS_DATA.length,
+    total: NEWS_DATA.length,
     hausses: NEWS_DATA.filter(n => n.dividendTrend === "hausse").length,
-    avgDY:   NEWS_DATA.reduce((s, n) => s + n.dyAnnual, 0) / NEWS_DATA.length,
+    avgDY: NEWS_DATA.reduce((s, n) => s + n.dyAnnual, 0) / Math.max(1, NEWS_DATA.length),
   }), []);
+
+  const chip = (active: boolean) =>
+    `inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+      active ? "bg-navy-700/[0.07] text-navy-700 ring-1 ring-navy-700/25" : "text-slate-600 ring-1 ring-navy-700/10 hover:text-navy-700 hover:ring-navy-700/25"
+    }`;
 
   return (
     <div>
-      {/* Bande de stats */}
-      <div className="flex items-center gap-6 mb-5 p-4 bg-slate-50 rounded-xl border border-slate-200">
-        <div className="text-center">
-          <p className="text-xl font-bold text-slate-900">{stats.total}</p>
-          <p className="text-[11px] text-slate-500">publications</p>
+      {/* Chiffres clés */}
+      <dl className="flex flex-wrap items-end gap-x-10 gap-y-3 py-4 border-y border-navy-700/10 mb-5">
+        <div>
+          <dt className="text-[11px] text-slate-500">Publications</dt>
+          <dd className="text-2xl font-extrabold text-navy-700 tabular-nums">{stats.total}</dd>
         </div>
-        <div className="w-px h-8 bg-slate-200" />
-        <div className="text-center">
-          <p className="text-xl font-bold text-emerald-600">{stats.hausses}</p>
-          <p className="text-[11px] text-slate-500">dividende ↑</p>
+        <div>
+          <dt className="text-[11px] text-slate-500">Dividende en hausse</dt>
+          <dd className="text-2xl font-extrabold text-green-700 tabular-nums">{stats.hausses}</dd>
         </div>
-        <div className="w-px h-8 bg-slate-200" />
-        <div className="text-center">
-          <p className="text-xl font-bold text-[#00D4A8]">{stats.avgDY.toFixed(1)}%</p>
-          <p className="text-[11px] text-slate-500">DY moyen</p>
+        <div>
+          <dt className="text-[11px] text-slate-500">Rendement moyen</dt>
+          <dd className="text-2xl font-extrabold text-brand-700 tabular-nums">{stats.avgDY.toFixed(1)} %</dd>
         </div>
-        <div className="ml-auto">
-          <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-[#00D4A8]" />
-            2025 · Données officielles BRVM
-          </span>
-        </div>
-      </div>
+        <p className="ml-auto text-xs text-slate-500">Exercice 2025 · publications officielles BRVM</p>
+      </dl>
 
-      {/* Barre de filtres */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 mb-5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <div className="flex-1 relative">
-          <input
-            type="text"
-            placeholder="Rechercher une action, un secteur..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full pl-4 pr-4 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#00D4A8]/30 focus:border-[#00D4A8]"
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <Filter size={13} className="text-slate-400 shrink-0" />
-          {(["Tous", ...SECTORS] as const).map(s => (
-            <button
-              key={s}
-              onClick={() => setSectorFilter(s as typeof sectorFilter)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
-                sectorFilter === s
-                  ? "bg-slate-900 border-slate-900 text-white"
-                  : "border-slate-200 text-slate-500 hover:border-slate-300"
-              }`}
-            >
-              {s === "Tous" ? "Tous secteurs" : s}
-            </button>
-          ))}
+      {/* Filtres */}
+      <div className="flex flex-col gap-3 mb-2">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Rechercher une action, une société…"
+              aria-label="Rechercher une publication"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-sm border border-navy-700/15 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
+            />
+          </div>
+          <select
+            value={sortKey}
+            onChange={e => setSortKey(e.target.value as SortKey)}
+            aria-label="Trier les publications"
+            className="text-sm border border-navy-700/15 rounded-lg px-3 py-2 bg-white text-navy-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+          >
+            <option value="date">Plus récentes</option>
+            <option value="dy">Meilleur rendement</option>
+            <option value="income">Plus gros résultat net</option>
+            <option value="ticker">Symbole A → Z</option>
+          </select>
         </div>
 
-        <div className="flex gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Secteur">
+          {(["Tous", ...SECTORS] as const).map(s => {
+            const Icon = s === "Tous" ? null : SECTOR_ICONS[s as Sector];
+            return (
+              <button key={s} type="button" aria-pressed={sectorFilter === s} onClick={() => setSectorFilter(s as typeof sectorFilter)} className={chip(sectorFilter === s)}>
+                {Icon && <Icon size={13} className="text-brand-600" aria-hidden="true" />}
+                {s === "Tous" ? "Tous secteurs" : s}
+              </button>
+            );
+          })}
+          <span className="mx-1 w-px self-stretch bg-navy-700/10 shrink-0" aria-hidden="true" />
           {(["Tous", "hausse", "baisse"] as const).map(t => (
-            <button
-              key={t}
-              onClick={() => setTrendFilter(t)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
-                trendFilter === t
-                  ? t === "hausse" ? "bg-emerald-600 border-emerald-600 text-white"
-                  : t === "baisse" ? "bg-red-500 border-red-500 text-white"
-                  : "bg-slate-900 border-slate-900 text-white"
-                  : "border-slate-200 text-slate-500 hover:border-slate-300"
-              }`}
-            >
-              {t === "Tous" ? "Toutes tendances" : t === "hausse" ? "↑ Hausse" : "↓ Baisse"}
+            <button key={t} type="button" aria-pressed={trendFilter === t} onClick={() => setTrendFilter(t)} className={chip(trendFilter === t)}>
+              {t === "hausse" && <TrendingUp size={13} className="text-green-600" aria-hidden="true" />}
+              {t === "baisse" && <TrendingDown size={13} className="text-red-600" aria-hidden="true" />}
+              {t === "Tous" ? "Toutes tendances" : t === "hausse" ? "En hausse" : "En baisse"}
             </button>
           ))}
         </div>
-
-        <select
-          value={sortKey}
-          onChange={e => setSortKey(e.target.value as SortKey)}
-          className="text-xs border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#00D4A8]/30"
-        >
-          <option value="date">Trier : Date</option>
-          <option value="dy">Trier : DY ↓</option>
-          <option value="income">Trier : Résultat net ↓</option>
-          <option value="ticker">Trier : Ticker A-Z</option>
-        </select>
       </div>
 
-      <p className="text-xs text-slate-500 mb-4">
-        <span className="font-semibold text-slate-700">{filtered.length}</span>{" "}
-        publication{filtered.length > 1 ? "s" : ""} affichée{filtered.length > 1 ? "s" : ""}
+      <p className="text-xs text-slate-500 mt-3">
+        <span className="font-semibold text-navy-700">{filtered.length}</span> publication{filtered.length > 1 ? "s" : ""}
       </p>
 
       {filtered.length === 0 ? (
         <div className="text-center py-16">
-          <BarChart2 size={36} className="mx-auto text-slate-300 mb-3" />
-          <p className="text-slate-500 text-sm">Aucun résultat pour cette recherche.</p>
+          <BarChart2 size={32} className="mx-auto text-slate-300 mb-3" aria-hidden="true" />
+          <p className="text-slate-500 text-sm">Aucune publication ne correspond.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map(news => (
-            <NewsCard key={news.id} news={news} onOpen={setSelected} />
-          ))}
+        <div className="divide-y divide-navy-700/10">
+          {filtered.map(news => <PublicationRow key={news.id} news={news} onOpen={setSelected} />)}
         </div>
       )}
 
-      <p className="text-xs text-slate-400 italic text-center mt-8">
-        Les informations présentées sont fournies à titre éducatif uniquement et ne constituent pas un conseil en investissement.
-        Les données fondamentales sont issues des publications officielles de la BRVM.
+      <p className="text-xs text-slate-400 text-center mt-8 pt-4 border-t border-navy-700/10">
+        Informations fournies à titre éducatif, sans valeur de conseil en investissement. Données issues des publications officielles de la BRVM.
       </p>
 
       {selected && <DetailPanel news={selected} onClose={() => setSelected(null)} />}

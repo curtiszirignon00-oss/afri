@@ -32,9 +32,9 @@ export default function QuickStartCard({ busy, onSubmit }: { busy: boolean; onSu
   const input = 'glass-input w-full rounded-xl px-3 py-2.5 text-sm';
 
   return (
-    <form onSubmit={submit} className="glass-card rounded-3xl p-5 md:p-6 !border-orange-300/30">
+    <form onSubmit={submit} className="glass-card rounded-3xl p-5 md:p-6 !border-brand-200/30">
       <div className="flex items-center gap-2">
-        <span className="inline-flex p-1.5 rounded-full bg-orange-400/20 border border-orange-300/30 text-orange-200"><Zap className="w-4 h-4" /></span>
+        <span className="inline-flex p-1.5 rounded-full bg-orange-400/20 border border-brand-200/30 text-brand-400"><Zap className="w-4 h-4" /></span>
         <h2 className="text-lg font-semibold">Démarrer en 30 secondes</h2>
       </div>
       <p className="mt-1 text-sm text-white/65">Ajoute une seule ligne pour commencer. Tu compléteras les autres quand tu veux.</p>
@@ -58,7 +58,7 @@ export default function QuickStartCard({ busy, onSubmit }: { busy: boolean; onSu
         <button
           type="submit"
           disabled={!ready || busy}
-          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white text-stone-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/20 disabled:opacity-40"
+          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white text-navy-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/20 disabled:opacity-40"
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />} Ajouter
         </button>

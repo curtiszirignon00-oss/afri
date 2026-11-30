@@ -80,7 +80,7 @@ export default function PremiumWaitlist({ feature }: Props) {
       type="button"
       onClick={join}
       disabled={submitting}
-      className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-lg text-white font-semibold bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 transition-all disabled:opacity-70"
+      className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-lg text-white font-semibold bg-navy-700 transition-all disabled:opacity-70"
     >
       {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <BellRing className="w-5 h-5" />}
       {isLoggedIn ? 'M’inscrire à la liste d’attente' : 'Me connecter pour m’inscrire'}

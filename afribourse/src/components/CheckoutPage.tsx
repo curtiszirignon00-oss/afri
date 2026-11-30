@@ -4,7 +4,6 @@ import { ArrowLeft, CreditCard, Smartphone, Building2, CheckCircle, Tag } from '
 import { useAuth } from '../contexts/AuthContext';
 import { authFetch, API_BASE_URL } from '../config/api';
 import PaymentModal from './payment/PaymentModal';
-import { PAWAPAY_CORRESPONDENTS } from '../hooks/usePawaPayment';
 import { metaPixel } from '../utils/metaPixel';
 
 interface PromoInfo {
@@ -104,55 +103,55 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
         {/* Retour */}
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-8 transition-colors"
+          className="flex items-center gap-2 text-slate-600 hover:text-navy-900 mb-8 transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
           Retour
         </button>
 
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div className="bg-white rounded-2xl overflow-hidden border border-navy-700/10">
           {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-6 text-white">
+          <div className="bg-navy-700 px-8 py-6 text-white">
             <h1 className="text-3xl font-bold mb-2">Finaliser votre abonnement</h1>
-            <p className="text-blue-100">Choisissez votre méthode de paiement</p>
+            <p className="text-white/75">Choisissez votre méthode de paiement</p>
           </div>
 
           <div className="p-8">
             {/* Récapitulatif */}
-            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6 mb-8">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Récapitulatif</h2>
+            <div className="bg-slate-50 rounded-xl p-6 mb-8">
+              <h2 className="text-lg font-semibold text-navy-900 mb-4">Récapitulatif</h2>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">{planName}</p>
-                  <p className="text-gray-600">Abonnement mensuel</p>
+                  <p className="text-2xl font-bold text-navy-900">{planName}</p>
+                  <p className="text-slate-600">Abonnement mensuel</p>
                 </div>
                 <div className="text-right">
                   {promo?.hasDiscount ? (
                     <>
-                      <p className="text-lg line-through text-gray-400">{promo.originalAmount?.toLocaleString('fr-FR')} XOF</p>
-                      <p className="text-3xl font-bold text-orange-500">{promo.discountedAmount?.toLocaleString('fr-FR')} XOF</p>
-                      <p className="text-gray-600">/ mois</p>
+                      <p className="text-lg line-through text-slate-400">{promo.originalAmount?.toLocaleString('fr-FR')} XOF</p>
+                      <p className="text-3xl font-bold text-brand-700">{promo.discountedAmount?.toLocaleString('fr-FR')} XOF</p>
+                      <p className="text-slate-600">/ mois</p>
                     </>
                   ) : (
                     <>
-                      <p className="text-3xl font-bold text-blue-600">{price.split(' ')[0]}</p>
-                      <p className="text-gray-600">{price.split(' ')[1]} / mois</p>
+                      <p className="text-3xl font-bold text-navy-700">{price.split(' ')[0]}</p>
+                      <p className="text-slate-600">{price.split(' ')[1]} / mois</p>
                     </>
                   )}
                 </div>
               </div>
               {promo?.hasDiscount && (
-                <div className="mt-4 flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-lg px-4 py-2">
-                  <Tag className="w-4 h-4 text-orange-500 shrink-0" />
-                  <p className="text-sm text-orange-700 font-medium">
+                <div className="mt-4 flex items-center gap-2 bg-brand-50 border border-brand-200 rounded-lg px-4 py-2">
+                  <Tag className="w-4 h-4 text-brand-700 shrink-0" />
+                  <p className="text-sm text-brand-700 font-medium">
                     Offre spéciale — {promo.discountPercent}% de réduction pendant {promo.maxUses} mois
                     {promo.remainingUses !== undefined && promo.remainingUses < promo.maxUses! && (
-                      <span className="ml-1 text-orange-500">({promo.remainingUses} mois restant{promo.remainingUses > 1 ? 's' : ''})</span>
+                      <span className="ml-1 text-brand-700">({promo.remainingUses} mois restant{promo.remainingUses > 1 ? 's' : ''})</span>
                     )}
                   </p>
                 </div>
@@ -161,8 +160,8 @@ export default function CheckoutPage() {
 
             {/* Méthodes de paiement */}
             <div className="mb-8">
-              <h2 className="text-xl font-bold text-gray-900 mb-2">Méthode de paiement</h2>
-              <p className="text-sm text-gray-500 mb-4">Mobile Money disponible · Carte et virement bientôt</p>
+              <h2 className="text-xl font-bold text-navy-900 mb-2">Méthode de paiement</h2>
+              <p className="text-sm text-slate-500 mb-4">Mobile Money disponible · Carte et virement bientôt</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {paymentMethods.map((method) => {
                   const Icon = method.icon;
@@ -175,23 +174,23 @@ export default function CheckoutPage() {
                       onClick={() => available && setSelectedMethod(method.id)}
                       disabled={!available}
                       className={`relative p-4 rounded-lg border-2 transition-all duration-200 text-left
-                        ${isSelected ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-gray-50'}
+                        ${isSelected ? 'border-navy-700 bg-navy-50' : 'border-slate-200 bg-white hover:border-brand-500 hover:bg-slate-50'}
                         ${!available ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className={`p-2 rounded-lg ${isSelected ? 'bg-blue-100' : 'bg-gray-100'}`}>
-                          <Icon className={`w-6 h-6 ${isSelected ? 'text-blue-600' : 'text-gray-600'}`} />
+                        <div className={`p-2 rounded-lg ${isSelected ? 'bg-navy-50' : 'bg-slate-100'}`}>
+                          <Icon className={`w-6 h-6 ${isSelected ? 'text-navy-700' : 'text-slate-600'}`} />
                         </div>
                         <div className="flex-1">
-                          <h3 className="font-semibold text-gray-900 mb-1">{method.name}</h3>
-                          <p className="text-sm text-gray-500">{method.description}</p>
+                          <h3 className="font-semibold text-navy-900 mb-1">{method.name}</h3>
+                          <p className="text-sm text-slate-500">{method.description}</p>
                           {available && (
                             <span className="inline-block mt-1 text-xs font-medium text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
                               Disponible
                             </span>
                           )}
                         </div>
-                        {isSelected && <CheckCircle className="w-6 h-6 text-blue-600 flex-shrink-0" />}
+                        {isSelected && <CheckCircle className="w-6 h-6 text-navy-700 flex-shrink-0" />}
                       </div>
                     </button>
                   );
@@ -205,10 +204,10 @@ export default function CheckoutPage() {
               disabled={!selectedMethod || !isMethodAvailable(selectedMethod)}
               className={`w-full py-4 px-6 rounded-lg font-semibold text-lg transition-all duration-300
                 ${!selectedMethod || !isMethodAvailable(selectedMethod)
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
                   : promo?.hasDiscount
-                    ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 shadow-lg hover:shadow-xl'
-                    : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl'
+                    ? 'bg-navy-700 text-white shadow-lg hover:shadow-xl'
+                    : 'bg-navy-700 text-white shadow-lg hover:shadow-xl'
                 }`}
             >
               Payer {promo?.hasDiscount && promo.discountedAmount
@@ -217,31 +216,31 @@ export default function CheckoutPage() {
             </button>
 
             <div className="mt-6 text-center">
-              <p className="text-sm text-gray-500">🔒 Paiement 100% sécurisé via PawaPay</p>
+              <p className="text-sm text-slate-500">Paiement 100% sécurisé via PawaPay</p>
             </div>
           </div>
         </div>
 
         {/* FAQ */}
-        <div className="mt-8 bg-white rounded-xl shadow-md p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Questions fréquentes</h3>
+        <div className="mt-8 bg-white rounded-xl p-6 border border-navy-700/10">
+          <h3 className="text-lg font-semibold text-navy-900 mb-4">Questions fréquentes</h3>
           <div className="space-y-4 text-sm">
             <div>
-              <p className="font-medium text-gray-900">Comment fonctionne le paiement Mobile Money ?</p>
-              <p className="text-gray-600 mt-1">
+              <p className="font-medium text-navy-900">Comment fonctionne le paiement Mobile Money ?</p>
+              <p className="text-slate-600 mt-1">
                 Vous entrez votre numéro et vous recevez une demande de paiement sur votre téléphone.
                 Il suffit d'entrer votre PIN pour confirmer — c'est tout.
               </p>
             </div>
             <div>
-              <p className="font-medium text-gray-900">Quand commence mon abonnement ?</p>
-              <p className="text-gray-600 mt-1">
+              <p className="font-medium text-navy-900">Quand commence mon abonnement ?</p>
+              <p className="text-slate-600 mt-1">
                 Votre abonnement est activé immédiatement après confirmation du paiement.
               </p>
             </div>
             <div>
-              <p className="font-medium text-gray-900">Puis-je annuler à tout moment ?</p>
-              <p className="text-gray-600 mt-1">
+              <p className="font-medium text-navy-900">Puis-je annuler à tout moment ?</p>
+              <p className="text-slate-600 mt-1">
                 Oui, vous pouvez annuler depuis votre compte. L'abonnement reste actif jusqu'à la fin de la période payée.
               </p>
             </div>

@@ -31,32 +31,32 @@ export default function CommunityTaskListBlock({ postId, tasks }: Props) {
     const totalChecked = sorted.filter((t) => checks[t.id]?.checkedByMe).length;
 
     return (
-        <div className="mt-3 border border-gray-100 rounded-xl overflow-hidden">
+        <div className="mt-3 border border-slate-100 rounded-xl overflow-hidden">
             {/* Progress bar */}
             <div className="px-4 pt-3 pb-2">
-                <div className="flex items-center justify-between text-xs text-gray-500 mb-1.5">
-                    <span className="font-medium text-gray-700">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+                    <span className="font-medium text-slate-700">
                         {totalChecked}/{sorted.length} tâches cochées
                     </span>
                     {isLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                 </div>
-                <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                        className="h-full bg-indigo-500 rounded-full transition-all duration-300"
+                        className="h-full bg-navy-700/[0.04]0 rounded-full transition-all duration-300"
                         style={{ width: sorted.length ? `${(totalChecked / sorted.length) * 100}%` : '0%' }}
                     />
                 </div>
             </div>
 
             {/* Task items */}
-            <ul className="divide-y divide-gray-50">
+            <ul className="divide-y divide-slate-50">
                 {sorted.map((task) => {
                     const check = checks[task.id];
                     const checkedByMe = check?.checkedByMe ?? false;
                     const count = check?.count ?? 0;
 
                     return (
-                        <li key={task.id} className="px-4 py-2.5 flex items-center gap-3 hover:bg-gray-50 transition-colors">
+                        <li key={task.id} className="px-4 py-2.5 flex items-center gap-3 hover:bg-slate-50 transition-colors">
                             <button
                                 onClick={() => handleToggle(task.id)}
                                 disabled={toggleCheck.isPending}
@@ -64,18 +64,18 @@ export default function CommunityTaskListBlock({ postId, tasks }: Props) {
                                 aria-label={checkedByMe ? 'Décocher' : 'Cocher'}
                             >
                                 {checkedByMe ? (
-                                    <CheckSquare className="w-5 h-5 text-indigo-600" />
+                                    <CheckSquare className="w-5 h-5 text-navy-700" />
                                 ) : (
-                                    <Square className="w-5 h-5 text-gray-300 hover:text-indigo-400" />
+                                    <Square className="w-5 h-5 text-slate-300 hover:text-slate-400" />
                                 )}
                             </button>
 
-                            <span className={`flex-1 text-sm ${checkedByMe ? 'line-through text-gray-400' : 'text-gray-800'}`}>
+                            <span className={`flex-1 text-sm ${checkedByMe ? 'line-through text-slate-400' : 'text-navy-900'}`}>
                                 {task.text}
                             </span>
 
                             {count > 0 && (
-                                <span className="text-xs text-gray-400 flex-shrink-0">
+                                <span className="text-xs text-slate-400 flex-shrink-0">
                                     {count} ✓
                                 </span>
                             )}

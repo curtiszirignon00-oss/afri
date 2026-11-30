@@ -32,6 +32,8 @@ export function calculateSMA(data: { time: string | number; close: number }[], p
  */
 export function calculateEMA(data: { time: string | number; close: number }[], period: number): IndicatorData[] {
   const result: IndicatorData[] = [];
+  // Pas assez de barres pour amorcer la moyenne (bougies annuelles, titre récemment coté…)
+  if (period <= 0 || data.length < period) return result;
   const multiplier = 2 / (period + 1);
 
   // Première valeur = SMA
@@ -122,11 +124,17 @@ export function calculateRSI(data: { time: string | number; close: number }[], p
   let avgLoss = losses.slice(0, period).reduce((a, b) => a + b, 0) / period;
 
   for (let i = period; i < data.length; i++) {
-    avgGain = (avgGain * (period - 1) + gains[i - 1]) / period;
-    avgLoss = (avgLoss * (period - 1) + losses[i - 1]) / period;
+    // La première valeur est la moyenne d'amorçage telle quelle ; le lissage de Wilder
+    // commence à la barre suivante (sinon la dernière variation de l'amorce compte deux fois)
+    if (i > period) {
+      avgGain = (avgGain * (period - 1) + gains[i - 1]) / period;
+      avgLoss = (avgLoss * (period - 1) + losses[i - 1]) / period;
+    }
 
-    const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-    const rsi = 100 - (100 / (1 + rs));
+    // Aucune baisse : 100 ; cours totalement plat (ni hausse ni baisse) : neutre
+    const rsi = avgLoss === 0
+      ? (avgGain === 0 ? 50 : 100)
+      : 100 - (100 / (1 + avgGain / avgLoss));
 
     result.push({
       time: data[i].time,
@@ -269,10 +277,13 @@ export function calculateMFI(
     let posFlow = 0;
     let negFlow = 0;
     for (let j = i - period + 1; j <= i; j++) {
+      // Prix typique inchangé : le flux n'est ni acheteur ni vendeur, il est ignoré
       if (tp[j] > tp[j - 1]) posFlow += rawMF[j];
-      else negFlow += rawMF[j];
+      else if (tp[j] < tp[j - 1]) negFlow += rawMF[j];
     }
-    const mfi = negFlow === 0 ? 100 : 100 - 100 / (1 + posFlow / negFlow);
+    const mfi = negFlow === 0
+      ? (posFlow === 0 ? 50 : 100)
+      : 100 - 100 / (1 + posFlow / negFlow);
     result.push({ time: data[i].time, value: mfi });
   }
   return result;
@@ -320,6 +331,10 @@ export function calculateMACD(
   signal: IndicatorData[];
   histogram: IndicatorData[];
 } {
+  // Il faut slowPeriod barres pour la ligne MACD, puis signalPeriod valeurs pour le signal
+  // (34 barres avec 12/26/9). En deçà : séries vides plutôt qu'une exception.
+  if (data.length < slowPeriod) return { macd: [], signal: [], histogram: [] };
+
   const fastEMA = calculateEMA(data, fastPeriod);
   const slowEMA = calculateEMA(data, slowPeriod);
 
@@ -500,6 +515,45 @@ export function calculateVWAP(
 }
 
 /**
+ * Dates des `count` prochaines barres, déduites du pas des dernières bougies :
+ * journalier (jours ouvrés), hebdomadaire, ou n mois (mensuel → annuel).
+ * Les séries intraday (time numérique) ne sont pas projetées : les séances sont
+ * discontinues, une date future fabriquée tomberait hors cotation.
+ */
+export function futureBarTimes(times: (string | number)[], count: number): string[] {
+  const n = times.length;
+  if (n < 2 || typeof times[n - 1] !== 'string') return [];
+  const toDate = (t: string | number) => new Date(String(t).slice(0, 10) + 'T00:00:00Z');
+  const DAY = 86_400_000;
+
+  // Pas médian des dernières bougies (insensible à un week-end ou un férié isolé)
+  const gaps: number[] = [];
+  for (let i = Math.max(1, n - 6); i < n; i++) {
+    gaps.push(Math.round((toDate(times[i]).getTime() - toDate(times[i - 1]).getTime()) / DAY));
+  }
+  gaps.sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length / 2)];
+  if (!Number.isFinite(gap) || gap <= 0) return [];
+
+  const out: string[] = [];
+  const d = toDate(times[n - 1]);
+  const months = Math.max(1, Math.round(gap / 30.44));
+  while (out.length < count) {
+    if (gap <= 5) {
+      d.setUTCDate(d.getUTCDate() + 1);
+      const dow = d.getUTCDay();
+      if (dow === 0 || dow === 6) continue;
+    } else if (gap <= 10) {
+      d.setUTCDate(d.getUTCDate() + 7);
+    } else {
+      d.setUTCMonth(d.getUTCMonth() + months);
+    }
+    out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}
+
+/**
  * Ichimoku Kinko Hyo
  * Tenkan-sen  : (highest_high + lowest_low) / 2 sur 9 périodes
  * Kijun-sen   : (highest_high + lowest_low) / 2 sur 26 périodes
@@ -527,6 +581,11 @@ export function calculateIchimoku(
     return (Math.max(...slice.map(d => d.high)) + Math.min(...slice.map(d => d.low))) / 2;
   };
 
+  // Le nuage est projeté 26 barres APRÈS la dernière bougie : c'est sa partie utile.
+  const future = futureBarTimes(data.map(d => d.time), 26);
+  const timeAt = (idx: number): string | number | undefined =>
+    idx < data.length ? data[idx].time : future[idx - data.length];
+
   for (let i = 0; i < data.length; i++) {
     if (i >= 8)  tenkan.push({ time: data[i].time, value: mid(9,  i) });
     if (i >= 25) kijun.push({  time: data[i].time, value: mid(26, i) });
@@ -534,15 +593,16 @@ export function calculateIchimoku(
     // Chikou : close[i] tracé 26 barres en arrière
     if (i >= 26) chikou.push({ time: data[i - 26].time, value: data[i].close });
 
-    // Spans décalés +26 barres en avant (si la date existe dans le dataset)
-    if (i >= 25 && i + 26 < data.length) {
-      const futureTime = data[i + 26].time;
+    // Spans décalés +26 barres en avant
+    const shifted = timeAt(i + 26);
+    if (shifted === undefined) continue;
+    if (i >= 25) {
       const t = mid(9, i);  // Tenkan à i
       const k = mid(26, i); // Kijun à i
-      spanA.push({ time: futureTime, value: (t + k) / 2 });
+      spanA.push({ time: shifted, value: (t + k) / 2 });
     }
-    if (i >= 51 && i + 26 < data.length) {
-      spanB.push({ time: data[i + 26].time, value: mid(52, i) });
+    if (i >= 51) {
+      spanB.push({ time: shifted, value: mid(52, i) });
     }
   }
 

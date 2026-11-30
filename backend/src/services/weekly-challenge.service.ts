@@ -305,7 +305,7 @@ export async function getUserChallengesProgress(userId: string) {
       claimed: challengesWithProgress.filter(c => c.claimed).length,
       xp_available: challengesWithProgress
         .filter(c => c.completed && !c.claimed)
-        .reduce((sum, c) => sum + c.xp_reward, 0)
+        .reduce((sum, c) => sum + (c.challenge.xp_reward ?? 0), 0)
     };
 
     return {

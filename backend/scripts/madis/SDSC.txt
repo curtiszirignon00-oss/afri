@@ -1,0 +1,56 @@
+Compte de résultat
+M XOF
+2025
+31/12
+2024
+31/12
+2023
+31/12
+2022
+31/12
+2021
+31/12
+Chiffres d'affaires	92 004	85 643	82 623	86 997	88 721
+Résultat d'exploitation	-2 271	942	547	723	4 291
+Résultat net	785	21 069	17 139	10 044	13 942
+Bilan
+M XOF
+2025
+31/12
+2024
+31/12
+2023
+31/12
+2022
+31/12
+2021
+31/12
+Total Actif	259 448	188 126	157 733	149 634	155 596
+Total Dettes Financières	8 231	8 325	10 734	9 707	8 780
+Total Capitaux Propres	73 552	10 887	61 747	49 633	46 082
+Ratios d'analyse
+2025
+31/12
+2024
+31/12
+2023
+31/12
+2022
+31/12
+2021
+31/12
+Crown
+ROE
+1,07%	193,52%	27,76%	20,24%	30,26%
+Crown
+ROA
+1,22%	41,78%	45,62%	28,87%	45,27%
+Crown
+Marge Nette
+0,85%	24,60%	20,74%	11,55%	15,71%
+Crown
+Marge Opérationnelle
+-2,47%	1,10%	0,66%	0,83%	4,84%
+Crown
+Coefficient d'exploitation
+97,85%	76,06%	94,04%	95,43%	90,52%

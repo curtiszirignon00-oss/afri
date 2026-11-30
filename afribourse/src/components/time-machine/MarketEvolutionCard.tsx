@@ -29,17 +29,17 @@ export default function MarketEvolutionCard({ evolutions, prevYear, year, prevHo
   const losers  = evolutions.filter(e => e.pct < 0).length;
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+    <div className="bg-white border border-slate-100 rounded-2xl p-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-          <span className="w-1.5 h-5 bg-sky-500 rounded-full inline-block" />
+        <h2 className="text-base font-bold text-navy-900 flex items-center gap-2">
+          <span className="w-1.5 h-5 bg-navy-700 rounded-full inline-block" />
           Marchés — <span className="text-amber-600">{prevYear}</span>
-          <span className="text-gray-300 mx-0.5">→</span>
+          <span className="text-slate-300 mx-0.5">→</span>
           <span className="text-amber-600">{year}</span>
         </h2>
         <div className="flex items-center gap-1.5 text-[10px] font-bold">
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+          <span className="bg-green-50 text-green-700 border border-green-200 px-1.5 py-0.5 rounded-full">
             {gainers} ↑
           </span>
           <span className="bg-red-50 text-red-600 border border-red-200 px-1.5 py-0.5 rounded-full">
@@ -61,39 +61,39 @@ export default function MarketEvolutionCard({ evolutions, prevYear, year, prevHo
               className={`flex items-center gap-3 px-3 py-2 rounded-xl border transition-colors ${
                 held
                   ? pos
-                    ? 'bg-emerald-50 border-emerald-200'
+                    ? 'bg-green-50 border-green-200'
                     : flat
-                    ? 'bg-gray-50 border-gray-200'
+                    ? 'bg-slate-50 border-slate-200'
                     : 'bg-red-50 border-red-200'
-                  : 'bg-gray-50 border-gray-100'
+                  : 'bg-slate-50 border-slate-100'
               }`}
             >
               {/* Ticker + held badge */}
               <div className="w-16 shrink-0">
-                <p className="text-xs font-bold text-gray-900">{ticker}</p>
+                <p className="text-xs font-bold text-navy-900">{ticker}</p>
                 {held && (
-                  <span className="text-[9px] font-semibold text-violet-600">
+                  <span className="text-[9px] font-semibold text-navy-700">
                     ×{prevHoldings[ticker]}
                   </span>
                 )}
               </div>
 
               {/* Price journey */}
-              <div className="flex-1 flex items-center gap-1.5 text-[10px] text-gray-500 tabular-nums min-w-0">
-                <span className="font-semibold text-gray-700">{prevCours.toLocaleString('fr-FR')}</span>
-                <span className="text-gray-300">→</span>
-                <span className={`font-bold ${pos ? 'text-emerald-700' : flat ? 'text-gray-600' : 'text-red-600'}`}>
+              <div className="flex-1 flex items-center gap-1.5 text-[10px] text-slate-500 tabular-nums min-w-0">
+                <span className="font-semibold text-slate-700">{prevCours.toLocaleString('fr-FR')}</span>
+                <span className="text-slate-300">→</span>
+                <span className={`font-bold ${pos ? 'text-green-700' : flat ? 'text-slate-600' : 'text-red-600'}`}>
                   {currCours.toLocaleString('fr-FR')}
                 </span>
-                <span className="text-gray-300 text-[9px]">FCFA</span>
+                <span className="text-slate-300 text-[9px]">FCFA</span>
               </div>
 
               {/* % badge */}
               <div className={`shrink-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                 pos
-                  ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
+                  ? 'bg-green-100 text-green-700 border-green-300'
                   : flat
-                  ? 'bg-gray-100 text-gray-500 border-gray-200'
+                  ? 'bg-slate-100 text-slate-500 border-slate-200'
                   : 'bg-red-100 text-red-600 border-red-300'
               }`}>
                 {flat
@@ -109,7 +109,7 @@ export default function MarketEvolutionCard({ evolutions, prevYear, year, prevHo
         })}
       </div>
 
-      <p className="mt-3 text-[10px] text-gray-400 text-center">
+      <p className="mt-3 text-[10px] text-slate-400 text-center">
         Les cours affichés sont ceux de fin {prevYear} (gauche) et début {year} (droite) — prix réels BRVM.
       </p>
     </div>

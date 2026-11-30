@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { apiClient, getIsAxiosRefreshing } from '../lib/api-client';
-import { setAuthToken, getAuthToken, setRefreshToken, getRefreshToken } from '../config/api';
-import * as amplitude from '@amplitude/unified';
+import { setAuthToken, setRefreshToken, getRefreshToken, API_BASE_URL } from '../config/api';
+import * as amplitude from '../lib/amplitudeClient';
 import { trackLogout } from '../lib/amplitude';
 import { metaPixelIdentify } from '../utils/metaPixel';
 import { setViewerIsAdmin } from '../lib/errorViewer';
@@ -36,16 +36,17 @@ const REFRESH_LOCK_TTL_MS = 10_000;
 function identifyAmplitudeUser(profile: UserProfile) {
   amplitude.setUserId(profile.email);
 
-  const identify = new amplitude.Identify();
-  identify.set('email', profile.email);
+  const props: Record<string, string> = {
+    email: profile.email,
+    name: `${profile.name ?? ''} ${profile.lastname ?? ''}`.trim(),
+    plan: profile.subscriptionTier ?? 'free',
+    role: profile.role ?? 'user',
+  };
   // Identifiant DB immuable conservé comme propriété (stable même si l'email change)
-  if (profile.id) identify.set('db_id', profile.id);
-  identify.set('name', `${profile.name ?? ''} ${profile.lastname ?? ''}`.trim());
-  identify.set('plan', profile.subscriptionTier ?? 'free');
-  identify.set('role', profile.role ?? 'user');
-  if (profile.telephone) identify.set('phone', profile.telephone);
+  if (profile.id) props.db_id = profile.id;
+  if (profile.telephone) props.phone = profile.telephone;
 
-  amplitude.identify(identify);
+  amplitude.identifyUser(props);
 }
 
 interface AuthContextType {
@@ -274,7 +275,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     try {
-      await apiClient.post('/logout');
+      // Le refresh token accompagne la demande : le serveur peut ainsi révoquer la session
+      // même si l'access token a expiré et que les cookies cross-site sont bloqués.
+      const storedRtk = getRefreshToken();
+      await apiClient.post('/logout', storedRtk ? { refreshToken: storedRtk } : {});
     } catch {
       // Ignorer les erreurs réseau au logout
     } finally {
@@ -305,18 +309,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const oauthStatus = urlParams.get('oauth');
-    const oauthToken = urlParams.get('t');
-    const oauthRtk = urlParams.get('rtk');
+    const oauthCode = oauthStatus === 'success' ? urlParams.get('oauth_code') : null;
+    // Ancien format (jetons dans l'URL) : encore lu le temps que le backend qui émet les codes
+    // soit en ligne partout. À supprimer ensuite.
+    const legacyToken = oauthStatus === 'success' ? urlParams.get('t') : null;
+    const legacyRtk = oauthStatus === 'success' ? urlParams.get('rtk') : null;
 
-    // Sur mobile Safari (ITP), les cookies cross-site sont bloqués après la redirection OAuth.
-    // Le backend injecte les tokens dans l'URL → on les stocke en mémoire avant checkAuth().
-    // L'URL est immédiatement nettoyée pour ne pas laisser les tokens dans l'historique du navigateur.
-    if (oauthToken) setAuthToken(oauthToken);
-    if (oauthRtk) setRefreshToken(oauthRtk);
+    // Les cookies cross-site sont souvent bloqués après la redirection OAuth (Safari ITP…) :
+    // le front a besoin des jetons. Le backend ne les met plus dans l'URL — il y place un code
+    // à usage unique (60 s) qu'on échange ici par un POST avant de vérifier la session.
+    const startAuth = async () => {
+      if (oauthCode) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/oauth/exchange`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: oauthCode }),
+          });
+          if (response.ok) {
+            const data = await response.json();
+            if (data?.token) setAuthToken(data.token);
+            if (data?.refreshToken) setRefreshToken(data.refreshToken);
+          }
+        } catch {
+          // Échange impossible (réseau) : checkAuth() tentera quand même avec les cookies
+        }
+      } else {
+        if (legacyToken) setAuthToken(legacyToken);
+        if (legacyRtk) setRefreshToken(legacyRtk);
+      }
+      await checkAuth();
+    };
+    void startAuth();
 
-    checkAuth();
-
-    // Nettoyer les paramètres OAuth de l'URL (tokens inclus) après le retour OAuth
+    // Nettoyer aussitôt les paramètres OAuth de l'URL (code inclus) : rien ne reste dans l'historique
     if (oauthStatus === 'success') {
       window.history.replaceState({}, '', window.location.pathname);
     }

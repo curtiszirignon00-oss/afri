@@ -8,6 +8,10 @@ import { usePawaPayment, getCorrespondent, getAvailableCountries, getCurrency } 
 import { analytics } from '../services/analytics';
 import { metaPixel } from '../utils/metaPixel';
 import { installmentSchedule, INSTALLMENT_SURCHARGE } from '../config/packInstallments';
+import {
+  WHATSAPP_DIAL_CODES, PAYMENT_DIAL_CODES, OFFLINE_PAYMENT_CODES, offlinePaymentTitle, MOBILE_OPERATORS,
+  formatXOF as formatPrice, readCohortLead as readLead,
+} from '../config/paymentOptions';
 
 const PACK_ID = 'pack-parcours-investisseur';
 
@@ -22,56 +26,6 @@ function resolveTier(p: string | null): string {
   return p && PACK_TIERS[p] ? p : 'starter';
 }
 
-// Coordonnées mémorisées lors de la pré-inscription (évite la ressaisie)
-function readLead(): { name?: string; email?: string; dialCode?: string; phone?: string } | null {
-  try { return JSON.parse(localStorage.getItem('afb_cohort_lead') || 'null'); } catch { return null; }
-}
-
-// Indicatifs WhatsApp (large — Togo inclus, car on prend l'inscription même si le paiement n'est pas dispo)
-const WHATSAPP_DIAL_CODES = [
-  { code: '+225', flag: '🇨🇮', name: "Côte d'Ivoire" },
-  { code: '+221', flag: '🇸🇳', name: 'Sénégal' },
-  { code: '+226', flag: '🇧🇫', name: 'Burkina Faso' },
-  { code: '+223', flag: '🇲🇱', name: 'Mali' },
-  { code: '+228', flag: '🇹🇬', name: 'Togo' },
-  { code: '+229', flag: '🇧🇯', name: 'Bénin' },
-  { code: '+227', flag: '🇳🇪', name: 'Niger' },
-  { code: '+224', flag: '🇬🇳', name: 'Guinée' },
-  { code: '+237', flag: '🇨🇲', name: 'Cameroun' },
-  { code: '+233', flag: '🇬🇭', name: 'Ghana' },
-  { code: '+234', flag: '🇳🇬', name: 'Nigéria' },
-  { code: '+241', flag: '🇬🇦', name: 'Gabon' },
-  { code: '+33',  flag: '🇫🇷', name: 'France' },
-];
-
-// Indicatifs paiement (PawaPay — sans Togo)
-const PAYMENT_DIAL_CODES = [
-  { code: '+225', flag: '🇨🇮', name: "Côte d'Ivoire" },
-  { code: '+221', flag: '🇸🇳', name: 'Sénégal' },
-  { code: '+226', flag: '🇧🇫', name: 'Burkina Faso' },
-  { code: '+223', flag: '🇲🇱', name: 'Mali' },
-  { code: '+229', flag: '🇧🇯', name: 'Bénin' },
-  { code: '+228', flag: '🇹🇬', name: 'Togo' },
-  { code: '+237', flag: '🇨🇲', name: 'Cameroun' },
-  { code: '+233', flag: '🇬🇭', name: 'Ghana' },
-  { code: '+256', flag: '🇺🇬', name: 'Ouganda' },
-  { code: '+250', flag: '🇷🇼', name: 'Rwanda' },
-];
-
-// Pays sans paiement en ligne (Mobile Money non disponible) → contact manuel
-const OFFLINE_PAYMENT_CODES = ['+228'];
-
-const MOBILE_OPERATORS = [
-  { id: 'wave',         label: 'Wave',         emoji: '🌊' },
-  { id: 'orange-money', label: 'Orange Money', emoji: '🟠' },
-  { id: 'mtn-momo',     label: 'MTN MoMo',     emoji: '🟡' },
-  { id: 'moov-money',   label: 'Moov Money',   emoji: '🔵' },
-  { id: 'free-money',   label: 'Free Money',   emoji: '🟢' },
-];
-
-function formatPrice(n: number) {
-  return n.toLocaleString('fr-FR') + ' XOF';
-}
 function addDaysLabel(days: number) {
   const d = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -129,7 +83,7 @@ export default function InstallmentStartPage() {
     setLoading(true);
     try {
       // Lead capturé même si le paiement n'aboutit pas → recontact WhatsApp possible
-      await authFetch(`${API_BASE_URL}/webinars/preregister`, {
+      const leadRes = await authFetch(`${API_BASE_URL}/webinars/preregister`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -141,6 +95,8 @@ export default function InstallmentStartPage() {
           pack: tier,
         }),
       });
+      // Refus serveur (cohorte complète, données invalides…) : ne pas passer au paiement
+      if (!leadRes.ok) throw new Error('preregister_failed');
       try { localStorage.setItem('afb_cohort_lead', JSON.stringify({ name: form.name.trim(), email: form.email.trim(), dialCode: waDialCode, phone: waPhone.trim() })); } catch { /* ignore */ }
       analytics.trackAction('installment_preregistered', PLAN_NAME, { packId: PACK_ID });
       metaPixel.initiateCheckout(PLAN_NAME, INSTALLMENTS[0]); // Meta : Paiement initié
@@ -201,29 +157,29 @@ export default function InstallmentStartPage() {
   // ── Succès ──
   if (step === 'success' || payStatus === 'completed') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 text-center">
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-9 h-9 text-green-500" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">1ère mensualité initiée 🎉</h1>
-          <p className="text-sm text-gray-600 mb-5">
-            Validez le paiement de <strong>{formatPrice(INSTALLMENTS[0])}</strong> avec votre PIN Mobile Money.
-            Votre accès au parcours est activé dès confirmation.
+          <h1 className="text-2xl font-bold text-navy-900 mb-2">1ère mensualité payée</h1>
+          <p className="text-sm text-slate-600 mb-5">
+            Votre paiement de <strong>{formatPrice(INSTALLMENTS[0])}</strong> est confirmé.
+            Votre place au parcours est réservée ; vous recevrez les détails par email et WhatsApp.
           </p>
-          <div className="text-left bg-gray-50 border border-gray-100 rounded-xl p-4 mb-5">
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mb-3">Votre échéancier</p>
+          <div className="text-left bg-slate-50 border border-slate-100 rounded-xl p-4 mb-5">
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-3">Votre échéancier</p>
             <div className="space-y-2">
               {schedule.map((s, i) => (
                 <div key={i} className="flex justify-between text-sm">
-                  <span className="text-gray-600">{i === 0 ? '✓ ' : ''}Mensualité {i + 1} · {s.when}</span>
-                  <span className="font-semibold text-gray-900">{formatPrice(s.amount)}</span>
+                  <span className="text-slate-600">{i === 0 ? '✓ ' : ''}Mensualité {i + 1} · {s.when}</span>
+                  <span className="font-semibold text-navy-900">{formatPrice(s.amount)}</span>
                 </div>
               ))}
             </div>
           </div>
-          <p className="text-xs text-gray-500 mb-5">📩 Des rappels vous seront envoyés par email et WhatsApp avant chaque échéance.</p>
-          <button onClick={() => navigate('/webinaires-eco')} className="w-full py-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+          <p className="text-xs text-slate-500 mb-5">Des rappels vous seront envoyés par email et WhatsApp avant chaque échéance.</p>
+          <button onClick={() => navigate('/webinaires-eco')} className="w-full py-3 rounded-xl font-bold text-navy-900 bg-brand-500 hover:bg-brand-600 hover:text-white transition-colors">
             Retour aux webinaires
           </button>
         </div>
@@ -232,19 +188,19 @@ export default function InstallmentStartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 py-10 px-4">
+    <div className="min-h-screen bg-slate-50 py-10 px-4">
       <div className="max-w-lg mx-auto">
-        <button onClick={() => navigate('/webinaires-eco')} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-4">
+        <button onClick={() => navigate('/webinaires-eco')} className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-4">
           <ArrowLeft className="w-4 h-4" /> Retour
         </button>
 
         <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
           {/* Header */}
-          <div className="bg-gradient-to-r from-blue-700 to-indigo-800 px-6 py-6 text-white">
-            <p className="text-blue-200 text-xs font-bold uppercase tracking-widest mb-1">Payer en 3 fois</p>
+          <div className="bg-navy-700 px-6 py-6 text-white">
+            <p className="text-white/75 text-xs font-bold uppercase tracking-widest mb-1">Payer en 3 fois</p>
             <h1 className="text-2xl font-extrabold leading-snug">{PLAN_NAME}</h1>
-            <p className="text-blue-200 text-sm mt-1">{formatPrice(TOTAL)} répartis en 3 mensualités</p>
-            <p className="mt-2 text-xs font-semibold text-amber-200">
+            <p className="text-white/75 text-sm mt-1">{formatPrice(TOTAL)} répartis en 3 mensualités</p>
+            <p className="mt-2 text-xs font-semibold text-brand-300">
               Plein tarif ({formatPrice(SINGLE)}) + {formatPrice(INSTALLMENT_SURCHARGE)} de frais d'échelonnement. Le paiement en 1 fois revient moins cher.
             </p>
           </div>
@@ -254,22 +210,22 @@ export default function InstallmentStartPage() {
             <div className="p-6 space-y-5">
               {/* Échéancier */}
               <div>
-                <h2 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-2">
-                  <CalendarClock className="w-4 h-4 text-blue-600" /> Votre échéancier
+                <h2 className="text-sm font-bold text-navy-900 mb-3 flex items-center gap-2">
+                  <CalendarClock className="w-4 h-4 text-navy-700" /> Votre échéancier
                 </h2>
                 <div className="space-y-2">
                   {schedule.map((s, i) => (
-                    <div key={i} className="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
+                    <div key={i} className="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-4 py-3">
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">Mensualité {i + 1}</p>
-                        <p className="text-xs text-gray-500">{s.when}</p>
+                        <p className="text-sm font-semibold text-navy-900">Mensualité {i + 1}</p>
+                        <p className="text-xs text-slate-500">{s.when}</p>
                       </div>
-                      <span className="text-lg font-extrabold text-gray-900">{formatPrice(s.amount)}</span>
+                      <span className="text-lg font-extrabold text-navy-900">{formatPrice(s.amount)}</span>
                     </div>
                   ))}
                   <div className="flex items-center justify-between px-4 py-2">
-                    <span className="text-sm font-bold text-gray-700">Total</span>
-                    <span className="text-sm font-bold text-gray-900">{formatPrice(TOTAL)}</span>
+                    <span className="text-sm font-bold text-slate-700">Total</span>
+                    <span className="text-sm font-bold text-navy-900">{formatPrice(TOTAL)}</span>
                   </div>
                 </div>
               </div>
@@ -283,8 +239,8 @@ export default function InstallmentStartPage() {
                   { icon: Lock, text: 'Paiement Mobile Money 100% sécurisé via PawaPay.' },
                 ].map((c, i) => (
                   <div key={i} className="flex items-start gap-2.5">
-                    <c.icon className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm text-gray-600 leading-snug">{c.text}</p>
+                    <c.icon className="w-4 h-4 text-navy-700 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-slate-600 leading-snug">{c.text}</p>
                   </div>
                 ))}
               </div>
@@ -295,8 +251,8 @@ export default function InstallmentStartPage() {
                   <Lock className="w-6 h-6 text-amber-500 mx-auto mb-2" />
                   <p className="text-sm font-semibold text-amber-800 mb-3">Connectez-vous pour payer en plusieurs fois</p>
                   <button
-                    onClick={() => navigate('/login?redirect=/parcours/paiement-3-fois')}
-                    className="w-full py-3 rounded-xl font-bold text-white bg-amber-500 hover:bg-amber-600 transition-colors"
+                    onClick={() => navigate(`/login?redirect=${encodeURIComponent(`/parcours/paiement-3-fois?pack=${tier}`)}`)}
+                    className="w-full py-3 rounded-xl font-bold text-navy-900 bg-brand-500 hover:bg-brand-600 hover:text-white transition-colors"
                   >
                     Se connecter / Créer un compte
                   </button>
@@ -304,7 +260,7 @@ export default function InstallmentStartPage() {
               ) : (
                 <button
                   onClick={() => setStep('contact')}
-                  className="w-full py-3.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-90 active:scale-95 transition-all shadow-md"
+                  className="w-full py-3.5 rounded-xl font-extrabold text-navy-900 bg-brand-500 hover:bg-brand-600 hover:text-white active:scale-95 transition-all"
                 >
                   Continuer →
                 </button>
@@ -315,37 +271,37 @@ export default function InstallmentStartPage() {
           {/* ── Étape contact : pré-inscription (capture lead WhatsApp) ── */}
           {step === 'contact' && (
             <div className="p-6 space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-sm text-blue-800">
+              <div className="bg-brand-50 border border-navy-700/15 rounded-xl p-3 text-sm text-navy-700">
                 Renseignez vos coordonnées — nous gardons votre place et vous recontactons sur WhatsApp.
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Nom complet *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nom complet *</label>
                   <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                    className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex : Kofi Mensah" />
+                    className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Ex : Kofi Mensah" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Adresse email *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Adresse email *</label>
                   <input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                    className="w-full px-4 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="votre@email.com" />
+                    className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="votre@email.com" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Numéro WhatsApp <span className="text-red-500">*</span></label>
-                  <div className="flex items-stretch border border-gray-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Numéro WhatsApp <span className="text-red-500">*</span></label>
+                  <div className="flex items-stretch border border-slate-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-brand-500">
                     <select value={waDialCode} onChange={e => setWaDialCode(e.target.value)}
-                      className="bg-gray-50 border-r border-gray-200 text-sm font-medium text-gray-700 pl-2 pr-1 py-2.5 focus:outline-none cursor-pointer" style={{ minWidth: '90px' }}>
+                      className="bg-slate-50 border-r border-slate-200 text-sm font-medium text-slate-700 pl-2 pr-1 py-2.5 focus:outline-none cursor-pointer" style={{ minWidth: '90px' }}>
                       {WHATSAPP_DIAL_CODES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.code}</option>)}
                     </select>
                     <input type="tel" value={waPhone} onChange={e => setWaPhone(e.target.value.replace(/[^\d\s-]/g, ''))}
                       placeholder="07 00 00 00 00" className="flex-1 px-3 py-2.5 text-sm focus:outline-none bg-white" />
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">Le lien de connexion et les rappels vous seront envoyés sur WhatsApp</p>
+                  <p className="text-xs text-slate-400 mt-1">Le lien de connexion et les rappels vous seront envoyés sur WhatsApp</p>
                 </div>
               </div>
 
               <button onClick={handleContinue} disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-white text-sm bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-90 active:scale-95 disabled:opacity-60 transition-all">
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-navy-900 text-sm bg-brand-500 hover:bg-brand-600 hover:text-white active:scale-95 disabled:opacity-60 transition-all">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><CheckCircle className="w-4 h-4" /> Continuer vers le paiement</>}
               </button>
             </div>
@@ -354,30 +310,30 @@ export default function InstallmentStartPage() {
           {/* ── Étape paiement : 1ère mensualité ── */}
           {step === 'payment' && (
             <div className="p-6 space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-sm text-blue-800">
-                ✅ Inscription enregistrée · 1ère mensualité à régler maintenant
+              <div className="bg-brand-50 border border-navy-700/15 rounded-xl p-3 text-sm text-navy-700">
+                Inscription enregistrée · 1ère mensualité à régler maintenant
                 <span className="block font-bold mt-0.5">{formatPrice(INSTALLMENTS[0])}</span>
               </div>
 
               {(payStatus === 'idle' || payStatus === 'initiating') && (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">Pays</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Pays</label>
                     <select value={payDialCode} onChange={e => { setPayDialCode(e.target.value); setPayOperator(null); }}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
                       {PAYMENT_DIAL_CODES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name} ({c.code})</option>)}
                     </select>
                   </div>
 
                   {OFFLINE_PAYMENT_CODES.includes(payDialCode) ? (
                     <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
-                      <p className="font-bold mb-1">🇹🇬 Paiement en ligne non disponible au Togo</p>
+                      <p className="font-bold mb-1">{offlinePaymentTitle(payDialCode)}</p>
                       <p className="text-xs leading-relaxed">Pas d'inquiétude — vos coordonnées sont bien enregistrées. Notre équipe vous contacte très vite sur WhatsApp avec les informations pour régler votre place.</p>
                     </div>
                   ) : (
                   <>
                   <div>
-                    <p className="text-xs font-semibold text-gray-700 mb-2">Opérateur Mobile Money</p>
+                    <p className="text-xs font-semibold text-slate-700 mb-2">Opérateur Mobile Money</p>
                     {(() => {
                       const ops = MOBILE_OPERATORS.filter(op => getAvailableCountries(op.id).includes(payDialCode));
                       if (ops.length === 0) return <p className="text-xs text-red-500 bg-red-50 border border-red-200 rounded-lg px-3 py-2">Aucun opérateur Mobile Money disponible pour ce pays.</p>;
@@ -386,8 +342,8 @@ export default function InstallmentStartPage() {
                           {ops.map(op => (
                             <button key={op.id} onClick={() => setPayOperator(op.id)}
                               className={`p-3 rounded-xl border-2 text-sm font-semibold transition-all text-left cursor-pointer
-                                ${payOperator === op.id ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-700 hover:border-blue-300'}`}>
-                              {op.emoji} {op.label}
+                                ${payOperator === op.id ? 'border-brand-500 bg-brand-50 text-navy-700' : 'border-slate-200 text-slate-700 hover:border-brand-500'}`}>
+                              <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style={{ background: op.dot }} aria-hidden="true" />{op.label}
                             </button>
                           ))}
                         </div>
@@ -396,14 +352,14 @@ export default function InstallmentStartPage() {
                   </div>
 
                   {payOperator === 'wave' ? (
-                    <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-800 leading-relaxed">
-                      🌊 Vous allez être redirigé vers <strong>Wave</strong> pour finaliser le paiement en toute sécurité. Aucun numéro à saisir ici.
+                    <div className="bg-navy-50 border border-navy-700/15 rounded-xl p-3 text-xs text-navy-700 leading-relaxed">
+                      Vous allez être redirigé vers <strong>Wave</strong> pour finaliser le paiement en toute sécurité. Aucun numéro à saisir ici.
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">Numéro Mobile Money</label>
-                      <div className="flex items-stretch border border-gray-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
-                        <span className="bg-gray-50 border-r border-gray-200 px-3 py-2.5 text-sm font-medium text-gray-600 flex items-center">{payDialCode}</span>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Numéro Mobile Money</label>
+                      <div className="flex items-stretch border border-slate-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-brand-500">
+                        <span className="bg-slate-50 border-r border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-600 flex items-center">{payDialCode}</span>
                         <input type="tel" value={payPhone} onChange={e => setPayPhone(e.target.value.replace(/[^\d\s]/g, ''))}
                           placeholder="07 00 00 00 00" className="flex-1 px-3 py-2.5 text-sm focus:outline-none bg-white" />
                       </div>
@@ -414,7 +370,7 @@ export default function InstallmentStartPage() {
 
                   <button onClick={handleStart}
                     disabled={!payOperator || (payOperator !== 'wave' && !payPhone.trim()) || loading || payStatus === 'initiating'}
-                    className="w-full py-3 rounded-xl font-bold text-white text-sm bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                    className="w-full py-3 rounded-xl font-bold text-navy-900 text-sm bg-brand-500 hover:bg-brand-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
                     {loading || payStatus === 'initiating' ? <><Loader2 className="w-4 h-4 animate-spin" /> Envoi...</> : payOperator === 'wave' ? `Payer avec Wave · ${formatPrice(INSTALLMENTS[0])}` : `Payer ${formatPrice(INSTALLMENTS[0])}`}
                   </button>
                   </>
@@ -424,10 +380,10 @@ export default function InstallmentStartPage() {
 
               {payStatus === 'pending' && (
                 <div className="text-center py-4 space-y-3">
-                  <Loader2 className="w-10 h-10 text-blue-600 animate-spin mx-auto" />
-                  <p className="font-bold text-gray-900">Vérifiez votre téléphone</p>
-                  <p className="text-sm text-gray-600">Entrez votre PIN Mobile Money pour confirmer {formatPrice(INSTALLMENTS[0])}</p>
-                  <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-700">⏱ Vous avez environ 1 à 2 minutes</div>
+                  <Loader2 className="w-10 h-10 text-navy-700 animate-spin mx-auto" />
+                  <p className="font-bold text-navy-900">Vérifiez votre téléphone</p>
+                  <p className="text-sm text-slate-600">Entrez votre PIN Mobile Money pour confirmer {formatPrice(INSTALLMENTS[0])}</p>
+                  <div className="bg-brand-50 border border-navy-700/15 rounded-xl p-3 text-xs text-navy-700">⏱ Vous avez environ 1 à 2 minutes</div>
                 </div>
               )}
 
@@ -435,7 +391,7 @@ export default function InstallmentStartPage() {
                 <div className="text-center py-2 space-y-3">
                   <AlertCircle className="w-8 h-8 text-red-500 mx-auto" />
                   <p className="text-red-600 font-semibold text-sm">{payError}</p>
-                  <button onClick={reset} className="text-sm font-semibold text-blue-600 hover:underline">Réessayer</button>
+                  <button onClick={reset} className="text-sm font-semibold text-navy-700 hover:underline">Réessayer</button>
                 </div>
               )}
             </div>

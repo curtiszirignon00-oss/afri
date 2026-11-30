@@ -1,0 +1,529 @@
+[
+ {
+  "ticker": "SDSC",
+  "year": 2021,
+  "field": "operating_income",
+  "value": 4291.214,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2021-4 Annuel - Etats financiers exercice 2021.pdf (p.1, compte de resultat)",
+  "note": "resultat d'exploitation 4 291 214 kFCFA"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2022,
+  "field": "operating_income",
+  "value": 722.915,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2022-4 Annuel - Etats financiers exercice 2022.pdf (p.1, compte de resultat)",
+  "note": "resultat d'exploitation 722 915 kFCFA (base x10)"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2023,
+  "field": "operating_income",
+  "value": 547.366,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2024-4 Annuel - Etats financiers et rapport des Commissaires Aux Comptes - Exercice 2024.pdf (p.1, compte de resultat)",
+  "note": "colonne 2023 des etats 2024 : 547 366 kFCFA (base x10)"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2024,
+  "field": "operating_income",
+  "value": 941.676,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2024-4 Annuel - Etats financiers et rapport des Commissaires Aux Comptes - Exercice 2024.pdf (p.1, compte de resultat)",
+  "note": "941 676 kFCFA (base x10)"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2025,
+  "field": "operating_income",
+  "value": -2271.029,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2025-4 Annuel - AFRICA GLOBAL LOGISTICS CI - Etats financiers - Exercice 2025.pdf (p.1, compte de resultat)",
+  "note": "resultat d'exploitation -2 271 029 kFCFA"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2024,
+  "field": "net_income",
+  "value": 21068.974,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2024-4 Annuel - Etats financiers et rapport des Commissaires Aux Comptes - Exercice 2024.pdf (p.1, compte de resultat) ; confirme par colonne 2024 de C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2025-4 Annuel - AFRICA GLOBAL LOGISTICS CI - Etats financiers - Exercice 2025.pdf (p.1, compte de resultat)",
+  "note": "RN publie 21 068 974 kFCFA (base 21 208,6, ecart 0,66 % < seuil mais valeur base sans source ; probleme signale)"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2024,
+  "field": "eps",
+  "value": 387.05,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/BOLLORE TRANSPORT & LOGISTICS/2024-4 Annuel - Etats financiers et rapport des Commissaires Aux Comptes - Exercice 2024.pdf (p.1, compte de resultat)",
+  "note": "21 068 974 kFCFA / 54 435 300 actions ; suit la correction du RN 2024"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 92,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/30-10-2023-africa-global-logistics-ci-ex-bollore-transport-logistics-ci-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM n°228-2023 : 92 FCFA NET par action au titre de 2022 (base 82,8 = 92 x 0,9, net applique deux fois)"
+ },
+ {
+  "ticker": "SDSC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 92,
+  "source": "https://www.richbourse.com/common/dividende/afficher-fichier/SDSC_4764",
+  "note": "Avis BRVM n°297-2026 : 92 FCFA net par action au titre de 2025, paiement 27/10/2026 (AG 02/09/2026 ; le projet d'affectation provisoire ne prevoyait que 544 353 kFCFA)"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2024,
+  "field": "net_income",
+  "value": 44.976,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/16-12-2025-eviosys-packaging-siem-ci-avis-de-convocation-assemblee-generale-ordinaire",
+  "note": "AGO 31/12/2025, 3e resolution : resultat net 2024 = 44 975 647 FCFA"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2024,
+  "field": "eps",
+  "value": 1.79,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/16-12-2025-eviosys-packaging-siem-ci-avis-de-convocation-assemblee-generale-ordinaire",
+  "note": "44 975 647 FCFA / 25 189 600 actions"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 0,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/16-12-2025-eviosys-packaging-siem-ci-avis-de-convocation-assemblee-generale-ordinaire",
+  "note": "3e resolution : distribution de dividendes 0 FCFA"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2024,
+  "field": "total_actif",
+  "value": null,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/16-12-2025-eviosys-packaging-siem-ci-avis-de-convocation-assemblee-generale-ordinaire",
+  "note": "valeur recopiee de 2023 (30 745) ; bilan 2024 non publie (seul le RN figure dans la convocation AGO)"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": null,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/16-12-2025-eviosys-packaging-siem-ci-avis-de-convocation-assemblee-generale-ordinaire",
+  "note": "valeur recopiee de 2023 (13 049) ; bilan 2024 non publie"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2025,
+  "action": "delete",
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/16-09-2026-brvm-suspension-de-la-cotation-de-sonoco-metal-packaging-siem-ci",
+  "note": "ligne recopiee de 2023 ; exercice 2025 non publie (Avis BRVM n°270-2026 : suspension le 16/09/2026 pour defaut de diffusion d'informations financieres)"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CROWN SIEM CI/2023-4 Annuel - Rapport annuel 2023.pdf (p.35, 3e resolution) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CROWN SIEM CI/2023-4 Annuel - Etats financiers de synthèse - Exercice 2023.pdf",
+  "note": "Distribution de dividendes 0 FCFA, tout le resultat en report a nouveau"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CROWN SIEM CI/2023-4 Annuel - Etats financiers de synthèse - Exercice 2023.pdf (p.1) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CROWN SIEM CI/2022-4 Annuel - Etats financiers - Exercice 2022.pdf",
+  "note": "Projet d'affectation 2022 : aucun dividende, report a nouveau 7 340 809 541 ; dividendes verses 2023 = 0"
+ },
+ {
+  "ticker": "SEMC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/CROWN SIEM CI/2022-4 Annuel - Etats financiers - Exercice 2022.pdf (p.1)",
+  "note": "dividendes verses en 2022 = 0 et primes/reserves +2 383 609 190 = RN 2021 integralement mis en reserve"
+ },
+ {
+  "ticker": "SHEC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 85.07,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/21-08-2026-vivo-energy-ci-paiement-de-dividendes-exercice-2025-2",
+  "note": "Avis BRVM : 96,67 FCFA brut, IRVM 12 % personnes physiques (taux donne par l'avis) -> 85,07 net (base 76,55)"
+ },
+ {
+  "ticker": "SHEC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 75.29,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/30-09-2025-vivo-energy-ci-paiement-de-dividendes-exercice-2024",
+  "note": "Avis BRVM : 85,56 FCFA brut, IRVM 12 % personnes physiques (taux donne par l'avis) -> 75,29 net (base = brut 85,55)"
+ },
+ {
+  "ticker": "SHEC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 57,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/10-09-2024-vivo-energy-ci-paiement-de-dividendes-exercice-2023",
+  "note": "Avis BRVM : 57 FCFA net par action (base 63,68 = brut)"
+ },
+ {
+  "ticker": "SHEC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 53,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/11-12-2023-vivo-energy-ci-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM : 53 FCFA net par action (base 58,89 = brut)"
+ },
+ {
+  "ticker": "SHEC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 29,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/2022-10-14-vivo-energy-ci-paiement-de-dividendes-exercice-2021",
+  "note": "Avis BRVM : 29 FCFA net par action (base 32,22 = brut)"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2024,
+  "field": "revenue",
+  "value": 546.775,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.12, rapport CAC : tableau des caracteristiques)",
+  "note": "exercice 2024 absent : CA 546 774 960 FCFA"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2024,
+  "field": "net_income",
+  "value": -128.64,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.12, rapport CAC : tableau des caracteristiques)",
+  "note": "RN -128 639 513 FCFA"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2024,
+  "field": "total_actif",
+  "value": 4000.528,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.12, rapport CAC : tableau des caracteristiques) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.23, bilan passif N et N-1)",
+  "note": "total bilan 4 000 527 655 FCFA"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 2975.325,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.12, rapport CAC : tableau des caracteristiques) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.23, bilan passif N et N-1)",
+  "note": "capitaux propres 2 975 325 212 FCFA"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2024,
+  "field": "total_dettes_financieres",
+  "value": 16.896,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.23, bilan passif N et N-1)",
+  "note": "total DD 16 896 226 FCFA = uniquement provisions pour risques (aucun emprunt)"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2024,
+  "field": "eps",
+  "value": -214.4,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.12, rapport CAC : tableau des caracteristiques)",
+  "note": "-128 639 513 / 600 000 actions"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.23, bilan passif N et N-1)",
+  "note": "perte 2024 et report a nouveau deficitaire (-670,6 M) : aucune distribution possible"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2022,
+  "field": "eps",
+  "value": -66.58,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2023-4 Annuel - Rapport annuel - Exercice 2023.pdf (§6 Resultat de l'exercice)",
+  "note": "RN 2022 = -39 949 556 FCFA / 600 000 actions (base 0)"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2023,
+  "field": "total_actif",
+  "value": 4193.938,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.23, bilan passif N et N-1)",
+  "note": "colonne N-1 : total general 4 193 938 044 FCFA (base vide)"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2023,
+  "field": "total_capitaux_propres",
+  "value": 3103.965,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2024-4 Annuel - Rapport d'activités annuel et Etats Financiers - Exercice 2024.pdf (p.23, bilan passif N et N-1)",
+  "note": "colonne N-1 : 3 103 964 725 FCFA (base vide)"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2021,
+  "field": "total_actif",
+  "value": 4154.277,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2021-4 Annuel - Etats financiers - Exercice 2021.pdf (p.1, bilan passif)",
+  "note": "total general 4 154 276 593 FCFA (base vide)"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2021,
+  "field": "total_capitaux_propres",
+  "value": 3124.669,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2021-4 Annuel - Etats financiers - Exercice 2021.pdf (p.1, bilan passif)",
+  "note": "3 124 669 198 FCFA (base vide)"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2023-4 Annuel - Rapport annuel - Exercice 2023.pdf (§7 Affectation du resultat)",
+  "note": "resultat 2023 integralement affecte au report a nouveau deficitaire, pas de dividende"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2022-4 Annuel - Rapport annuel - Exercice 2022.pdf (§7 Affectation du resultat)",
+  "note": "perte 2022 affectee au report a nouveau, pas de dividende"
+ },
+ {
+  "ticker": "SICC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2022-4 Annuel - Rapport annuel - Exercice 2022.pdf (§7) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SICOR/2021-4 Annuel - Etats financiers - Exercice 2021.pdf (p.1, bilan passif)",
+  "note": "RN 2021 (119,2 M) impute sur les pertes anterieures (report a nouveau -769,1 M fin 2021 -> -649,9 M), aucune distribution"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2025,
+  "field": "revenue",
+  "value": 378123,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOLIBRA/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 : compte de resultat, bilan, projet d'affectation)",
+  "note": "exercice 2025 absent : chiffre d'affaires et autres produits 378 123 M"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2025,
+  "field": "net_income",
+  "value": 45781.024,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOLIBRA/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 : compte de resultat, bilan, projet d'affectation)",
+  "note": "benefice net 45 781 024 496 FCFA"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 339517,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOLIBRA/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 : compte de resultat, bilan, projet d'affectation)",
+  "note": "total actif 339 517 M"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 195142,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOLIBRA/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 : compte de resultat, bilan, projet d'affectation)",
+  "note": "capitaux propres 195 142 M"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 56254,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOLIBRA/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 : compte de resultat, bilan, projet d'affectation)",
+  "note": "dettes financieres et ressources assimilees 56 254 M (meme ligne que 2024 = 58 381 en base)"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2025,
+  "field": "eps",
+  "value": 2781.21,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOLIBRA/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 : compte de resultat, bilan, projet d'affectation)",
+  "note": "45 781 024 496 / 16 460 840 actions"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 1871.76,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/13-07-2026-solibra-ci-paiement-de-dividendes-exercice-2025",
+  "note": "Avis BRVM : 2 127 FCFA brut (35 012 206 680 FCFA / 16 460 840 actions), IRVM 12 % personnes physiques (taux donne par l'avis) -> 1 871,76 net"
+ },
+ {
+  "ticker": "SLBC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOLIBRA/2022-4 Annuel - Etats financiers exercice 2022.pdf (projet d'affectation : Dividendes bruts 0)",
+  "note": "aucun dividende au titre de 2022 (base vide)"
+ },
+ {
+  "ticker": "SMBC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 704,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/04-09-2026-smb-ci-paiement-de-dividendes-exercice-2025",
+  "note": "Avis BRVM : 800 FCFA brut (projet d'affectation 6 236 160 000 / 7 795 200 actions), IRVM 12 % personnes physiques (taux donne par l'avis) -> 704 net (base 800,08 = brut)"
+ },
+ {
+  "ticker": "SMBC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 616,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/27-08-2025-smb-ci-paiement-de-dividendes-exercice-2024",
+  "note": "Avis BRVM : 700 FCFA brut, IRVM 12 % personnes physiques (taux donne par l'avis) -> 616 net (base 699,99 = brut)"
+ },
+ {
+  "ticker": "SMBC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 1080,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/28-08-2024-smb-ci-paiement-de-dividendes-exercice-2023",
+  "note": "Avis BRVM : 1 080 FCFA NET par action (base 1 199,97 = brut)"
+ },
+ {
+  "ticker": "SMBC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 720,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/20-07-2023-smb-ci-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM : 720 FCFA NET par action (base 799,98 = brut)"
+ },
+ {
+  "ticker": "SMBC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 720,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/2022-08-09-smb-ci-paiement-de-dividendes-exercice-2021",
+  "note": "Avis BRVM : 720 FCFA NET par action (base 799,98 = brut)"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2025,
+  "field": "net_income",
+  "value": 341963,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2025-4 Annuel - Etats financiers et attestation des Commissaires Aux Comptes – Exercice 2025.pdf (p.20 compte de resultat ; p.23 bilan passif)",
+  "note": "RN part du groupe ; base 413 588 ; base = resultat net de l'ensemble consolide (minoritaires inclus) ; regle : RN et capitaux propres tous deux part du groupe"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 1160715,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2025-4 Annuel - Etats financiers et attestation des Commissaires Aux Comptes – Exercice 2025.pdf (p.20 compte de resultat ; p.23 bilan passif)",
+  "note": "base = total capitaux propres (minoritaires inclus) ; remplace par capitaux propres attribuables aux proprietaires de la societe mere (base 1 399 263)"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2025,
+  "field": "eps",
+  "value": 341.96,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2025-4 Annuel - Etats financiers et attestation des Commissaires Aux Comptes – Exercice 2025.pdf (p.20 compte de resultat ; p.23 bilan passif)",
+  "note": "convention post-split 1:10 (1 000 000 000 actions) : RN part du groupe / 1 000 000 000 ; BNPA publie 3 420 avant split"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2024,
+  "field": "net_income",
+  "value": 328750,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 compte de resultat ; p.28 bilan passif)",
+  "note": "RN part du groupe ; base 393 662 ; base = resultat net de l'ensemble consolide (minoritaires inclus) ; regle : RN et capitaux propres tous deux part du groupe"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 1050347,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 compte de resultat ; p.28 bilan passif)",
+  "note": "base = total capitaux propres (minoritaires inclus) ; remplace par capitaux propres attribuables aux proprietaires de la societe mere (base 1 274 638)"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2024,
+  "field": "eps",
+  "value": 328.75,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 compte de resultat ; p.28 bilan passif)",
+  "note": "convention post-split 1:10 (1 000 000 000 actions) : RN part du groupe / 1 000 000 000 ; BNPA publie 3 288 avant split"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2023,
+  "field": "net_income",
+  "value": 279448.007,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 et p.28, colonne 2023) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.17 : RN QP groupe 279 448 007 kFCFA)",
+  "note": "RN part du groupe ; base 331 748,4 ; base = resultat net de l'ensemble consolide (minoritaires inclus) ; regle : RN et capitaux propres tous deux part du groupe"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2023,
+  "field": "total_capitaux_propres",
+  "value": 879511,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 et p.28, colonne 2023) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.17 : RN QP groupe 279 448 007 kFCFA)",
+  "note": "base = total capitaux propres (minoritaires inclus) ; remplace par capitaux propres attribuables aux proprietaires de la societe mere (base 1 065 723,6)"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2023,
+  "field": "eps",
+  "value": 279.45,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 et p.28, colonne 2023) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.17 : RN QP groupe 279 448 007 kFCFA)",
+  "note": "convention post-split 1:10 (1 000 000 000 actions) : RN part du groupe / 1 000 000 000"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2022,
+  "field": "net_income",
+  "value": 235974.166,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 et p.28, colonne 2022) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2022-4 Annuel - Résultats financiers exercice 2022.pdf (p.17 bilan passif)",
+  "note": "RN part du groupe ; base 278 913 ; base = resultat net de l'ensemble consolide (minoritaires inclus) ; regle : RN et capitaux propres tous deux part du groupe"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2022,
+  "field": "total_capitaux_propres",
+  "value": 743948,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 et p.28, colonne 2022) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2022-4 Annuel - Résultats financiers exercice 2022.pdf (p.17 bilan passif)",
+  "note": "base = total capitaux propres (minoritaires inclus) ; remplace par capitaux propres attribuables aux proprietaires de la societe mere (base 898 524)"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2022,
+  "field": "eps",
+  "value": 235.97,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.25 et p.28, colonne 2022) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2022-4 Annuel - Résultats financiers exercice 2022.pdf (p.17 bilan passif)",
+  "note": "convention post-split 1:10 (1 000 000 000 actions) : RN part du groupe / 1 000 000 000"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2021,
+  "field": "net_income",
+  "value": 211053.554,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.17 : RN QP groupe 211 053 554 kFCFA, colonne 2021) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2022-4 Annuel - Résultats financiers exercice 2022.pdf (p.17 bilan passif, colonne 2021)",
+  "note": "RN part du groupe ; base 252 459 ; base = resultat net de l'ensemble consolide (minoritaires inclus) ; regle : RN et capitaux propres tous deux part du groupe"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2021,
+  "field": "total_capitaux_propres",
+  "value": 671496,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.17 : RN QP groupe 211 053 554 kFCFA, colonne 2021) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2022-4 Annuel - Résultats financiers exercice 2022.pdf (p.17 bilan passif, colonne 2021)",
+  "note": "base = total capitaux propres (minoritaires inclus) ; remplace par capitaux propres attribuables aux proprietaires de la societe mere (base 821 250)"
+ },
+ {
+  "ticker": "SNTS",
+  "year": 2021,
+  "field": "eps",
+  "value": 211.05,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.17 : RN QP groupe 211 053 554 kFCFA, colonne 2021) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SONATEL/2022-4 Annuel - Résultats financiers exercice 2022.pdf (p.17 bilan passif, colonne 2021)",
+  "note": "convention post-split 1:10 (1 000 000 000 actions) : RN part du groupe / 1 000 000 000"
+ }
+]

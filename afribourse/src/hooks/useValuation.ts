@@ -62,9 +62,12 @@ export type EditableAssumptions = {
 
 /** Valeurs de repli quand aucune hypothese n'a encore ete enregistree en base. */
 const FALLBACK: Omit<EditableAssumptions, 'sharesOutstanding'> = {
-  riskFreeRate: 0.065, // proxy souverain UEMOA
-  erp: 0.0821,
-  crp: 0.0349,
+  // Ke = taux sans risque FCFA + β × (prime mature + prime pays) — Damodaran juillet 2026.
+  // Taux sans risque = TPCI 10 ans (5,8 %) − écart de défaut ivoirien (2,40 %). Le serveur
+  // fournit la prime du pays du titre ; ces valeurs (Côte d'Ivoire) ne servent qu'en repli.
+  riskFreeRate: 0.034,
+  erp: 0.042,
+  crp: 0.0372,
   costOfDebt: 0.075,
   costOfDebtOverride: null,
   taxRate: 0.25,
@@ -75,11 +78,13 @@ const FALLBACK: Omit<EditableAssumptions, 'sharesOutstanding'> = {
   gearingTarget: 0.3,
   gearingMaxPlausible: 0.6,
   netDebtOverride: null,
-  weights: { dcf: 0.5, ddm: 0.25, anc: 0.25 },
-  ddmBasis: 'TWO_STAGE',
+  // 40 % DCF, 30 % DDM Gordon, 30 % DDM deux phases : le DDM pese 60 % et retient
+  // la moyenne des deux variantes. L'actif net reste affiche, sans poids.
+  weights: { dcf: 0.4, ddm: 0.6, anc: 0 },
+  ddmBasis: 'AVERAGE',
   dropDcfWhenNegative: true,
   bfrConvergenceYears: 4,
-  seasonalityStat: 'MEAN',
+  seasonalityStat: 'MEDIAN',
   anchorWeight: 1,
   probabilities: { pessimistic: 0.25, base: 0.5, optimistic: 0.25 },
   lookback: 5,
@@ -115,7 +120,15 @@ export const DEFAULT_DELTAS: Record<ScenarioId, Partial<ScenarioDrivers>> = {
 function assumptionsFrom(inputs: ValuationInputs): EditableAssumptions {
   const a = inputs.assumptions;
   const shares = a?.shares_outstanding ?? inputs.stock.sharesOutstanding ?? 0;
-  if (!a) return { ...FALLBACK, sharesOutstanding: shares };
+  if (!a) {
+    return {
+      ...FALLBACK,
+      riskFreeRate: inputs.risklessRate ?? FALLBACK.riskFreeRate,
+      erp: inputs.countryPremium?.erp ?? FALLBACK.erp,
+      crp: inputs.countryPremium?.crp ?? FALLBACK.crp,
+      sharesOutstanding: shares
+    };
+  }
 
   return {
     riskFreeRate: a.risk_free_rate,

@@ -16,7 +16,7 @@ export default function StepProgress({ years, currentStep }: Props) {
           <div key={year} className="flex items-center gap-1.5">
             {idx > 0 && (
               <div className="w-5 h-px relative">
-                <div className="absolute inset-0 bg-gray-200 rounded-full" />
+                <div className="absolute inset-0 bg-slate-200 rounded-full" />
                 {done && <div className="absolute inset-0 bg-amber-400 rounded-full" />}
               </div>
             )}
@@ -27,13 +27,13 @@ export default function StepProgress({ years, currentStep }: Props) {
                     ? 'bg-amber-500 border-amber-500 text-white'
                     : active
                     ? 'bg-white border-amber-500 text-amber-600 shadow-md shadow-amber-200'
-                    : 'bg-white border-gray-300 text-gray-400'
+                    : 'bg-white border-slate-300 text-slate-400'
                 }`}
               >
                 {done ? <Check className="w-3 h-3" /> : idx + 1}
               </div>
               <span className={`text-[9px] font-semibold whitespace-nowrap ${
-                active ? 'text-amber-600' : done ? 'text-gray-500' : 'text-gray-400'
+                active ? 'text-amber-600' : done ? 'text-slate-500' : 'text-slate-400'
               }`}>
                 {year}
               </span>

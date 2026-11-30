@@ -64,10 +64,24 @@ export function utcMinutes(date: Date): number {
   return date.getUTCHours() * 60 + date.getUTCMinutes();
 }
 
-/** Vrai si la date est un jour de cotation (lundi–vendredi). */
+/**
+ * Jours fériés de la BRVM ('YYYY-MM-DD', GMT) : aucune cotation.
+ * Copie de BRVM_HOLIDAYS dans backend/src/config/brvmMarket.ts — à tenir à jour ensemble.
+ */
+export const BRVM_HOLIDAYS: ReadonlySet<string> = new Set<string>([
+  '2024-11-01', '2024-11-15',
+  '2025-01-01', '2025-03-27', '2025-03-31', '2025-04-21', '2025-05-01', '2025-05-29',
+  '2025-08-07', '2025-08-15', '2025-09-04',
+  '2026-03-16', '2026-03-20', '2026-05-01', '2026-05-14', '2026-05-25', '2026-05-27',
+  '2026-12-25',
+  '2027-01-01', '2027-03-29', '2027-05-06', '2027-05-17', '2027-11-01', '2027-11-15', // 29/03 lundi de Pâques, 06/05 Ascension, 17/05 lundi de Pentecôte (le 01/05/2027 est un samedi)
+]);
+
+/** Vrai si la date est un jour de cotation : lundi–vendredi (GMT), hors jour férié. */
 export function isBRVMTradingDay(date: Date): boolean {
   const d = date.getUTCDay(); // 0 = dimanche, 6 = samedi
-  return d !== 0 && d !== 6;
+  if (d === 0 || d === 6) return false;
+  return !BRVM_HOLIDAYS.has(date.toISOString().slice(0, 10));
 }
 
 /**

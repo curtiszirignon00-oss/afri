@@ -21,8 +21,8 @@ export default function RelatedArticles({ articleId, tickers, category }: Props)
     async function load() {
       const ticker = tickers?.[0];
       const urls: string[] = [];
-      if (ticker)   urls.push(`${API_BASE_URL}/news?ticker=${encodeURIComponent(ticker)}&limit=4`);
-      if (category) urls.push(`${API_BASE_URL}/news?category=${encodeURIComponent(category)}&limit=4`);
+      if (ticker)   urls.push(`${API_BASE_URL}/news?ticker=${encodeURIComponent(ticker)}&limit=4&light=1`);
+      if (category) urls.push(`${API_BASE_URL}/news?category=${encodeURIComponent(category)}&limit=4&light=1`);
       if (urls.length === 0) return;
 
       try {
@@ -49,9 +49,9 @@ export default function RelatedArticles({ articleId, tickers, category }: Props)
   if (related.length === 0) return null;
 
   return (
-    <section className="mt-12 pt-8 border-t border-slate-100">
-      <h3 className="text-lg font-bold text-slate-900 mb-5">À lire aussi</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <section className="mt-12 pt-8 border-t border-navy-700/10" aria-labelledby="related-title">
+      <h3 id="related-title" className="text-xl font-extrabold text-navy-700 mb-5">À lire aussi</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-8">
         {related.map(a => (
           <NewsArticleCard
             key={a.id}

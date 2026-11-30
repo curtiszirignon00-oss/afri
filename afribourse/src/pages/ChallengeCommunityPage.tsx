@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Leaderboard } from '../components/challenge/Leaderboard';
 import { useChallengeStatus, useWeeklyStocks, useChallengeStats } from '../hooks/useChallenge';
 import './ChallengeCommunityPage.css';
+import AchievementGlyph from '../components/common/AchievementGlyph';
 
 export default function ChallengeCommunityPage() {
     const navigate = useNavigate();
@@ -35,7 +36,7 @@ export default function ChallengeCommunityPage() {
         <div className="challenge-community-page">
             <header className="page-header">
                 <div className="header-content">
-                    <h1>🏆 Challenge AfriBourse 2026</h1>
+                    <h1>Challenge AfriBourse 2026</h1>
                     <p className="subtitle">
                         Communauté des Investisseurs - Classement en Temps Réel
                     </p>
@@ -61,14 +62,14 @@ export default function ChallengeCommunityPage() {
 
             {/* Section Documents */}
             <section className="documents-section">
-                <h2>📄 Documents Officiels</h2>
+                <h2>Documents Officiels</h2>
                 <div className="documents-grid">
                     <a
                         href="/docs/reglement_challenge_2026.pdf"
                         download
                         className="document-card"
                     >
-                        <span className="doc-icon">📋</span>
+                        <span className="doc-icon"><AchievementGlyph icon="📋" className="w-[1em] h-[1em] inline-block" /></span>
                         <div className="doc-info">
                             <strong>Règlement du Challenge 2026</strong>
                             <small>PDF - Règles et conditions de participation</small>
@@ -86,10 +87,10 @@ export default function ChallengeCommunityPage() {
             {/* Baromètre du Marché */}
             {weeklyStocks && (
                 <section className="market-barometer">
-                    <h2>📊 Baromètre du Marché</h2>
+                    <h2>Baromètre du Marché</h2>
                     <div className="barometer-grid">
                         <div className="top-stocks">
-                            <h3>🚀 Top 3 de la Semaine</h3>
+                            <h3>Top 3 de la Semaine</h3>
                             <div className="stocks-list">
                                 {weeklyStocks.top3.map((stock) => (
                                     <div key={stock.ticker} className="stock-item positive">
@@ -109,7 +110,7 @@ export default function ChallengeCommunityPage() {
                         </div>
 
                         <div className="flop-stocks">
-                            <h3>📉 Flop 3 de la Semaine</h3>
+                            <h3>Flop 3 de la Semaine</h3>
                             <div className="stocks-list">
                                 {weeklyStocks.flop3.map((stock) => (
                                     <div key={stock.ticker} className="stock-item negative">
@@ -134,7 +135,7 @@ export default function ChallengeCommunityPage() {
             {/* Progression personnelle */}
             {challengeStatus && (
                 <section className="personal-progress">
-                    <h2>📈 Votre Progression</h2>
+                    <h2>Votre Progression</h2>
                     <div className="progress-card">
                         <div className="progress-stat">
                             <span className="label">Transactions Validées</span>

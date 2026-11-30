@@ -158,13 +158,13 @@ export default function ProfilePage() {
     // Garde : si c'est "son propre profil" mais pas connecte, rediriger
     if (isOwnProfile && !isLoggedIn) {
         return (
-            <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gray-50">
+            <div className="min-h-[60vh] flex items-center justify-center">
                 <div className="text-center max-w-md mx-auto p-8">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-4">Connexion requise</h2>
-                    <p className="text-gray-600 mb-6">Connectez-vous pour voir votre profil.</p>
+                    <h2 className="text-2xl font-extrabold text-navy-700 mb-3">Connexion requise</h2>
+                    <p className="text-slate-500 mb-6">Connectez-vous pour voir votre profil.</p>
                     <a
                         href="/login"
-                        className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition-colors"
+                        className="inline-block px-6 py-3 bg-brand-500 text-navy-900 rounded-lg hover:bg-brand-600 hover:text-white font-bold transition-colors"
                     >
                         Se connecter
                     </a>
@@ -175,8 +175,8 @@ export default function ProfilePage() {
 
     if (isLoading) {
         return (
-            <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gray-50">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            <div className="min-h-[60vh] flex items-center justify-center">
+                <Loader2 className="w-7 h-7 animate-spin text-brand-500" />
             </div>
         );
     }
@@ -184,15 +184,15 @@ export default function ProfilePage() {
     // Gestion des erreurs : profil d'un autre utilisateur introuvable
     if (!isOwnProfile && (errorOther || !otherUserProfile)) {
         return (
-            <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center bg-gray-50">
+            <div className="min-h-[60vh] flex items-center justify-center">
                 <div className="text-center max-w-md mx-auto p-8">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-4">Profil non trouve</h2>
-                    <p className="text-gray-600 mb-6">
+                    <h2 className="text-2xl font-extrabold text-navy-700 mb-3">Profil introuvable</h2>
+                    <p className="text-slate-500 mb-6">
                         Ce profil n'existe pas ou n'est pas accessible.
                     </p>
                     <button
                         onClick={() => navigate(-1)}
-                        className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition-colors"
+                        className="inline-block px-6 py-3 bg-navy-700 text-white rounded-lg hover:bg-navy-800 font-semibold transition-colors"
                     >
                         Retour
                     </button>
@@ -211,7 +211,7 @@ export default function ProfilePage() {
             email: userProfile?.email || 'user@africbourse.com',
             created_at: investorProfile?.created_at || new Date().toISOString(),
             investorProfile: investorProfile,
-            achievements: myAchievements?.data || [],
+            achievements: myAchievements || [],
             stats: {
                 followers_count: investorProfile?.followers_count || 0,
                 following_count: investorProfile?.following_count || 0,
@@ -286,7 +286,7 @@ export default function ProfilePage() {
           <meta property="og:image"       content={profileData.profile?.username ? `${import.meta.env.VITE_API_URL || 'https://api.africbourse.com/api'}/og/image/profile/${profileData.profile.username}` : "https://www.africbourse.com/images/logo_afribourse.png"}/>
           <meta name="twitter:card"       content="summary_large_image"/>
         </Helmet>
-        <div className="min-h-[calc(100vh-5rem)] bg-gray-50">
+        <div className="min-h-[calc(100vh-5rem)] pb-24">
             {/* Profile Header (bouton Retour intégré dans la bannière) */}
             <ProfileHeader
                 profile={profileData}
@@ -320,10 +320,10 @@ export default function ProfilePage() {
                 }}
             />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Left Column - Investor DNA & Stats */}
-                    <div className="lg:col-span-1 space-y-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-x-12">
+                    {/* Colonne gauche : blocs sans cartes, séparés par des filets */}
+                    <aside className="divide-y divide-navy-700/10">
                         {/* Progression Stats (XP, Level, Streak, Portfolio) */}
                         <ProfileStats
                             profile={profileData}
@@ -392,14 +392,14 @@ export default function ProfilePage() {
                             <>
                                 {/* Streak Freezes */}
                                 {streakData && streakData.streak_freezes > 0 && (
-                                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                                    <div className="py-6">
                                         <div className="flex items-center gap-3 mb-4">
-                                            <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                                                <Snowflake className="w-5 h-5 text-blue-600" />
+                                            <div className="w-9 h-9 bg-navy-700 rounded-lg flex items-center justify-center">
+                                                <Snowflake className="w-4 h-4 text-brand-400" aria-hidden="true" />
                                             </div>
                                             <div>
-                                                <h3 className="font-semibold text-gray-900">Protection Streak</h3>
-                                                <p className="text-sm text-gray-500">
+                                                <h3 className="font-extrabold text-navy-700">Protection de la série</h3>
+                                                <p className="text-xs text-slate-500">
                                                     {streakData.streak_freezes} freeze{streakData.streak_freezes > 1 ? 's' : ''} disponible{streakData.streak_freezes > 1 ? 's' : ''}
                                                 </p>
                                             </div>
@@ -413,22 +413,22 @@ export default function ProfilePage() {
 
                                 {/* Recent Achievements */}
                                 {myAchievements && myAchievements.length > 0 && (
-                                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                                    <div className="py-6">
                                         <div className="flex items-center justify-between mb-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center">
-                                                    <Trophy className="w-5 h-5 text-amber-600" />
+                                                <div className="w-9 h-9 bg-navy-700 rounded-lg flex items-center justify-center">
+                                                    <Trophy className="w-4 h-4 text-brand-400" aria-hidden="true" />
                                                 </div>
                                                 <div>
-                                                    <h3 className="font-semibold text-gray-900">Mes Badges</h3>
-                                                    <p className="text-sm text-gray-500">
+                                                    <h3 className="font-extrabold text-navy-700">Mes badges</h3>
+                                                    <p className="text-xs text-slate-500">
                                                         {myAchievements.length} badge{myAchievements.length > 1 ? 's' : ''} débloqués · top 3 les plus rares
                                                     </p>
                                                 </div>
                                             </div>
                                             <button
                                                 onClick={() => navigate('/achievements')}
-                                                className="text-sm text-amber-600 hover:text-amber-700 font-medium"
+                                                className="text-xs font-semibold text-navy-700 hover:text-brand-700"
                                             >
                                                 Voir tout
                                             </button>
@@ -439,7 +439,7 @@ export default function ProfilePage() {
                                                     key={ua.id}
                                                     type="button"
                                                     onClick={() => setDetailBadge({ achievement: ua.achievement, unlockedDate: ua.unlocked_at })}
-                                                    className="w-full text-left rounded-xl cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 motion-reduce:transition-none"
+                                                    className="w-full text-left rounded-xl cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 motion-reduce:transition-none"
                                                     aria-label={`Voir le détail du badge ${ua.achievement.name}`}
                                                 >
                                                     <AchievementCard
@@ -456,7 +456,7 @@ export default function ProfilePage() {
                                         {myAchievements.length > 3 && (
                                             <button
                                                 onClick={() => navigate('/achievements')}
-                                                className="w-full mt-4 py-2 text-sm text-gray-600 hover:text-gray-800 bg-gray-50 rounded-lg"
+                                                className="w-full mt-4 py-2 text-sm font-semibold text-navy-700 hover:text-brand-700 border-t border-navy-700/10"
                                             >
                                                 +{myAchievements.length - 3} autres badges
                                             </button>
@@ -466,15 +466,15 @@ export default function ProfilePage() {
 
                                 {/* Empty state badges : aucun badge encore débloqué */}
                                 {(!myAchievements || myAchievements.length === 0) && (
-                                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
-                                        <div className="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                                            <Trophy className="w-6 h-6 text-amber-600" />
+                                    <div className="py-6 text-center">
+                                        <div className="w-12 h-12 bg-navy-700 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                                            <Trophy className="w-6 h-6 text-brand-400" aria-hidden="true" />
                                         </div>
-                                        <p className="text-sm font-medium text-gray-900">Aucun badge pour l'instant</p>
-                                        <p className="text-xs text-gray-500 mt-1">Termine ton premier quiz pour débloquer ton premier badge.</p>
+                                        <p className="text-sm font-bold text-navy-700">Aucun badge pour l'instant</p>
+                                        <p className="text-xs text-slate-500 mt-1">Termine ton premier quiz pour débloquer ton premier badge.</p>
                                         <button
                                             onClick={() => navigate('/learn')}
-                                            className="mt-3 inline-flex items-center gap-1 text-sm text-amber-600 hover:text-amber-700 font-medium cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
+                                            className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-navy-700 hover:text-brand-700 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                                         >
                                             Commencer un quiz →
                                         </button>
@@ -496,42 +496,42 @@ export default function ProfilePage() {
 
                         {/* Mes Certificats — uniquement sur son propre profil */}
                         {isOwnProfile && isLoggedIn && (
-                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <div className="py-6">
                                 <MyCertificates />
                             </div>
                         )}
 
                         {/* Create Community Button - Only for own profile */}
                         {isOwnProfile && (
-                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <div className="py-6">
                                 <div className="flex items-center gap-3 mb-4">
-                                    <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center">
-                                        <Users className="w-5 h-5 text-indigo-600" />
+                                    <div className="w-9 h-9 bg-navy-700 rounded-lg flex items-center justify-center">
+                                        <Users className="w-4 h-4 text-brand-400" aria-hidden="true" />
                                     </div>
                                     <div>
-                                        <h3 className="font-semibold text-gray-900">Communautés</h3>
-                                        <p className="text-sm text-gray-500">Créez votre propre communauté</p>
+                                        <h3 className="font-extrabold text-navy-700">Communautés</h3>
+                                        <p className="text-xs text-slate-500">Créez votre propre communauté</p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => setShowCreateCommunityModal(true)}
-                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors font-medium"
+                                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-brand-500 text-navy-900 rounded-xl hover:bg-brand-600 hover:text-white transition-colors font-bold"
                                 >
                                     <Plus className="w-5 h-5" />
                                     Créer une communauté
                                 </button>
                                 <button
                                     onClick={() => navigate('/communities')}
-                                    className="w-full flex items-center justify-center gap-2 px-4 py-2 mt-3 text-indigo-600 bg-indigo-50 rounded-xl hover:bg-indigo-100 transition-colors text-sm font-medium"
+                                    className="w-full flex items-center justify-center gap-2 px-4 py-2 mt-2 text-navy-700 border border-navy-700/15 rounded-xl hover:border-brand-500 transition-colors text-sm font-semibold"
                                 >
                                     Voir toutes les communautés
                                 </button>
                             </div>
                         )}
-                    </div>
+                    </aside>
 
-                    {/* Right Column - Activity Feed */}
-                    <div className="lg:col-span-2">
+                    {/* Fil de publications */}
+                    <div className="min-w-0 pt-6 lg:pt-6 border-t border-navy-700/10 lg:border-t-0 mt-2 lg:mt-0">
                         <ActivityFeed
                             userId={profileData.id}
                             isOwnProfile={isOwnProfile}

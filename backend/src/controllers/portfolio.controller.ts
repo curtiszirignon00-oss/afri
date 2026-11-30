@@ -11,6 +11,7 @@ import * as streakService from '../services/streak.service';
 import * as achievementService from '../services/achievement.service';
 import * as weeklyChallengeService from '../services/weekly-challenge.service';
 import { prisma } from '../config/database';
+import { cacheGet, cacheSet, cacheDelete, portfolioHistoryCacheKey } from '../services/cache.service';
 // Audit logging
 import { writeAuditLog, getClientIp, getUserAgent } from '../services/audit.service';
 
@@ -50,7 +51,19 @@ export async function getMyPortfolio(req: Request, res: Response, next: NextFunc
     if (!portfolio) {
       return res.status(404).json({ message: 'Portefeuille non trouvé' });
     }
-    return res.status(200).json(portfolio);
+
+    // Titres détenus mais radiés de la cote : absents de la liste /stocks (titres actifs
+    // seulement). On joint leur dernier cours pour que la position reste visible et
+    // comptée dans la valeur totale, comme dans le classement.
+    const heldTickers = ((portfolio as any).positions ?? []).map((p: { stock_ticker: string }) => p.stock_ticker);
+    const inactive_stocks = heldTickers.length
+      ? await prisma.stock.findMany({
+          where: { symbol: { in: heldTickers }, is_active: false },
+          select: { id: true, symbol: true, company_name: true, sector: true, logo_url: true, current_price: true, previous_close: true, is_active: true },
+        })
+      : [];
+
+    return res.status(200).json({ ...portfolio, inactive_stocks });
 
   } catch (error) {
     return next(error);
@@ -69,8 +82,11 @@ export async function createMyPortfolio(req: Request, res: Response, next: NextF
       return res.status(400).json({ message: 'Un portefeuille existe déjà pour cet utilisateur' });
     }
 
-    const portfolioData = req.body;
-    const newPortfolio = await portfolioService.createPortfolio(userId, portfolioData);
+    // Seul le nom vient de la requête : solde de départ, type de portefeuille et
+    // propriétaire sont fixés par le serveur (le portefeuille Concours se crée à
+    // l'inscription au challenge, pas ici).
+    const rawName = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 60) : '';
+    const newPortfolio = await portfolioService.createPortfolio(userId, rawName ? { name: rawName } : {});
     return res.status(201).json(newPortfolio);
 
   } catch (error) {
@@ -87,15 +103,17 @@ export async function buyStock(req: Request, res: Response, next: NextFunction) 
       return res.status(401).json({ message: 'Non autorisé' });
     }
 
-    const { stockTicker, quantity, pricePerShare, walletType, wallet_type } = req.body;
+    const { stockTicker, quantity, walletType, wallet_type } = req.body;
     const targetWallet = (walletType || wallet_type || 'SANDBOX') as 'SANDBOX' | 'CONCOURS';
 
-    if (!stockTicker || !quantity || !pricePerShare || quantity <= 0 || pricePerShare <= 0) {
-      return res.status(400).json({ message: 'Données d\'achat invalides (ticker, quantité, prix)' });
+    if (!stockTicker || !quantity || quantity <= 0) {
+      return res.status(400).json({ message: 'Données d\'achat invalides (ticker, quantité)' });
     }
 
-    // Call service with wallet_type
-    const result = await portfolioService.buyStock(userId, stockTicker, quantity, pricePerShare, targetWallet);
+    // L'ordre est exécuté au dernier cours du serveur ; le prix envoyé par le client est ignoré
+    const result = await portfolioService.buyStock(userId, stockTicker, quantity, targetWallet);
+    await cacheDelete(portfolioHistoryCacheKey(userId, targetWallet));
+    const pricePerShare = result.transaction.price_per_share;
 
     // Si wallet CONCOURS, mettre à jour l'éligibilité (unique ticker count)
     if (targetWallet === 'CONCOURS') {
@@ -183,15 +201,17 @@ export async function sellStock(req: Request, res: Response, next: NextFunction)
       return res.status(401).json({ message: 'Non autorisé' });
     }
 
-    const { stockTicker, quantity, pricePerShare, walletType, wallet_type } = req.body;
+    const { stockTicker, quantity, walletType, wallet_type } = req.body;
     const targetWallet = (walletType || wallet_type || 'SANDBOX') as 'SANDBOX' | 'CONCOURS';
 
-    if (!stockTicker || !quantity || !pricePerShare || quantity <= 0 || pricePerShare <= 0) {
-      return res.status(400).json({ message: 'Données de vente invalides (ticker, quantité, prix)' });
+    if (!stockTicker || !quantity || quantity <= 0) {
+      return res.status(400).json({ message: 'Données de vente invalides (ticker, quantité)' });
     }
 
-    // Call service with wallet_type
-    const result = await portfolioService.sellStock(userId, stockTicker, quantity, pricePerShare, targetWallet);
+    // L'ordre est exécuté au dernier cours du serveur ; le prix envoyé par le client est ignoré
+    const result = await portfolioService.sellStock(userId, stockTicker, quantity, targetWallet);
+    await cacheDelete(portfolioHistoryCacheKey(userId, targetWallet));
+    const pricePerShare = result.transaction.price_per_share;
 
     // ========== GAMIFICATION TRIGGERS ==========
     let xpGained = 0;
@@ -288,7 +308,15 @@ export async function getPortfolioHistory(req: Request, res: Response, next: Nex
     // Support pour le multi-wallet
     const walletType = req.query.wallet_type as string | undefined;
 
+    // Courbe recalculée au plus une fois par quart d'heure (rythme des relevés de cours) ;
+    // le cache est vidé par tout ce qui modifie le portefeuille (invalidatePortfolioHistory).
+    const cacheKey = portfolioHistoryCacheKey(userId, walletType);
+    const cached = await cacheGet<{ date: string; value: number }[]>(cacheKey);
+    if (cached && cached.length > 0) return res.status(200).json(cached);
+
     const historyData = await portfolioService.getPortfolioHistory(userId, walletType);
+    // Pas de cache pour une courbe vide (portefeuille pas encore créé, ex. avant l'inscription au challenge)
+    if (Array.isArray(historyData) && historyData.length > 0) await cacheSet(cacheKey, historyData, 900);
     return res.status(200).json(historyData);
 
   } catch (error) {

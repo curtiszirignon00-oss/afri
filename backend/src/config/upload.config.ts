@@ -57,7 +57,7 @@ export interface PersistedFile {
 export async function persistFile(file: Express.Multer.File, subdir: UploadSubdir): Promise<PersistedFile> {
     const ext = MIME_TO_EXT[file.mimetype] ?? (
         file.mimetype === 'application/pdf' ? '.pdf'
-            : file.mimetype === 'text/html' ? '.html'
+            : (file.mimetype === 'text/html' || file.mimetype === 'application/xhtml+xml') ? '.html'
                 : ''
     );
     const filename = `${uuidv4()}${ext}`;
@@ -256,6 +256,49 @@ export const deleteFile = async (filePathOrUrl: string): Promise<void> => {
         }
     }
 };
+
+// ============================================================
+// Fichiers HTML de confiance (contenus riches des communautés)
+// ============================================================
+// Le serveur relit ces fichiers pour les rendre inline : on n'accepte donc QUE des
+// fichiers produits par notre propre upload (R2 ou /uploads du backend), jamais une
+// URL arbitraire (sinon : requêtes serveur vers des hôtes internes + HTML tiers injecté).
+const TRUSTED_HTML_PATH_RE = /^\/(?:uploads\/)?docs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.html$/i;
+
+function trustedHtmlBases(): URL[] {
+    const rawBackend = process.env.BACKEND_URL || 'http://localhost:3001';
+    const backend = /^https?:\/\//i.test(rawBackend) ? rawBackend : `https://${rawBackend}`;
+    // HTML_TRUSTED_ORIGINS : origines supplémentaires (ex. ancien domaine R2), séparées par des virgules
+    const extra = (process.env.HTML_TRUSTED_ORIGINS || '').split(',').map((s) => s.trim());
+    const bases: URL[] = [];
+    for (const raw of [R2_PUBLIC_URL, backend, ...extra]) {
+        if (!raw) continue;
+        try {
+            bases.push(new URL(raw));
+        } catch {
+            // base mal formée : ignorée
+        }
+    }
+    return bases;
+}
+
+/** true si l'URL désigne un fichier HTML issu de notre propre upload (docs/<uuid>.html). */
+export function isTrustedHtmlUploadUrl(input: unknown): input is string {
+    if (typeof input !== 'string' || input.length > 500) return false;
+    let url: URL;
+    try {
+        url = new URL(input);
+    } catch {
+        return false;
+    }
+    if (url.username || url.password || url.search || url.hash) return false;
+    return trustedHtmlBases().some((base) => {
+        if (url.origin !== base.origin) return false;
+        const prefix = base.pathname.replace(/\/+$/, '');
+        if (prefix && !url.pathname.startsWith(`${prefix}/`)) return false;
+        return TRUSTED_HTML_PATH_RE.test(url.pathname.slice(prefix.length));
+    });
+}
 
 // Fonction pour extraire le chemin du fichier depuis l'URL (compat ascendante)
 export const getFilePathFromUrl = (url: string): string | null => {

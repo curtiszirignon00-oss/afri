@@ -308,7 +308,7 @@ export default function RealPortfolioImportPage() {
         </button>
 
         <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-300/90">Portefeuille réel</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-400/90">Portefeuille réel</p>
           <h1 className="mt-1 text-2xl md:text-3xl font-bold">{existing ? 'Importer des lignes' : 'Importer mon portefeuille réel'}</h1>
           <p className="mt-1 text-white/65">
             Chaque ligne est contrôlée contre l'historique BRVM (cotation à la date, fourchette du jour, splits). Rien n'est enregistré tant qu'une ligne ⛔ subsiste.
@@ -317,13 +317,13 @@ export default function RealPortfolioImportPage() {
 
         {draftOffer && step !== 'review' && (
           <div className="glass-card flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl p-4">
-            <History className="w-5 h-5 text-orange-300 shrink-0" />
+            <History className="w-5 h-5 text-brand-400 shrink-0" />
             <p className="flex-1 text-sm text-white/85">
               Vous avez un import en cours : <strong>{draftOffer.rows.length} ligne(s)</strong>, enregistré le {new Date(draftOffer.savedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.
             </p>
             <div className="flex gap-2">
               <button onClick={discardDraft} className="px-3 py-1.5 rounded-full text-sm text-white/70 hover:bg-white/10">Effacer</button>
-              <button onClick={() => restoreDraft(draftOffer)} className="px-4 py-1.5 rounded-full bg-white text-stone-900 text-sm font-semibold hover:bg-white/90">Reprendre</button>
+              <button onClick={() => restoreDraft(draftOffer)} className="px-4 py-1.5 rounded-full bg-white text-navy-900 text-sm font-semibold hover:bg-white/90">Reprendre</button>
             </div>
           </div>
         )}
@@ -344,10 +344,10 @@ export default function RealPortfolioImportPage() {
             <button
               key={m}
               onClick={() => { changeMode(m); if (step === 'mode') setStep('source'); }}
-              className={`glass-card text-left rounded-3xl p-5 transition-all hover:-translate-y-0.5 ${mode === m && step !== 'mode' ? '!border-orange-300/60 ring-1 ring-orange-300/40' : 'hover:!border-white/30'}`}
+              className={`glass-card text-left rounded-3xl p-5 transition-all hover:-translate-y-0.5 ${mode === m && step !== 'mode' ? '!border-brand-200/60 ring-1 ring-brand-500/40' : 'hover:!border-white/30'}`}
             >
               <div className="flex items-center gap-3">
-                <span className={`p-2 rounded-full border ${mode === m && step !== 'mode' ? 'bg-white text-stone-900 border-white' : 'bg-white/10 text-orange-200 border-white/15'}`}><Icon className="w-5 h-5" /></span>
+                <span className={`p-2 rounded-full border ${mode === m && step !== 'mode' ? 'bg-white text-navy-900 border-white' : 'bg-white/10 text-brand-400 border-white/15'}`}><Icon className="w-5 h-5" /></span>
                 <span className="text-lg font-semibold">{title}</span>
               </div>
               <p className="mt-2 text-sm text-white/65">{text}</p>
@@ -373,16 +373,16 @@ export default function RealPortfolioImportPage() {
             <div
               onDragOver={e => e.preventDefault()}
               onDrop={e => { e.preventDefault(); onDocument(e.dataTransfer.files?.[0]); }}
-              className="glass-card relative sm:col-span-3 lg:col-span-1 rounded-3xl p-6 text-center !border-orange-300/40"
+              className="glass-card relative sm:col-span-3 lg:col-span-1 rounded-3xl p-6 text-center !border-brand-200/40"
             >
-              <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-400 text-stone-900 text-[11px] font-bold uppercase tracking-wide">
+              <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-400 text-navy-900 text-[11px] font-bold uppercase tracking-wide">
                 <Sparkles className="w-3 h-3" /> Le plus simple
               </span>
-              <ScanText className="w-8 h-8 mx-auto text-orange-300" />
+              <ScanText className="w-8 h-8 mx-auto text-brand-400" />
               <p className="mt-2 font-semibold">Photo, capture ou PDF</p>
               <p className="text-sm text-white/65">Votre relevé SGI ou une capture de votre appli : le tableau est lu automatiquement, puis vérifié ligne par ligne.</p>
               <input ref={docRef} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="hidden" onChange={e => onDocument(e.target.files?.[0])} />
-              <button disabled={reading} onClick={() => docRef.current?.click()} className="mt-4 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white text-stone-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/20 disabled:opacity-60">
+              <button disabled={reading} onClick={() => docRef.current?.click()} className="mt-4 inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white text-navy-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/20 disabled:opacity-60">
                 {reading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {reading ? 'Lecture en cours…' : 'Choisir une image ou un PDF'}
               </button>
               <p className="mt-3 text-[11px] text-white/50">Lecture par l'IA de SIMBA. AfriBourse ne conserve pas le document. PDF scanné : envoyez plutôt une photo.</p>
@@ -392,7 +392,7 @@ export default function RealPortfolioImportPage() {
               onDrop={e => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}
               className="glass-card rounded-3xl p-6 text-center !border-dashed !border-white/30"
             >
-              <FileSpreadsheet className="w-8 h-8 mx-auto text-orange-300" />
+              <FileSpreadsheet className="w-8 h-8 mx-auto text-brand-400" />
               <p className="mt-2 font-semibold">Fichier CSV ou Excel</p>
               <p className="text-sm text-white/65">Export de votre SGI ou tableur personnel (2 Mo max). Colonnes reconnues automatiquement.</p>
               <input ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.xls,.ods" className="hidden" onChange={e => onFile(e.target.files?.[0])} />
@@ -401,7 +401,7 @@ export default function RealPortfolioImportPage() {
               </button>
             </div>
             <div className="glass-card rounded-3xl p-6 text-center">
-              <PencilLine className="w-8 h-8 mx-auto text-orange-300" />
+              <PencilLine className="w-8 h-8 mx-auto text-brand-400" />
               <p className="mt-2 font-semibold">Saisie manuelle</p>
               <p className="text-sm text-white/65">Quelques lignes ? Saisissez-les directement, la vérification se fait au fil de la frappe.</p>
               <button onClick={startManual} className="glass-pill mt-4 px-5 py-2 rounded-full font-medium hover:bg-white/20">Saisir mes lignes</button>
@@ -459,7 +459,7 @@ export default function RealPortfolioImportPage() {
             </div>
             <div className="flex flex-wrap gap-2 justify-end">
               <button onClick={() => { setTable(null); setStep('source'); }} className="glass-pill px-4 py-2 rounded-full text-sm hover:bg-white/20">Autre fichier</button>
-              <button disabled={!mappingReady || busy} onClick={applyMapping} className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white text-stone-900 text-sm font-semibold hover:bg-white/90 disabled:opacity-40">
+              <button disabled={!mappingReady || busy} onClick={applyMapping} className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white text-navy-900 text-sm font-semibold hover:bg-white/90 disabled:opacity-40">
                 {busy && <Loader2 className="w-4 h-4 animate-spin" />} Vérifier les lignes
               </button>
             </div>
@@ -519,7 +519,7 @@ export default function RealPortfolioImportPage() {
               <button
                 disabled={!canCommit || busy}
                 onClick={commit}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-stone-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/25 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-navy-900 font-semibold hover:bg-white/90 shadow-lg shadow-black/25 disabled:opacity-40 disabled:cursor-not-allowed"
                 title={!canCommit ? 'Corrigez les lignes ⛔ pour enregistrer' : undefined}
               >
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}

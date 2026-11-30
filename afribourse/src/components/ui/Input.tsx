@@ -32,13 +32,13 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     const inputType = isPasswordInput && showPassword ? 'text' : type;
 
     const inputClasses = `
-      w-full px-4 py-2 border rounded-lg
-      focus:outline-none focus:ring-2 focus:ring-blue-500
+      w-full px-4 py-2.5 border rounded-lg text-base text-navy-900 placeholder-slate-400
+      focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500
       transition-colors
-      ${error ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'}
+      ${error ? 'border-red-500 focus:ring-red-500' : 'border-navy-700/20'}
       ${icon ? 'pl-10' : ''}
       ${isPasswordInput ? 'pr-10' : ''}
-      ${props.disabled ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'}
+      ${props.disabled ? 'bg-slate-100 cursor-not-allowed' : 'bg-white'}
       ${className}
     `.trim().replace(/\s+/g, ' ');
 
@@ -47,14 +47,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-gray-700 mb-1"
+            className="block text-sm font-semibold text-navy-700 mb-1"
           >
             {label}
           </label>
         )}
         <div className="relative">
           {icon && (
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
               {icon}
             </div>
           )}
@@ -69,7 +69,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+              className="absolute right-1 top-1/2 transform -translate-y-1/2 p-2 text-slate-400 hover:text-navy-700 focus:outline-none"
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
               tabIndex={-1}
             >
               {showPassword ? (
@@ -84,7 +85,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           <p className="mt-1 text-sm text-red-600">{error}</p>
         )}
         {helperText && !error && (
-          <p className="mt-1 text-sm text-gray-500">{helperText}</p>
+          <p className="mt-1 text-sm text-slate-500">{helperText}</p>
         )}
       </div>
     );

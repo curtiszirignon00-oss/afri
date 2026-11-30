@@ -5,6 +5,8 @@
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
+    /* Copie corrigée de la librairie de dessin (voir vite.config.ts) */
+    "paths": { "lightweight-charts-line-tools": ["./vendor/lightweight-charts-line-tools/index.d.ts"] },
 
     /* Bundler mode */
     "moduleResolution": "bundler",

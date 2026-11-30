@@ -2,7 +2,11 @@ import { log } from '../config/logger';
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { getAISummary } from '../ai/aiAnalytics.service';
+import { getUsageSummary } from '../ai/usageLog';
+import { getRouterState } from '../ai/providers';
+import { getAIHealth } from '../ai/aiHealth';
 import { sendWebinarLaunchEmail } from '../services/email.service';
+import { getFormationFunnel } from '../services/formationFunnel.service';
 
 interface AuthRequest extends Request {
   user?: {
@@ -110,6 +114,21 @@ export const getPremiumIntents = async (req: AuthRequest, res: Response) => {
  * avant l'appel PawaPay : on capture donc le lead même si le paiement n'aboutit pas.
  * (admin uniquement)
  */
+/**
+ * Entonnoir de la page /formation et prospects à relancer (admin uniquement).
+ * Recoupe visites (PageView), étapes (UserActionTracking formation_*) et paiements.
+ */
+export const getFormationFunnelAdmin = async (req: AuthRequest, res: Response) => {
+  try {
+    const days = Math.min(Math.max(parseInt(String(req.query.days ?? '30'), 10) || 30, 1), 180);
+    const funnel = await getFormationFunnel(days);
+    return res.status(200).json({ success: true, data: funnel });
+  } catch (error) {
+    log.error('Erreur getFormationFunnelAdmin:', error);
+    return res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+};
+
 export const getFormationLeads = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user?.id;
@@ -408,6 +427,44 @@ export const getAIFeedbackStats = async (req: AuthRequest, res: Response) => {
         feedback: { total, positive, negative, satisfactionRate, byEndpoint, dailyTrend },
         aiSummary,
       },
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: 'Erreur serveur' });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────
+// GET /api/admin/ai-usage?days=14
+// Consommation IA : tokens par jour / modèle / fonction, relais, quotas restants
+// ─────────────────────────────────────────────────────────────────
+export const getAIUsage = async (req: AuthRequest, res: Response) => {
+  try {
+    const daysRaw = parseInt((req.query.days as string) ?? '14', 10);
+    const days = Number.isFinite(daysRaw) && daysRaw > 0 && daysRaw <= 90 ? daysRaw : 14;
+    const usage = await getUsageSummary(days);
+
+    // Contrôle des chiffres : réponses de chat dont au moins un nombre est introuvable dans les données fournies
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const calls = await prisma.userActionTracking.findMany({
+      where: { action_type: 'ai_call', created_at: { gte: since } },
+      select: { metadata: true, created_at: true },
+      orderBy: { created_at: 'desc' },
+    });
+    const checked = calls.filter((c) => typeof ((c.metadata ?? {}) as any).numbersCited === 'number');
+    const flagged = checked.filter((c) => ((c.metadata as any).numbersUngrounded ?? 0) > 0);
+    const grounding = {
+      checked: checked.length,
+      flagged: flagged.length,
+      recent: flagged.slice(0, 8).map((c) => {
+        const m = c.metadata as any;
+        return { at: c.created_at, endpoint: m.endpoint, model: m.model, question: m.question, numbers: m.ungroundedSample };
+      }),
+    };
+
+    return res.json({
+      success: true,
+      // live : état en mémoire de CETTE instance du serveur (remis à zéro à chaque redémarrage)
+      data: { ...usage, grounding, live: getRouterState(), health: getAIHealth() },
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Erreur serveur' });

@@ -10,7 +10,7 @@
  *   → Performance         : tous les jours à 09h05  — détecte les franchissements de paliers
  */
 
-import cron from 'node-cron';
+import cron, { runAfterStartup } from './scheduler';
 import prisma from '../config/prisma';
 import { log } from '../config/logger';
 import {
@@ -441,7 +441,7 @@ log.info('[EMAIL-AUTO] Planifié — Segments: lundi 09h00 · Performance: quoti
 // ─── Envoi immédiat au démarrage du serveur ───────────────────────────────────
 // Délai de 30s pour laisser le serveur et la DB se stabiliser
 
-setTimeout(() => {
+runAfterStartup(() => {
   log.info('[EMAIL-AUTO] Démarrage serveur — lancement immédiat des segments (B · C · D)');
   runAllSegments().then(() => {
     log.info('[EMAIL-AUTO] Segments terminés — lancement des emails performance');

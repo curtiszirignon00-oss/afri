@@ -8,7 +8,7 @@
  * - 03h00 1er du mois: Nettoyage des anciennes activités (cleanOldActivities)
  */
 
-import cron from 'node-cron';
+import cron from './scheduler';
 import { prisma } from '../config/database';
 import * as streakService from '../services/streak.service';
 import * as achievementService from '../services/achievement.service';

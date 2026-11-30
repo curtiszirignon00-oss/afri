@@ -40,22 +40,44 @@ export const DRAWING_TOOLS: Record<string, DrawingToolMeta> = {
   Rectangle:       { label: 'Rectangle',           points:  2, family: 'shape', shapeKey: 'rectangle'  },
   Circle:          { label: 'Cercle',              points:  2, family: 'shape', shapeKey: 'circle'     },
   Triangle:        { label: 'Triangle',            points:  3, family: 'shape', shapeKey: 'triangle'   },
-  PriceRange:      { label: 'Mesure de prix',      points:  2, family: 'shape', shapeKey: 'priceRange' },
+  PriceRange:      { label: 'Mesure (prix et durée)', points: 2, family: 'shape', shapeKey: 'priceRange' },
   Highlighter:     { label: 'Surbrillance',        points: -1, family: 'line', gesture: 'drag' },
   Brush:           { label: 'Pinceau libre',       points: -1, family: 'line', gesture: 'drag' },
   FibExtension:    { label: 'Fibonacci étendu',    points:  2, family: 'line' },
   FibFan:          { label: 'Éventail de Fibonacci', points: 2, family: 'line' },
   FibTimeZones:    { label: 'Zones temporelles Fib.', points: 2, family: 'line' },
   FibArcs:         { label: 'Arcs de Fibonacci',  points:  2, family: 'line' },
+  GannFan:         { label: 'Éventail de Gann',    points:  2, family: 'line' },
+  Pitchfork:       { label: 'Fourchette d\'Andrews', points: 3, family: 'line' },
+  RegressionChannel: { label: 'Canal de régression', points: 2, family: 'line' },
+  Position:        { label: 'Position (objectif / stop)', points: 3, family: 'line' },
   Text:            { label: 'Texte',               points:  1, family: 'text' },
   Callout:         { label: 'Bulle de texte',      points:  2, family: 'line' },
+  ArrowMarkUp:     { label: 'Marque haussière ▲',  points:  1, family: 'text' },
+  ArrowMarkDown:   { label: 'Marque baissière ▼',  points:  1, family: 'text' },
+};
+
+/** Marques fléchées : un texte d'un caractère, posé en un clic (outil « Text » de la librairie) */
+export const ARROW_MARKS: Record<string, { glyph: string; color: string }> = {
+  ArrowMarkUp:   { glyph: '▲', color: '#16a34a' },
+  ArrowMarkDown: { glyph: '▼', color: '#dc2626' },
 };
 
 export const getToolLabel = (toolType: string): string =>
   DRAWING_TOOLS[toolType]?.label ?? toolType;
 
+/** Consignes propres aux outils dont l'ordre des clics compte */
+const SPECIFIC_HINTS: Record<string, string> = {
+  Position: 'Cliquez le prix d\'entrée, puis l\'objectif, puis le stop.',
+  Pitchfork: 'Cliquez le pivot, puis les deux extrémités du mouvement.',
+  RegressionChannel: 'Cliquez le début, puis la fin de la période à analyser.',
+  GannFan: 'Cliquez le pivot, puis un point qui définit la pente 1×1.',
+  PriceRange: 'Cliquez le point de départ, puis le point d\'arrivée : variation, % et durée s\'affichent.',
+};
+
 /** Consigne affichée pendant le placement d'un tracé */
 export function getPlacementHint(toolType: string): string {
+  if (SPECIFIC_HINTS[toolType]) return SPECIFIC_HINTS[toolType];
   const meta = DRAWING_TOOLS[toolType];
   if (!meta) return 'Cliquez sur le graphique pour placer le tracé.';
   if (meta.gesture === 'drag') return 'Maintenez le clic et faites glisser pour dessiner.';
@@ -240,6 +262,11 @@ export interface DrawingsSnapshot {
   tools: string;
   /** [idAncre, groupe][] */
   groups: [string, FibGroupData][];
+  /**
+   * Tracés du panneau d'indicateurs, par jeu d'oscillateurs affichés (« rsi », « rsi+mfi »…) :
+   * un tracé posé sur l'échelle du RSI n'a pas de sens sur celle de l'OBV.
+   */
+  osc?: Record<string, string>;
 }
 
 export const EMPTY_SNAPSHOT: DrawingsSnapshot = { tools: '[]', groups: [] };
@@ -254,7 +281,8 @@ export function parseSnapshot(raw: string | null | undefined): DrawingsSnapshot 
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) return { tools: raw, groups: [] };   // ancien format
     if (parsed && typeof parsed.tools === 'string') {
-      return { tools: parsed.tools, groups: Array.isArray(parsed.groups) ? parsed.groups : [] };
+      const osc = parsed.osc && typeof parsed.osc === 'object' ? parsed.osc as Record<string, string> : undefined;
+      return { tools: parsed.tools, groups: Array.isArray(parsed.groups) ? parsed.groups : [], ...(osc ? { osc } : {}) };
     }
   } catch { /* contenu illisible : on repart de zéro */ }
   return { ...EMPTY_SNAPSHOT };
@@ -264,4 +292,5 @@ export const stringifySnapshot = (snapshot: DrawingsSnapshot): string => JSON.st
 
 /** Vrai si l'instantané ne contient aucun tracé */
 export const isEmptySnapshot = (snapshot: DrawingsSnapshot): boolean =>
-  !snapshot.tools || snapshot.tools === '[]';
+  (!snapshot.tools || snapshot.tools === '[]') &&
+  Object.values(snapshot.osc ?? {}).every(t => !t || t === '[]');

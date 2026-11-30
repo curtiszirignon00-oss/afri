@@ -164,20 +164,20 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
         <div className="space-y-6">
             {/* Header */}
             <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-navy-700 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Briefcase className="w-8 h-8 text-white" />
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                <h2 className="text-2xl font-bold text-navy-900 mb-2">
                     Informations professionnelles
                 </h2>
-                <p className="text-gray-600">
+                <p className="text-slate-600">
                     Ces informations nous aident à mieux personnaliser votre expérience
                 </p>
             </div>
 
             {/* Profession */}
             <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                     Quelle est votre profession ? *
                 </label>
                 <select
@@ -186,8 +186,8 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
                         setSelectedProfession(e.target.value);
                         setErrors({ ...errors, profession: '' });
                     }}
-                    className={`w-full px-4 py-3 border ${errors.profession ? 'border-red-500' : 'border-gray-300'
-                        } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
+                    className={`w-full px-4 py-3 border ${errors.profession ? 'border-red-500' : 'border-slate-300'
+                        } rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent`}
                 >
                     <option value="">Sélectionnez votre profession</option>
                     {PROFESSIONS.map((prof) => (
@@ -204,7 +204,7 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
             {/* Autre profession (si "Autre" sélectionné) */}
             {selectedProfession === 'other' && (
                 <div className="animate-fadeIn">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
                         Précisez votre profession *
                     </label>
                     <input
@@ -215,7 +215,7 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
                             setErrors({ ...errors, profession: '' });
                         }}
                         placeholder="Ex: Consultant, Artiste, etc."
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                         maxLength={100}
                     />
                 </div>
@@ -223,7 +223,7 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
 
             {/* Téléphone */}
             <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
                     Numéro de téléphone (optionnel)
                 </label>
 
@@ -235,7 +235,7 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
                             const country = COUNTRIES.find(c => c.code === e.target.value);
                             if (country) setSelectedCountry(country);
                         }}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     >
                         {COUNTRIES.map((country) => (
                             <option key={country.code} value={country.code}>
@@ -248,8 +248,8 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
                 {/* Numéro */}
                 <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Phone className="h-5 w-5 text-gray-400" />
-                        <span className="ml-2 text-gray-600 font-medium">{selectedCountry.dialCode}</span>
+                        <Phone className="h-5 w-5 text-slate-400" />
+                        <span className="ml-2 text-slate-600 font-medium">{selectedCountry.dialCode}</span>
                     </div>
                     <input
                         type="tel"
@@ -261,15 +261,15 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
                             setErrors({ ...errors, phone: '' });
                         }}
                         placeholder="XX XX XX XX XX"
-                        className={`w-full pl-28 pr-4 py-3 border ${errors.phone ? 'border-red-500' : 'border-gray-300'
-                            } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
+                        className={`w-full pl-28 pr-4 py-3 border ${errors.phone ? 'border-red-500' : 'border-slate-300'
+                            } rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent`}
                         maxLength={15}
                     />
                 </div>
                 {errors.phone && (
                     <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
                 )}
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-slate-500">
                     Votre numéro ne sera pas partagé publiquement
                 </p>
             </div>
@@ -280,7 +280,7 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
                     <button
                         type="button"
                         onClick={onBack}
-                        className="flex-1 px-6 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium flex items-center justify-center gap-2 transition-colors"
+                        className="flex-1 px-6 py-3 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium flex items-center justify-center gap-2 transition-colors"
                     >
                         <ChevronLeft className="w-5 h-5" />
                         Retour
@@ -289,7 +289,7 @@ export default function ProfessionPhoneStep({ profession, phoneNumber, onNext, o
                 <button
                     type="button"
                     onClick={handleNext}
-                    className={`${showBackButton ? 'flex-1' : 'w-full'} px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 font-medium flex items-center justify-center gap-2 transition-all`}
+                    className={`${showBackButton ? 'flex-1' : 'w-full'} px-6 py-3 bg-gradient-to-r from-navy-600 to-navy-600 text-white rounded-lg hover:from-navy-700 hover:to-navy-700 font-medium flex items-center justify-center gap-2 transition-all`}
                 >
                     Continuer
                     <ChevronRight className="w-5 h-5" />

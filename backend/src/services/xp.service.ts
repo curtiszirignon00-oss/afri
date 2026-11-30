@@ -4,6 +4,7 @@ import { log } from '../config/logger';
 // Inspiré de Duolingo pour AfriBourse
 
 import { prisma } from '../config/database';
+import { invalidatePortfolioHistory } from './cache.service';
 import * as achievementService from './achievement.service';
 import * as activityService from './activity.service';
 import { createNotification } from './notification.service';
@@ -438,6 +439,7 @@ async function applyReward(userId: string, reward: any) {
             initial_balance: { increment: rewardData.amount }
           }
         });
+        await invalidatePortfolioHistory(userId);
         log.debug(`💰 +${rewardData.amount} FCFA ajoutés au portfolio`);
       }
       break;
@@ -514,6 +516,7 @@ async function checkFeatureUnlocks(userId: string, level: number) {
               initial_balance: { increment: featureConfig.value as number }
             }
           });
+          await invalidatePortfolioHistory(userId);
           log.debug(`💰 +${featureConfig.value} FCFA ajoutés au portfolio (niveau ${level})`);
         }
         break;

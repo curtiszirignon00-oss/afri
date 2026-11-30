@@ -3,6 +3,7 @@ import { prisma } from '../config/database';
 import { log } from '../config/logger';
 import { notifyAllUsersOfNewArticle } from '../services/notification.service';
 import { broadcastNewArticleEmail } from '../services/article-email.service';
+import { notifyInterestedUsers } from '../services/news-interest.service';
 import { persistFile } from '../config/upload.config';
 
 interface AuthRequest extends Request {
@@ -102,6 +103,11 @@ export async function createAdminArticle(req: AuthRequest, res: Response, next: 
     notifyAllUsersOfNewArticle(article.id, article.title, article.slug, article.category)
       .then(n => log.info(`[Admin] ${n} notifications envoyées pour l'article ${article.id}`))
       .catch(err => log.warn(`[Admin] Échec notifications article ${article.id}: ${err?.message ?? err}`));
+
+    // Utilisateurs ayant demandé un article sur l'un des tickers (sondage /news)
+    notifyInterestedUsers(article)
+      .then(n => { if (n) log.info(`[Admin] ${n} notifications « article attendu » pour ${article.id}`); })
+      .catch(err => log.warn(`[Admin] Échec notifications intérêt ${article.id}: ${err?.message ?? err}`));
 
     // Diffusion email « nouvel article » à tous les membres (opt-out via send_email:false)
     if (send_email !== false) {

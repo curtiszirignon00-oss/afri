@@ -32,12 +32,13 @@ import { isGlassRoute } from './utils/glassRoutes';
 import HomePage from './components/HomePage';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
-import WelcomePopup from './components/WelcomePopup';
-import WebinarAnnouncementPopup from './components/WebinarAnnouncementPopup';
-import CertificatePopup from './components/certificate/CertificatePopup';
 import { OfflineBanner } from './components/pwa/OfflineBanner';
 import WhatsAppGroupCTA from './components/WhatsAppGroupCTA';
-import { SessionExpiredModal } from './components/ui/SessionExpiredModal';
+// Fenêtres globales : rarement affichées, donc chargées à part (hors fichier de démarrage)
+const WelcomePopup = lazy(() => import('./components/WelcomePopup'));
+const WebinarAnnouncementPopup = lazy(() => import('./components/WebinarAnnouncementPopup'));
+const CertificatePopup = lazy(() => import('./components/certificate/CertificatePopup'));
+const SessionExpiredModal = lazy(() => import('./components/ui/SessionExpiredModal').then(m => ({ default: m.SessionExpiredModal })));
 
 // Time Machine — Apprentissage guidé historique
 const TimeMachinePage = lazy(() => import('./pages/TimeMachinePage'));
@@ -50,6 +51,8 @@ const MarketsPageRefactored = lazy(() => import('./components/MarketsPageRefacto
 const IndicesPage = lazy(() => import('./components/IndicesPage'));
 const StockDetailPageEnhanced = lazy(() => import('./components/StockDetailPageEnhanced'));
 const ValuationPage = lazy(() => import('./pages/ValuationPage'));
+const ValuationSheetPage = lazy(() => import('./pages/ValuationSheetPage'));
+const GRankingPage = lazy(() => import('./pages/GRankingPage'));
 const RealPortfolioPage = lazy(() => import('./pages/RealPortfolioPage'));
 const RealPortfolioImportPage = lazy(() => import('./pages/RealPortfolioImportPage'));
 const UniWaxDashboardPage = lazy(() => import('./pages/UniWaxDashboardPage'));
@@ -62,7 +65,6 @@ const ContactPage = lazy(() => import('./components/ContactPage'));
 const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const HelpCenterPage = lazy(() => import('./components/HelpCenterPage'));
-const SubscriptionPage = lazy(() => import('./components/SubscriptionPage'));
 const PremiumWaitlistPage = lazy(() => import('./pages/PremiumWaitlistPage'));
 const CheckoutPage = lazy(() => import('./components/CheckoutPage'));
 const DashboardPage = lazy(() => import('./components/DashboardPage'));
@@ -80,7 +82,7 @@ const ChallengeCommunityPage = lazy(() => import('./pages/ChallengeCommunityPage
 const AchievementsPage = lazy(() => import('./pages/AchievementsPage'));
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'));
 const SurveyPage = lazy(() => import('./pages/SurveyPage'));
-const FirstTradePage = lazy(() => import('./pages/FirstTradePage'));
+const WelcomeTourPage = lazy(() => import('./pages/WelcomeTourPage'));
 const OnboardingFlow = lazy(() => import('./components/onboarding/OnboardingFlow'));
 const DiscoverySurvey = lazy(() => import('./components/onboarding/DiscoverySurvey'));
 const WebinarPage = lazy(() => import('./pages/WebinarPage'));
@@ -113,12 +115,16 @@ const ResetPasswordPage = lazy(() => import('./components/ResetPasswordPage'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 const AdminAnalyticsDashboard = lazy(() => import('./components/AdminAnalyticsDashboard'));
 const AdminSubscriptionStats = lazy(() => import('./components/AdminSubscriptionStats'));
+const AdminValuationsPage = lazy(() => import('./pages/AdminValuationsPage'));
+const AdminValuationSheetPage = lazy(() => import('./pages/AdminValuationSheetPage'));
 
 // Composants globaux non critiques (modals/popups différés) — fallback null
 const SurveyPopup = lazy(() => import('./components/survey/SurveyPopup'));
 const OnboardingChecklist = lazy(() => import('./components/onboarding/OnboardingChecklist'));
 const CelebrationModal = lazy(() => import('./components/onboarding/CelebrationModal'));
+const JourneyNextStepModal = lazy(() => import('./onboarding/JourneyNextStepModal'));
 const NudgeRenderer = lazy(() => import('./components/nudges/NudgeRenderer'));
+const ReviewPromptHost = lazy(() => import('./components/ReviewPromptHost'));
 
 // Hooks
 import { useGoogleAnalytics } from './hooks/useGoogleAnalytics';
@@ -149,7 +155,7 @@ function ScrollToTop() {
 function RouteLoader() {
   return (
     <div className="flex items-center justify-center min-h-[60vh]" role="status" aria-label="Chargement">
-      <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      <div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }
@@ -157,9 +163,9 @@ function RouteLoader() {
 // En-tête minimal si le vrai Header crashe : on garde au moins un moyen de naviguer
 function FallbackHeader() {
   return (
-    <header className="fixed top-0 inset-x-0 z-40 h-16 bg-white border-b border-gray-200 flex items-center px-4">
-      <a href="/" className="flex items-center gap-2 font-bold text-gray-900">
-        <TrendingUp className="w-6 h-6 text-blue-600" />
+    <header className="fixed top-0 inset-x-0 z-40 h-16 bg-white border-b border-navy-700/10 flex items-center px-4">
+      <a href="/" className="flex items-center gap-2 font-bold text-navy-700">
+        <TrendingUp className="w-6 h-6 text-brand-500" />
         AfriBourse
       </a>
     </header>
@@ -183,10 +189,10 @@ function Layout() {
 
   // Détermine si le Header/Footer doit être affiché
   const glass = isGlassRoute(location.pathname);
-  const showLayout = !['/signup', '/login', '/survey', '/premier-trade', '/confirmer-inscription', '/renvoyer-confirmation', '/verifier-email', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'].includes(location.pathname);
+  const showLayout = !['/signup', '/login', '/survey', '/bienvenue', '/premier-trade', '/confirmer-inscription', '/renvoyer-confirmation', '/verifier-email', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe'].includes(location.pathname);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col overflow-x-clip">
+    <div className="min-h-screen bg-white flex flex-col overflow-x-clip">
       {/* PWA Offline Banner */}
       <OfflineBanner />
       <Toaster position="top-center" />
@@ -196,23 +202,23 @@ function Layout() {
       {/* Popup de bienvenue pour les utilisateurs récupérés */}
       {isLoggedIn && showWelcomePopup && (
         <SilentErrorBoundary name="WelcomePopup">
-          <WelcomePopup onClose={() => setShowWelcomePopup(false)} />
+          <Suspense fallback={null}><WelcomePopup onClose={() => setShowWelcomePopup(false)} /></Suspense>
         </SilentErrorBoundary>
       )}
 
       {/* Annonce webinaires — affiché une fois par utilisateur connecté */}
       <SilentErrorBoundary name="WebinarAnnouncementPopup">
-        <WebinarAnnouncementPopup />
+        <Suspense fallback={null}><WebinarAnnouncementPopup /></Suspense>
       </SilentErrorBoundary>
 
       {/* Popup certificat — affiché à la connexion si certificat en attente */}
       <SilentErrorBoundary name="CertificatePopup">
-        <CertificatePopup />
+        <Suspense fallback={null}><CertificatePopup /></Suspense>
       </SilentErrorBoundary>
 
       {/* Modal session expirée — affiché globalement, hors flux de pages */}
       <SilentErrorBoundary name="SessionExpiredModal">
-        <SessionExpiredModal />
+        <Suspense fallback={null}><SessionExpiredModal /></Suspense>
       </SilentErrorBoundary>
 
       {/* Onboarding guidé nouveaux utilisateurs — global, persistant entre les pages */}
@@ -226,11 +232,27 @@ function Layout() {
           <CelebrationModal />
         </Suspense>
       </SilentErrorBoundary>
+      {/* Parcours de démarrage : après le premier achat, invitation au module 0 */}
+      {isLoggedIn && (
+        <SilentErrorBoundary name="JourneyNextStepModal">
+          <Suspense fallback={null}>
+            <JourneyNextStepModal />
+          </Suspense>
+        </SilentErrorBoundary>
+      )}
       <SilentErrorBoundary name="NudgeRenderer">
         <Suspense fallback={null}>
           <NudgeRenderer />
         </Suspense>
       </SilentErrorBoundary>
+      {/* Demande d'avis après un moment de réussite (quiz réussi, trade) */}
+      {isLoggedIn && (
+        <SilentErrorBoundary name="ReviewPromptHost">
+          <Suspense fallback={null}>
+            <ReviewPromptHost />
+          </Suspense>
+        </SilentErrorBoundary>
+      )}
 
       {showLayout && (
         <SilentErrorBoundary name="Header" fallback={<FallbackHeader />}>
@@ -265,11 +287,15 @@ function Layout() {
           <Route path="/stock/UNXC/UNIWAX_Dashboard_Analytique" element={<UniWaxDashboardPage />} />
           {/* Valorisation fondamentale : premium, accessible par lien direct uniquement
               (aucune entree de navigation pour l'instant). Declaree avant /stock/:symbol. */}
+          <Route path="/score-simba" element={<GRankingPage />} />
+          <Route path="/classement-g" element={<Navigate to="/score-simba" replace />} />
+          <Route path="/stock/:symbol/valorisation/feuille" element={<ValuationSheetPage />} />
           <Route path="/stock/:symbol/valorisation" element={<ValuationPage />} />
           <Route path="/stock/:symbol" element={<StockDetailPageEnhanced />} />
           <Route path="/news/:slug" element={<NewsDetailPage />} />
           <Route path="/news" element={<NewsPage />} />
-          <Route path="/learn" element={<LearnPage />} />
+          {/* /learn (liste) · /learn/:slug (module) · /learn/:slug/quiz — une seule route : pas de remontage entre les vues */}
+          <Route path="/learn/:slug?/:view?" element={<LearnPage />} />
           {/* Seule page webinaires conservée : /webinaires-eco. Les anciennes URL y redirigent
               (301 côté Vercel dans vercel.json ; ce Navigate couvre la navigation interne). */}
           <Route path="/webinaires" element={<WebinairesRedirect />} />
@@ -366,15 +392,17 @@ function Layout() {
           {/* Routes d'authentification */}
           {/* Survey onboarding nouveaux utilisateurs — sans header */}
           <Route path="/survey" element={<SurveyPage />} />
-          {/* Premier trade simulé guidé (après le survey) → puis quiz du module 1 — sans header */}
+          {/* Présentation de la plateforme (après le survey) → premier achat guidé sur /markets — sans header */}
           <Route
-            path="/premier-trade"
+            path="/bienvenue"
             element={
               <ProtectedRoute requireOnboarding={false}>
-                <FirstTradePage />
+                <WelcomeTourPage />
               </ProtectedRoute>
             }
           />
+          {/* Ancien premier trade imposé : remplacé par le choix libre sur /markets */}
+          <Route path="/premier-trade" element={<Navigate to="/bienvenue" replace />} />
 
           {/* Routes d'authentification */}
           <Route path="/signup" element={<SignupPage />} />
@@ -469,6 +497,22 @@ function Layout() {
             }
           />
           <Route
+            path="/admin/valorisations"
+            element={
+              <AdminRoute>
+                <AdminValuationsPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/valorisations/:symbol"
+            element={
+              <AdminRoute>
+                <AdminValuationSheetPage />
+              </AdminRoute>
+            }
+          />
+          <Route
             path="/admin/analytics"
             element={
               <AdminRoute>
@@ -487,16 +531,16 @@ function Layout() {
       {showLayout && (
         <footer className={glass
           ? 'glass-adapt text-white mt-auto pb-24 lg:pb-20 border-t border-white/10 bg-black/25 backdrop-blur-xl'
-          : 'bg-gray-900 text-white mt-auto'}>
+          : 'bg-navy-900 text-white mt-auto'}>
           <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
               {/* Section AfriBourse */}
               <div>
                 <div className="flex items-center space-x-2 mb-4">
-                  <TrendingUp className="w-8 h-8 text-blue-500" />
+                  <TrendingUp className="w-8 h-8 text-brand-500" aria-hidden="true" />
                   <h3 className="text-xl font-bold">AfriBourse</h3>
                 </div>
-                <p className="text-gray-400 text-sm leading-relaxed">
+                <p className="text-white/70 text-sm leading-relaxed">
                   Apprenez, simulez et investissez en toute confiance.
                 </p>
                 <WhatsAppGroupCTA placement="footer" variant="footer" />
@@ -504,30 +548,30 @@ function Layout() {
 
               {/* Section Navigation */}
               <div>
-                <h4 className="text-lg font-semibold mb-4">Navigation</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-brand-400 mb-4">Navigation</h4>
                 <ul className="space-y-2 text-sm">
                   <li>
-                    <Link to="/learn" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/learn" className="text-white/70 hover:text-brand-400 transition-colors">
                       Apprendre
                     </Link>
                   </li>
                   <li>
-                    <Link to="/webinaires-eco" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/webinaires-eco" className="text-white/70 hover:text-brand-400 transition-colors">
                       Webinaires
                     </Link>
                   </li>
                   <li>
-                    <Link to="/markets" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/markets" className="text-white/70 hover:text-brand-400 transition-colors">
                       Marchés
                     </Link>
                   </li>
                   <li>
-                    <Link to="/news" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/news" className="text-white/70 hover:text-brand-400 transition-colors">
                       Actualités
                     </Link>
                   </li>
                   <li>
-                    <Link to="/glossary" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/glossary" className="text-white/70 hover:text-brand-400 transition-colors">
                       Glossaire
                     </Link>
                   </li>
@@ -536,20 +580,20 @@ function Layout() {
 
               {/* Section Informations */}
               <div>
-                <h4 className="text-lg font-semibold mb-4">Informations</h4>
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-brand-400 mb-4">Informations</h4>
                 <ul className="space-y-2 text-sm">
                   <li>
-                    <Link to="/about" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/about" className="text-white/70 hover:text-brand-400 transition-colors">
                       À propos
                     </Link>
                   </li>
                   <li>
-                    <Link to="/contact" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/contact" className="text-white/70 hover:text-brand-400 transition-colors">
                       Contact
                     </Link>
                   </li>
                   <li>
-                    <Link to="/privacy" className="text-gray-400 hover:text-white transition-colors">
+                    <Link to="/privacy" className="text-white/70 hover:text-brand-400 transition-colors">
                       Confidentialité
                     </Link>
                   </li>
@@ -558,11 +602,11 @@ function Layout() {
             </div>
 
             {/* Section Copyright et Avertissement */}
-            <div className="border-t border-gray-800 pt-8 space-y-4">
-              <p className="text-center text-sm text-gray-400">
+            <div className="border-t border-white/10 pt-8 space-y-4">
+              <p className="text-center text-sm text-white/70">
                 &copy; {new Date().getFullYear()} AfriBourse. Tous droits réservés.
               </p>
-              <p className="text-center text-xs text-gray-500 italic">
+              <p className="text-center text-xs text-white/60">
                 Avertissement : AfriBourse est une plateforme d'éducation financière indépendante et n'est pas une Société de Gestion et d'Intermédiation (SGI). Les investissements simulés ne constituent pas des transactions réelles.
               </p>
             </div>

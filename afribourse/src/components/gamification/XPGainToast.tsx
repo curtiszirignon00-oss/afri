@@ -62,7 +62,7 @@ export function showXPGainToast(data: XPGainToastData) {
           <div
             className={`
               ${t.visible ? 'animate-enter' : 'animate-leave'}
-              max-w-md w-full bg-gradient-to-r from-purple-500 to-indigo-500
+              max-w-md w-full bg-navy-700
               shadow-lg rounded-xl pointer-events-auto overflow-hidden
             `}
           >
@@ -165,7 +165,7 @@ export function XPGainDisplay({ data, className = '' }: XPGainDisplayProps) {
         {bonusXP && (
           <div className="flex items-center gap-2 text-green-600">
             <span className="font-medium">+{bonusXP.amount} XP bonus</span>
-            <span className="text-sm text-gray-500">({bonusXP.reason})</span>
+            <span className="text-sm text-slate-500">({bonusXP.reason})</span>
           </div>
         )}
 

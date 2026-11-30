@@ -8,7 +8,7 @@ type Placement = 'article' | 'dashboard' | 'footer';
 
 interface Props {
   placement: Placement;
-  variant?: 'card' | 'footer';
+  variant?: 'card' | 'footer' | 'row';
   className?: string;
 }
 
@@ -40,8 +40,30 @@ export default function WhatsAppGroupCTA({ placement, variant = 'card', classNam
     );
   }
 
+  // Ligne compacte, sans encadré (tableau de bord)
+  if (variant === 'row') {
+    return (
+      <a
+        href={WHATSAPP_GROUP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onClick}
+        className={`flex items-center gap-3 group ${className}`}
+      >
+        <span className="shrink-0 w-9 h-9 rounded-lg bg-[#25D366] text-white flex items-center justify-center">
+          <WhatsAppIcon className="w-4 h-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-navy-700 group-hover:text-brand-700 transition-colors">La BRVM chaque jour sur WhatsApp</span>
+          <span className="block text-xs text-slate-500">Clôture, plus fortes hausses et baisses, articles. Gratuit.</span>
+        </span>
+        <span className="shrink-0 text-xs font-bold text-[#128C4B] group-hover:underline">Rejoindre</span>
+      </a>
+    );
+  }
+
   return (
-    <div className={`rounded-2xl border border-[#25D366]/30 bg-gradient-to-br from-[#25D366]/10 to-emerald-50 p-5 ${className}`}>
+    <div className={`rounded-2xl border border-[#25D366]/30 bg-gradient-to-br from-[#25D366]/10 to-green-50 p-5 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="flex items-start gap-3 flex-1 min-w-0">
           <div className="shrink-0 w-10 h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center">

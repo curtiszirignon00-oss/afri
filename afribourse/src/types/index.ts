@@ -37,7 +37,10 @@ export interface Stock {
   previous_close: number;
   daily_change_percent: number;
   volume: number;
+  /** Peu fiable : préférer cours × nombre de titres */
   market_cap: number;
+  /** Nombre de titres (souvent absent ici : il est porté par les fondamentaux) */
+  shares_outstanding?: number | null;
   logo_url?: string | null;
   /** false = titre radié de la BRVM */
   is_active?: boolean;
@@ -138,7 +141,8 @@ export interface PriceAlert {
   id: string;
   userId: string;
   stock_ticker: string;
-  alert_type: 'ABOVE' | 'BELOW';
+  /** MULTI = alerte multicritère de la watchlist (voir conditions) */
+  alert_type: 'ABOVE' | 'BELOW' | 'MULTI';
   target_price: number;
   is_active: boolean;
   is_notified: boolean;
@@ -146,6 +150,12 @@ export interface PriceAlert {
   triggered_price: number | null;
   notify_email: boolean;
   notify_in_app: boolean;
+  conditions?: import('../utils/alertRules').AlertCondition[] | null;
+  combine?: 'all' | 'any' | null;
+  repeat?: 'once' | 'session' | null;
+  label?: string | null;
+  last_triggered_at?: string | null;
+  trigger_count?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -160,7 +170,7 @@ export interface PriceAlertNotification {
   created_at: string;
 }
 
-export interface CreatePriceAlertPayload {
+export interface SimplePriceAlertPayload {
   stockTicker: string;
   alertType: 'ABOVE' | 'BELOW';
   targetPrice: number;
@@ -169,12 +179,25 @@ export interface CreatePriceAlertPayload {
   subscriptionTier?: 'free' | 'premium' | 'pro';
 }
 
-export interface UpdatePriceAlertPayload {
+/** Alerte multicritère (watchlist) */
+export interface AlertRulePayload {
+  stockTicker: string;
+  conditions: import('../utils/alertRules').AlertCondition[];
+  combine: 'all' | 'any';
+  repeat: 'once' | 'session';
+  label?: string | null;
+  notifyEmail?: boolean;
+  notifyInApp?: boolean;
+}
+
+export type CreatePriceAlertPayload = SimplePriceAlertPayload | AlertRulePayload;
+
+export type UpdatePriceAlertPayload = {
   targetPrice?: number;
   alertType?: 'ABOVE' | 'BELOW';
   notifyEmail?: boolean;
   notifyInApp?: boolean;
-}
+} | AlertRulePayload;
 
 // ========================================
 // TYPES CONTENU (NEWS & LEARNING)
@@ -217,6 +240,8 @@ export interface LearningModule {
   has_quiz: boolean; // Indique si le module a un quiz
   created_at: string | null;
   updated_at: string | null;
+  /** Posé par le serveur : module payant non débloqué pour cet utilisateur (contenu retiré). */
+  locked?: boolean;
 }
 
 export interface LearningProgress {
@@ -567,10 +592,10 @@ export interface XPGainResponse {
 
 // Rarity colors
 export const RARITY_COLORS: Record<AchievementRarity, { bg: string; text: string; border: string }> = {
-  common: { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-300' },
-  rare: { bg: 'bg-blue-100', text: 'text-blue-700', border: 'border-blue-400' },
-  epic: { bg: 'bg-purple-100', text: 'text-purple-700', border: 'border-purple-400' },
-  legendary: { bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-400' }
+  common: { bg: 'bg-navy-700/[0.06]', text: 'text-navy-700', border: 'border-navy-700/15' },
+  rare: { bg: 'bg-brand-100', text: 'text-brand-800', border: 'border-brand-300' },
+  epic: { bg: 'bg-brand-500', text: 'text-navy-900', border: 'border-brand-500' },
+  legendary: { bg: 'bg-navy-700', text: 'text-brand-300', border: 'border-navy-700' }
 };
 
 // Level titles

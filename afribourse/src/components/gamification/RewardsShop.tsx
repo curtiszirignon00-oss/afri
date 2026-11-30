@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { Store, Zap, DollarSign, Snowflake, MessageSquare, Palette, Gift } from 'lucide-react';
 import { RewardCard } from './RewardCard';
 import type { Reward, UserReward, RewardType } from '../../types';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface RewardsShopProps {
   rewards: Reward[];
@@ -65,12 +66,12 @@ export function RewardsShop({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl text-white">
+          <div className="p-3 bg-navy-700 rounded-xl text-white">
             <Store className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gray-800">Boutique de Récompenses</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="text-xl font-bold text-navy-900">Boutique de Récompenses</h2>
+            <p className="text-sm text-slate-500">
               Échangez vos XP contre des récompenses exclusives
             </p>
           </div>
@@ -105,7 +106,7 @@ export function RewardsShop({
               text-sm font-medium transition-all
               ${selectedCategory === cat.key
                 ? 'bg-amber-500 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}
             `}
           >
             {cat.icon}
@@ -130,8 +131,8 @@ export function RewardsShop({
 
       {/* Message si aucune récompense */}
       {sortedRewards.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          <Store className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+        <div className="text-center py-12 text-slate-500">
+          <Store className="w-12 h-12 mx-auto mb-3 text-slate-300" />
           <p>Aucune récompense dans cette catégorie</p>
         </div>
       )}
@@ -139,18 +140,18 @@ export function RewardsShop({
       {/* Section récompenses réclamées */}
       {userRewards.length > 0 && (
         <div className="mt-8">
-          <h3 className="text-lg font-bold text-gray-800 mb-4">
+          <h3 className="text-lg font-bold text-navy-900 mb-4">
             Vos récompenses ({userRewards.length})
           </h3>
           <div className="flex flex-wrap gap-2">
             {userRewards.map(ur => (
               <div
                 key={ur.id}
-                className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-lg text-sm"
+                className="flex items-center gap-2 px-3 py-2 bg-slate-100 rounded-lg text-sm"
               >
-                <span>{ur.reward.icon || '🎁'}</span>
+                <span><AchievementGlyph icon={ur.reward.icon || '🎁'} className="w-[1em] h-[1em] inline-block" /></span>
                 <span className="font-medium">{ur.reward.title}</span>
-                <span className="text-gray-400">
+                <span className="text-slate-400">
                   {new Date(ur.claimed_at).toLocaleDateString('fr-FR')}
                 </span>
               </div>

@@ -95,21 +95,22 @@ interface TooltipProps {
 
 // ─── Secteurs & couleurs BRVM réels ──────────────────────────────────────────
 const SECTOR_COLORS: Record<string, string> = {
-  'Services Financiers':          '#0ea5e9',
-  'Télécommunications':           '#8b5cf6',
-  'Consommation de Base':         '#10b981',
-  'Consommation Discrétionnaire': '#f59e0b',
-  'Energie':                      '#ef4444',
-  'Industriels':                  '#ec4899',
-  'Services Publics':             '#06b6d4',
+  // Teintes dérivées du logo (bleu marine / orange), distinctes entre elles
+  'Services Financiers':          '#2A5A87',
+  'Télécommunications':           '#D86C0B',
+  'Consommation de Base':         '#4F7BA6',
+  'Consommation Discrétionnaire': '#B35609',
+  'Energie':                      '#8C430B',
+  'Industriels':                  '#0B375C',
+  'Services Publics':             '#64748B',
 };
 const NO_SECTOR = 'Autres';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-const GREENS  = ['#86efac', '#4ade80', '#22c55e', '#16a34a']; // faible → fort
-const REDS    = ['#fca5a5', '#f87171', '#ef4444', '#b91c1c'];
-const NEUTRAL = '#475569'; // inchangé : fréquent à la BRVM (titres peu liquides)
-const NO_DATA = '#1e293b';
+const GREENS  = ['#5FB37E', '#2E9A5E', '#167A45', '#0B5E33']; // faible → fort (lisibles sur fond clair)
+const REDS    = ['#E07A72', '#D1493F', '#B3302A', '#8A211C'];
+const NEUTRAL = '#8492A6'; // inchangé : fréquent à la BRVM (titres peu liquides)
+const NO_DATA = '#B6C2D1';
 
 function getChangeColor(change: number | null, [s1, s2, s3]: Steps): string {
   if (change === null) return NO_DATA;
@@ -248,7 +249,7 @@ function Tooltip({ cell, mouseX, mouseY, period, totalCap, changesReady }: Toolt
         top: mouseY - 20,
         zIndex: 9999,
         pointerEvents: 'none',
-        background: 'rgba(10,14,23,0.97)',
+        background: 'rgba(6,31,54,0.97)',
         border: `1px solid ${sectorColor}55`,
         borderRadius: 12,
         padding: '14px 18px',
@@ -256,7 +257,7 @@ function Tooltip({ cell, mouseX, mouseY, period, totalCap, changesReady }: Toolt
         maxWidth: 260,
         backdropFilter: 'blur(12px)',
         boxShadow: `0 0 30px ${sectorColor}33, 0 8px 32px rgba(0,0,0,0.6)`,
-        fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
+        fontFamily: 'Inter, system-ui, sans-serif',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -564,7 +565,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
       if (!ctx) { URL.revokeObjectURL(svgUrl); resolve(null); return; }
 
       // Fond global
-      ctx.fillStyle = '#070b14';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, CW, CH);
 
       const img = new Image();
@@ -574,7 +575,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
         URL.revokeObjectURL(svgUrl);
 
         // ─ Footer branding ─
-        ctx.fillStyle = '#0d1220';
+        ctx.fillStyle = '#0B375C';
         ctx.fillRect(0, CH - 70, CW, 70);
 
         // Séparateur
@@ -584,30 +585,30 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
         // Logo AfriBourse (point vert + texte)
         ctx.beginPath();
         ctx.arc(24, CH - 35, 5, 0, Math.PI * 2);
-        ctx.fillStyle = '#22c55e';
+        ctx.fillStyle = '#F48418';
         ctx.fill();
 
-        ctx.font      = 'bold 14px monospace';
+        ctx.font      = 'bold 14px Inter, system-ui, sans-serif';
         ctx.fillStyle = '#f1f5f9';
         ctx.textAlign = 'left';
         ctx.fillText('AfriBourse', 36, CH - 29);
 
-        ctx.font      = '11px monospace';
-        ctx.fillStyle = '#475569';
+        ctx.font      = '11px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#7FA1C4';
         ctx.fillText(
-          `BRVM Market Map • ${def.label}${sizeMode === 'cap' ? ' • PAR CAPITALISATION' : ''} • afribourse.com`,
+          `Carte de marché BRVM • ${def.label}${sizeMode === 'cap' ? ' • par capitalisation' : ''} • africbourse.com`,
           36, CH - 13,
         );
 
         // Badge variation à droite
         const badge   = `${marketChange >= 0 ? '+' : ''}${marketChange.toFixed(2)}%`;
-        ctx.font      = 'bold 15px monospace';
+        ctx.font      = 'bold 15px Inter, system-ui, sans-serif';
         ctx.fillStyle = marketChange >= 0 ? '#22c55e' : '#ef4444';
         ctx.textAlign = 'right';
         ctx.fillText(badge, CW - 20, CH - 29);
 
-        ctx.font      = '10px monospace';
-        ctx.fillStyle = '#334155';
+        ctx.font      = '10px Inter, system-ui, sans-serif';
+        ctx.fillStyle = '#7FA1C4';
         ctx.fillText(
           new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase(),
           CW - 20, CH - 13
@@ -643,13 +644,13 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
     if (!blob) { setIsCapturing(false); return; }
 
     const file = new File([blob], 'brvm-market-map.png', { type: 'image/png' });
-    const shareText = `📊 BRVM Market Map – ${shareLabel}\nSuivez le marché sur AfriBourse`;
+    const shareText = `📊 Carte de marché BRVM – ${shareLabel}\nSuivez le marché sur AfriBourse`;
 
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ title: 'BRVM Market Map – AfriBourse', text: shareText, files: [file] })
+      await navigator.share({ title: 'Carte de marché BRVM – AfriBourse', text: shareText, files: [file] })
         .catch(() => {/* annulé */});
     } else if (navigator.share) {
-      await navigator.share({ title: 'BRVM Market Map – AfriBourse', text: shareText, url: window.location.href })
+      await navigator.share({ title: 'Carte de marché BRVM – AfriBourse', text: shareText, url: window.location.href })
         .catch(() => {});
     }
     setIsCapturing(false);
@@ -658,14 +659,14 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
   // ── Twitter / X ───────────────────────────────────────────────────────────
   function handleTwitter() {
     setShowShare(false);
-    const text = `📊 BRVM Market Map – ${shareLabel}\n#BRVM #Finance #AfriBourse\n${window.location.origin}/markets`;
+    const text = `📊 Carte de marché BRVM – ${shareLabel}\n#BRVM #Finance #AfriBourse\n${window.location.origin}/markets`;
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank', 'noopener,width=600,height=400');
   }
 
   // ── WhatsApp ──────────────────────────────────────────────────────────────
   function handleWhatsApp() {
     setShowShare(false);
-    const text = `📊 *BRVM Market Map* – ${shareLabel}\nSuivez le marché africain sur AfriBourse 👉 ${window.location.origin}/markets`;
+    const text = `📊 *Carte de marché BRVM* – ${shareLabel}\nSuivez le marché africain sur AfriBourse 👉 ${window.location.origin}/markets`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }
 
@@ -688,11 +689,11 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
   if (loading) {
     return (
       <div style={{
-        background: '#070b14', borderRadius: 12, padding: 40,
+        background: 'transparent', borderRadius: 12, padding: 40,
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
-        color: '#475569', fontFamily: "'IBM Plex Mono', monospace", minHeight: 400,
+        color: '#475569', fontFamily: 'Inter, system-ui, sans-serif', minHeight: 400,
       }}>
-        <div style={{ width: 40, height: 40, border: '3px solid #1e3a5f', borderTopColor: '#0ea5e9', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+        <div style={{ width: 40, height: 40, border: '3px solid rgba(11,55,92,0.15)', borderTopColor: '#F48418', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         <span style={{ fontSize: 13, letterSpacing: 1 }}>CHARGEMENT DE LA CARTE…</span>
       </div>
@@ -748,7 +749,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
           className="mm-cell"
           x={x + GAP / 2}   y={y + GAP / 2}
           width={Math.max(cw - GAP, 0)}  height={Math.max(ch - GAP, 0)}
-          fill={bgColor}    fillOpacity={isHovered ? 0.95 : 0.75}
+          fill={bgColor}    fillOpacity={isHovered ? 0.85 : 1}
           rx={3}
           onMouseEnter={() => setHoveredCell(cell)}
           onMouseLeave={() => setHoveredCell(null)}
@@ -758,7 +759,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
           <rect
             x={x + GAP / 2} y={y + GAP / 2}
             width={Math.max(cw - GAP, 0)} height={Math.max(ch - GAP, 0)}
-            fill="none" stroke={bgColor === NO_DATA ? '#64748b' : bgColor} strokeWidth={2} strokeOpacity={0.9} rx={3}
+            fill="none" stroke={isHovered ? '#0B375C' : '#FFFFFF'} strokeWidth={isHovered ? 2 : 1.5} strokeOpacity={1} rx={3}
             style={{ pointerEvents: 'none' }}
           />
         )}
@@ -794,7 +795,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             x={x + cw / 2} y={nameY}
             textAnchor="middle" fill="rgba(255,255,255,0.5)"
             fontSize={nameFS}
-            fontFamily="'IBM Plex Mono',monospace" style={{ pointerEvents: 'none' }}
+            fontFamily="Inter, system-ui, sans-serif" style={{ pointerEvents: 'none' }}
           >
             {stock.company_name.length > 20 ? stock.company_name.slice(0, 18) + '…' : stock.company_name}
           </text>
@@ -806,7 +807,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             x={x + cw / 2} y={tickerY}
             textAnchor="middle" fill="white"
             fontSize={tickerFS} fontWeight="700"
-            fontFamily="'IBM Plex Mono',monospace" style={{ pointerEvents: 'none' }}
+            fontFamily="Inter, system-ui, sans-serif" style={{ pointerEvents: 'none' }}
           >
             {stock.symbol}
           </text>
@@ -816,7 +817,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             x={x + cw / 2} y={y + ch / 2 + compactFS * 0.35}
             textAnchor="middle" fill="white"
             fontSize={compactFS} fontWeight="700"
-            fontFamily="'IBM Plex Mono',monospace" style={{ pointerEvents: 'none' }}
+            fontFamily="Inter, system-ui, sans-serif" style={{ pointerEvents: 'none' }}
           >
             {stock.symbol}
           </text>
@@ -828,7 +829,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             x={x + cw / 2} y={changeY}
             textAnchor="middle" fill="rgba(255,255,255,0.85)"
             fontSize={changeFS}
-            fontFamily="'IBM Plex Mono',monospace" style={{ pointerEvents: 'none' }}
+            fontFamily="Inter, system-ui, sans-serif" style={{ pointerEvents: 'none' }}
           >
             {changesReady ? formatChange(stock.change) : '—'}
           </text>
@@ -841,25 +842,26 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
   function renderSectorBlock(b: SectorBlock) {
     const color   = SECTOR_COLORS[b.name] || '#94a3b8';
     const chg     = changesReady ? formatChange(b.change) : '';
-    const roomFor = (b.width - 12) / 5.6; // ~5,6 px par caractère à 9 px (monospace)
+    const roomFor = (b.width - 12) / 6.2; // ~6,2 px par capitale à 9 px (Inter gras)
     const showChg = chg !== '' && roomFor >= chg.length + 6;
     const maxName = Math.floor(roomFor - (showChg ? chg.length + 2 : 0));
     const name    = b.name.toUpperCase();
     return (
       <g key={`sector-${b.name}`} style={{ pointerEvents: 'none' }}>
         <rect x={b.x + 0.5} y={b.y + 0.5} width={Math.max(b.width - 1, 0)} height={Math.max(b.height - 1, 0)}
-          fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
+          fill="none" stroke="#F9FAFB" strokeWidth={3} />
         {b.header > 0 && maxName >= 3 && (
           <>
-            <rect x={b.x + 1} y={b.y + 1} width={Math.max(b.width - 2, 0)} height={b.header - 1} fill="#0d1220" />
-            <text x={b.x + 6} y={b.y + 11.5} fontSize={9} fontWeight={700} letterSpacing={0.5} fill={color}
-              fontFamily="'IBM Plex Mono',monospace">
+            <rect x={b.x + 1} y={b.y + 1} width={Math.max(b.width - 2, 0)} height={b.header - 1} fill="#F1F5F9" />
+            <rect x={b.x + 1} y={b.y + 1} width={3} height={b.header - 1} fill={color} />
+            <text x={b.x + 8} y={b.y + 11.5} fontSize={9} fontWeight={700} letterSpacing={0.5} fill="#0B375C"
+              fontFamily="Inter, system-ui, sans-serif">
               {name.length > maxName ? name.slice(0, Math.max(maxName - 1, 1)) + '…' : name}
             </text>
             {showChg && (
               <text x={b.x + b.width - 6} y={b.y + 11.5} fontSize={9} fontWeight={600} textAnchor="end"
-                fill={b.change === null ? '#64748b' : b.change >= 0 ? '#22c55e' : '#ef4444'}
-                fontFamily="'IBM Plex Mono',monospace">
+                fill={b.change === null ? '#64748b' : b.change >= 0 ? '#047857' : '#DC2626'}
+                fontFamily="Inter, system-ui, sans-serif">
                 {chg}
               </text>
             )}
@@ -886,42 +888,42 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div style={{ background: '#070b14', borderRadius: 12, fontFamily: "'IBM Plex Mono','Courier New',monospace", color: '#f1f5f9', padding: '20px 16px' }}>
+    <div style={{ fontFamily: 'Inter, system-ui, sans-serif', color: '#0B375C' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Bebas+Neue&display=swap');
         @keyframes spin { to { transform: rotate(360deg); } }
         .mm-cell { cursor: pointer; }
-        .mm-cell:hover { filter: brightness(1.28); }
+        .mm-cell:hover { filter: none; }
         .mm-filter-btn {
-          background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
-          color: #94a3b8; padding: 4px 12px; border-radius: 6px; cursor: pointer;
-          font-size: 11px; font-family: inherit; transition: all 0.2s; white-space: nowrap;
+          background: #FFFFFF; border: 1px solid rgba(11,55,92,0.15);
+          color: #0B375C; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+          font-size: 12px; font-weight: 600; font-family: inherit; transition: all 0.2s; white-space: nowrap;
         }
-        .mm-filter-btn:hover { border-color: rgba(255,255,255,0.25); color: #f1f5f9; }
-        .mm-filter-btn.active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.3); color: #f1f5f9; }
+        .mm-filter-btn:hover { border-color: rgba(11,55,92,0.4); }
+        .mm-filter-btn.active { background: #0B375C; border-color: #0B375C; color: #FFFFFF; }
         .mm-mode-btn {
-          background: transparent; border: 1px solid rgba(255,255,255,0.1); color: #64748b;
-          padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 10px;
+          background: #FFFFFF; border: 1px solid rgba(11,55,92,0.15); color: #64748B;
+          padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 600;
           font-family: inherit; transition: all 0.2s;
         }
-        .mm-mode-btn.active { border-color: #0ea5e9; color: #0ea5e9; background: rgba(14,165,233,0.08); }
+        .mm-mode-btn:hover { color: #0B375C; border-color: rgba(11,55,92,0.4); }
+        .mm-mode-btn.active { border-color: #F48418; color: #0B375C; background: #F48418; }
         .mm-period-btn { padding: 4px 8px; }
-        .mm-group-label { color: #334155; font-size: 9px; letter-spacing: 1px; margin-right: 2px; }
+        .mm-group-label { color: #64748B; font-size: 10px; font-weight: 700; letter-spacing: 1px; margin-right: 2px; }
         .mm-action-btn {
           display: flex; align-items: center; gap: 5px;
-          background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-          color: #94a3b8; padding: 4px 11px; border-radius: 5px; cursor: pointer;
-          font-size: 10px; font-family: inherit; transition: all 0.2s; white-space: nowrap;
+          background: #FFFFFF; border: 1px solid rgba(11,55,92,0.15);
+          color: #0B375C; padding: 5px 11px; border-radius: 8px; cursor: pointer;
+          font-size: 11px; font-weight: 600; font-family: inherit; transition: all 0.2s; white-space: nowrap;
         }
-        .mm-action-btn:hover { border-color: rgba(255,255,255,0.22); color: #e2e8f0; background: rgba(255,255,255,0.08); }
+        .mm-action-btn:hover { border-color: rgba(11,55,92,0.4); background: #F8FAFC; }
         .mm-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .mm-share-item {
           display: flex; align-items: center; gap: 10px; width: 100%;
-          padding: 9px 14px; background: transparent; border: none; color: #cbd5e1;
+          padding: 9px 14px; background: transparent; border: none; color: #0B375C;
           font-size: 12px; font-family: inherit; cursor: pointer; transition: background 0.15s;
           text-align: left; border-radius: 6px;
         }
-        .mm-share-item:hover { background: rgba(255,255,255,0.06); color: #f1f5f9; }
+        .mm-share-item:hover { background: rgba(11,55,92,0.05); }
         .mm-share-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
       `}</style>
 
@@ -929,12 +931,8 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{
-              fontFamily: "'Bebas Neue','Impact',sans-serif", fontSize: 26, letterSpacing: 3,
-              background: 'linear-gradient(135deg,#22c55e,#0ea5e9)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-            }}>
-              BRVM MARKET MAP
+            <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.01em', color: '#0B375C' }}>
+              Carte de marché BRVM
             </span>
             {changesReady && aggregate.value !== null && (
               <span
@@ -942,8 +940,8 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
                   ? 'Variation pondérée par la capitalisation boursière'
                   : 'Moyenne simple (capitalisations indisponibles)'}
                 style={{
-                  background: marketChange >= 0 ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
-                  color: marketChange >= 0 ? '#22c55e' : '#ef4444',
+                  background: marketChange >= 0 ? 'rgba(4,120,87,0.08)' : 'rgba(220,38,38,0.08)',
+                  color: marketChange >= 0 ? '#047857' : '#DC2626',
                   border: `1px solid ${marketChange >= 0 ? '#22c55e44' : '#ef444444'}`,
                   borderRadius: 6, padding: '3px 10px', fontSize: 13, fontWeight: 600,
                 }}
@@ -952,15 +950,15 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
               </span>
             )}
           </div>
-          <div style={{ color: '#475569', fontSize: 10, marginTop: 4, letterSpacing: 1 }}>
+          <div style={{ color: '#64748B', fontSize: 11, marginTop: 4, letterSpacing: 0.5 }}>
             BRVM • {sizePending ? '…' : shownStocks.length} TITRES • {subtitleDate}
             {!sizePending && missingCount > 0 && (
-              <span style={{ color: '#334155' }}>
+              <span style={{ color: '#94A3B8' }}>
                 {' '}• {missingCount} {sizeMode === 'cap' ? 'SANS CAPITALISATION' : 'SANS HISTORIQUE'}
               </span>
             )}
             {sizeMode === 'cap' && changesPending && (
-              <span style={{ color: '#0ea5e9' }}>{' '}• CALCUL DES VARIATIONS…</span>
+              <span style={{ color: '#F48418' }}>{' '}• CALCUL DES VARIATIONS…</span>
             )}
           </div>
         </div>
@@ -982,7 +980,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
           </div>
 
           {/* Séparateur */}
-          <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)' }} />
+          <div style={{ width: 1, height: 20, background: 'rgba(11,55,92,0.12)' }} />
 
           {/* Taille des cases */}
           <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
@@ -996,7 +994,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
           </div>
 
           {/* Séparateur */}
-          <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)' }} />
+          <div style={{ width: 1, height: 20, background: 'rgba(11,55,92,0.12)' }} />
 
           {/* Mode couleur */}
           <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
@@ -1010,7 +1008,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
           </div>
 
           {/* Séparateur */}
-          <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)' }} />
+          <div style={{ width: 1, height: 20, background: 'rgba(11,55,92,0.12)' }} />
 
           {/* Télécharger */}
           <button
@@ -1040,14 +1038,14 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             {showShare && (
               <div style={{
                 position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                background: '#0d1220', border: '1px solid rgba(255,255,255,0.1)',
+                background: '#FFFFFF', border: '1px solid rgba(11,55,92,0.12)',
                 borderRadius: 10, padding: 6, minWidth: 210, zIndex: 1000,
-                boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
+                boxShadow: '0 12px 32px rgba(6,31,54,0.18)',
               }}>
                 {/* Flèche */}
                 <div style={{
                   position: 'absolute', top: -5, right: 14, width: 10, height: 10,
-                  background: '#0d1220', border: '1px solid rgba(255,255,255,0.1)',
+                  background: '#FFFFFF', border: '1px solid rgba(11,55,92,0.12)',
                   borderRight: 'none', borderBottom: 'none',
                   transform: 'rotate(45deg)',
                 }} />
@@ -1055,14 +1053,14 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
                 {/* Web Share API (mobile/navigateur compatible) */}
                 {(typeof navigator.share === 'function' || typeof navigator.canShare === 'function') && (
                   <button className="mm-share-item" onClick={handleNativeShare}>
-                    <span className="mm-share-icon" style={{ background: 'rgba(14,165,233,0.15)' }}>📤</span>
+                    <span className="mm-share-icon" style={{ background: 'rgba(244,132,24,0.15)' }}><Share2 style={{ width: 13, height: 13, color: '#F48418' }} /></span>
                     <span>Partager via…</span>
                   </button>
                 )}
 
                 {/* Twitter / X */}
                 <button className="mm-share-item" onClick={handleTwitter}>
-                  <span className="mm-share-icon" style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                  <span className="mm-share-icon" style={{ background: '#0F172A' }}>
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="white">
                       <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.259 5.63L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"/>
                     </svg>
@@ -1091,12 +1089,12 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
                 </button>
 
                 {/* Séparateur */}
-                <div style={{ height: 1, background: 'rgba(255,255,255,0.07)', margin: '4px 0' }} />
+                <div style={{ height: 1, background: 'rgba(11,55,92,0.12)', margin: '4px 0' }} />
 
                 {/* Copier le lien */}
                 <button className="mm-share-item" onClick={handleCopyLink}>
-                  <span className="mm-share-icon" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                    <Copy style={{ width: 13, height: 13, color: '#94a3b8' }} />
+                  <span className="mm-share-icon" style={{ background: 'rgba(11,55,92,0.06)' }}>
+                    <Copy style={{ width: 13, height: 13, color: '#0B375C' }} />
                   </span>
                   <span>Copier le lien</span>
                 </button>
@@ -1113,9 +1111,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             key={s}
             className={`mm-filter-btn${selectedSector === s ? ' active' : ''}`}
             onClick={() => setSelectedSector(s)}
-            style={s !== 'Tous' && selectedSector === s
-              ? { borderColor: (SECTOR_COLORS[s] || '#64748b') + '88', color: SECTOR_COLORS[s] || '#64748b' }
-              : {}}
+            aria-pressed={selectedSector === s}
           >
             {s !== 'Tous' && (
               <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: SECTOR_COLORS[s] || '#64748b', marginRight: 5 }} />
@@ -1141,12 +1137,12 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
 
       {/* ── Treemap SVG ── */}
       <div
-        style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.06)', position: 'relative' }}
+        style={{ borderRadius: 8, overflow: 'hidden', position: 'relative' }}
         onMouseMove={handleMouseMove}
       >
         {sizePending ? (
           <div style={{
-            aspectRatio: `${W} / ${H}`, background: '#0a0e17',
+            aspectRatio: `${W} / ${H}`, background: 'rgba(11,55,92,0.04)',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14,
             color: '#475569', fontSize: 12, letterSpacing: 1, padding: 16, textAlign: 'center',
           }}>
@@ -1158,14 +1154,14 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
               </>
             ) : (
               <>
-                <div style={{ width: 32, height: 32, border: '3px solid #1e3a5f', borderTopColor: '#0ea5e9', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                <div style={{ width: 32, height: 32, border: '3px solid rgba(11,55,92,0.15)', borderTopColor: '#F48418', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
                 <span>CALCUL DES VARIATIONS…</span>
               </>
             )}
           </div>
         ) : !cells.length ? (
           <div style={{
-            aspectRatio: `${W} / ${H}`, background: '#0a0e17',
+            aspectRatio: `${W} / ${H}`, background: 'rgba(11,55,92,0.04)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: '#475569', fontSize: 13, padding: 16, textAlign: 'center',
           }}>
@@ -1178,7 +1174,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
             width="100%"
-            style={{ display: 'block', background: '#0a0e17' }}
+            style={{ display: 'block', background: 'transparent' }}
           >
             {cells.map(renderCell)}
             {sectorBlocks.map(renderSectorBlock)}
@@ -1189,7 +1185,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
       {/* ── Légende ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', marginTop: 10 }}>
         {colorMode === 'change' ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 9, color: '#475569', letterSpacing: 1, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#64748B', letterSpacing: 0.5, flexWrap: 'wrap' }}>
             {legendChange.map(({ color, label }) => (
               <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 4, marginRight: 8 }}>
                 <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: color, opacity: 0.85 }} />
@@ -1198,7 +1194,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             ))}
           </div>
         ) : (
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 9, color: '#475569' }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 10, color: '#64748B' }}>
             {Object.entries(SECTOR_COLORS).map(([s, c]) => (
               <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: c }} />
@@ -1207,7 +1203,7 @@ export default function BRVMMarketMap({ stocks, loading = false }: BRVMMarketMap
             ))}
           </div>
         )}
-        <div style={{ marginLeft: 'auto', fontSize: 9, color: '#334155' }}>
+        <div style={{ marginLeft: 'auto', fontSize: 10, color: '#94A3B8' }}>
           {sizeMode === 'cap' ? 'SURFACE ∝ CAPITALISATION BOURSIÈRE' : 'SURFACE ∝ |VARIATION %|'}
         </div>
       </div>

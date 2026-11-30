@@ -1,5 +1,5 @@
 import { API_BASE_URL, authFetch } from '../config/api';
-import type { SeasonalityStat, Statement, StatementPeriod } from '../lib/valuation';
+import type { AutoValuation, AutoValuationInput, AutoValues, MarketMedians, SeasonalityStat, Statement, StatementPeriod } from '../lib/valuation';
 
 export type ValuationSectorBeta = {
   id: string;
@@ -62,7 +62,9 @@ export type ValuationInputs = {
   assumptions: ValuationAssumptionsDto | null;
   damodaranSector: string | null;
   sectorBetas: ValuationSectorBeta[];
-  countryPremium: { erp: number; crp: number; as_of: string } | null;
+  countryPremium: { erp: number; crp: number; as_of: string; country?: string; rating?: string; default_spread?: number } | null;
+  /** Taux sans risque FCFA (TPCI 10 ans − écart de défaut ivoirien). */
+  risklessRate?: number;
   latestVersion: number;
   regression: { beta: number | null; correlation: number | null; points: number; indexName: string };
 };
@@ -100,6 +102,23 @@ async function get<T>(path: string): Promise<T> {
 
 export function fetchValuationInputs(symbol: string): Promise<ValuationInputs> {
   return get<ValuationInputs>(`/valuation/${encodeURIComponent(symbol)}/inputs`);
+}
+
+/** Note publique de valorisation : la note de chaque méthode, jamais la valeur. */
+export type ValuationScore =
+  | { available: false }
+  | {
+      available: true;
+      scores: { dcf: number | null; ddm: number | null; multiples: number | null };
+      reliability: 'HAUTE' | 'MOYENNE' | 'FAIBLE';
+      computedAt: string;
+    };
+
+export async function fetchValuationScore(symbol: string): Promise<ValuationScore> {
+  const response = await fetch(`${API_BASE_URL}/valuation/${encodeURIComponent(symbol)}/score`);
+  const body = (await response.json()) as ApiEnvelope<ValuationScore>;
+  if (!response.ok || !body.success) return { available: false };
+  return body.data;
 }
 
 export function fetchSectorComparison(sector: string): Promise<SectorComparison> {
@@ -153,4 +172,106 @@ export function toStatements(dtos: FinancialStatementDto[]): Statement[] {
     }
     return out;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Valorisation automatique — administration
+// ---------------------------------------------------------------------------
+
+
+export type AutoOverviewRow = {
+  symbol: string;
+  companyName: string;
+  sector: string | null;
+  price: number;
+  lastInterim: { year: number; period: 'T1' | 'S1' | 'M9' } | null;
+  run: {
+    version: number;
+    computedAt: string;
+    priceAtRun: number | null;
+    profile: AutoValuation['profile'];
+    basis: string;
+    reliability: AutoValuation['reliability'];
+    lastFiscalYear: number;
+    values: AutoValues;
+    upside: number | null;
+    scores: { dcf: number | null; ddm: number | null; multiples: number | null };
+  } | null;
+};
+
+export type InterimRow = {
+  year: number;
+  period: 'T1' | 'S1' | 'M9';
+  revenue: number | null;
+  operating_income: number | null;
+  net_income: number | null;
+  source: string | null;
+  updated_at: string;
+};
+
+export type AutoSheet = {
+  stock: {
+    symbol: string;
+    companyName: string;
+    sector: string | null;
+    country: string | null;
+    currentPrice: number;
+    sharesOutstanding: number | null;
+  };
+  context: {
+    damodaranSector: string;
+    premiumCountry: string | null;
+    premiumAsOf: string | null;
+    betaAsOf: string | null;
+    notes: string[];
+  };
+  interimRows: InterimRow[];
+  input: AutoValuationInput;
+  run: { version: number; computedAt: string; priceAtRun: number | null; valuation: AutoValuation } | null;
+  /** Potentiels médians du marché, par méthode : base des notes relatives. */
+  marketMedians: MarketMedians;
+};
+
+async function send<T>(path: string, method: 'POST' | 'PUT', payload: unknown): Promise<T> {
+  const response = await authFetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const body = (await response.json()) as ApiEnvelope<T>;
+  if (!response.ok || !body.success) throw new Error(body.message ?? `Echec de la requete ${path}`);
+  return body.data;
+}
+
+export function fetchAutoOverview(): Promise<AutoOverviewRow[]> {
+  return get<AutoOverviewRow[]>('/valuation/admin/overview');
+}
+
+export function fetchAutoSheet(symbol: string): Promise<AutoSheet> {
+  return get<AutoSheet>(`/valuation/admin/${encodeURIComponent(symbol)}/auto`);
+}
+
+/** Archive et publie un calcul : c'est lui qui alimente la note du score. */
+export function publishAutoValuation(symbol: string, valuation: AutoValuation, context: AutoSheet['context']) {
+  return send<{ version: number; computedAt: string }>(
+    `/valuation/admin/${encodeURIComponent(symbol)}/auto`,
+    'POST',
+    { valuation, context }
+  );
+}
+
+/** Feuille de calcul publiée, pour un abonné. */
+export type PublishedSheet = Pick<AutoSheet, 'stock' | 'run' | 'marketMedians'> & {
+  context: { damodaranSector: string; premiumCountry: string | null; notes: string[] };
+};
+
+export function fetchPublishedSheet(symbol: string): Promise<PublishedSheet> {
+  return get<PublishedSheet>(`/valuation/${encodeURIComponent(symbol)}/sheet`);
+}
+
+export function saveInterimStatement(
+  symbol: string,
+  line: { year: number; period: 'T1' | 'S1' | 'M9'; revenue?: number | null; operating_income?: number | null; net_income?: number | null; source?: string | null }
+) {
+  return send<unknown>(`/valuation/admin/${encodeURIComponent(symbol)}/interim`, 'PUT', line);
 }

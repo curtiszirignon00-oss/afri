@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
-import crypto from 'crypto';
 import passport from '../config/passport';
+import { generateRefreshToken, hashRefreshToken } from '../utils/token.utils';
+import { createOAuthLoginCode } from '../utils/oauthLoginCodes';
 import { signJWT } from '../utils';
 import config from '../config/environnement';
 import { prisma } from '../config/database';
@@ -11,7 +12,7 @@ const router = Router();
 function handleOAuthCallback(provider: string) {
   return async (req: Request, res: Response) => {
     const user = req.user;
-    console.log(`[OAuth] handleOAuthCallback ${provider}, req.user:`, user ? `id=${user.id} email=${user.email}` : 'NULL');
+    console.log(`[OAuth] handleOAuthCallback ${provider}, req.user:`, user ? `id=${user.id}` : 'NULL');
     if (!user) {
       return res.redirect(
         `${config.app.frontendUrl}/login?error=oauth_failed`
@@ -30,12 +31,12 @@ function handleOAuthCallback(provider: string) {
     const accessToken = signJWT({ id: user.id, email: user.email, role: user.role });
 
     // Refresh token rotatif — même mécanisme que le login classique
-    const newRefreshToken = crypto.randomBytes(32).toString('hex');
+    const newRefreshToken = generateRefreshToken();
     try {
       await prisma.user.update({
         where: { id: user.id },
         data: {
-          remember_token: newRefreshToken,
+          remember_token: hashRefreshToken(newRefreshToken), // empreinte seulement en base
           previous_remember_token: null,
           previous_token_rotated_at: null,
           last_login_at: new Date(),
@@ -65,10 +66,12 @@ function handleOAuthCallback(provider: string) {
     // Nouveaux utilisateurs OAuth → sondage de 3 questions avant le dashboard
     const destination = surveyCompleted ? '/dashboard' : '/survey';
 
-    // Tokens dans l'URL pour mobile Safari (ITP bloque les cookies cross-site lors de la redirection OAuth).
-    // Le frontend les extrait immédiatement et nettoie l'URL avec history.replaceState.
+    // Les cookies cross-site sont souvent bloqués (Safari ITP…) : le front a besoin des jetons.
+    // Ils ne voyagent plus dans l'URL : seul un code à usage unique (60 s) y figure, que le
+    // front échange aussitôt par POST /api/oauth/exchange contre les jetons.
+    const loginCode = createOAuthLoginCode(user.id);
     res.redirect(
-      `${config.app.frontendUrl}${destination}?oauth=success&provider=${provider}&t=${accessToken}&rtk=${newRefreshToken}`
+      `${config.app.frontendUrl}${destination}?oauth=success&provider=${provider}&oauth_code=${loginCode}`
     );
   };
 }
@@ -86,7 +89,7 @@ router.get(
 router.get(
   '/google/callback',
   (req, res, next) => {
-    console.log('[OAuth] Google callback received. query:', JSON.stringify(req.query));
+    console.log('[OAuth] Google callback received. params:', Object.keys(req.query).join(','), req.query.error ? `error=${String(req.query.error)}` : '');
     passport.authenticate('google', { session: false }, (err: any, user: any, info: any) => {
       console.log('[OAuth] Google authenticate result:', {
         err: err ? String(err) : null,
@@ -118,7 +121,7 @@ router.get(
 router.get(
   '/twitter/callback',
   (req, res, next) => {
-    console.log('[OAuth] Twitter callback query:', JSON.stringify(req.query));
+    console.log('[OAuth] Twitter callback params:', Object.keys(req.query).join(','), req.query.error ? `error=${String(req.query.error)}` : '');
     console.log('[OAuth] Twitter callback sessionID:', req.sessionID, 'session keys:', req.session ? Object.keys(req.session) : 'NO SESSION');
     passport.authenticate('twitter', {}, (err: any, user: any, info: any) => {
       console.log('[OAuth] Twitter authenticate result:', {
@@ -143,7 +146,7 @@ router.get(
 router.get(
   '/linkedin/callback',
   (req, res, next) => {
-    console.log('[OAuth] LinkedIn callback query:', JSON.stringify(req.query));
+    console.log('[OAuth] LinkedIn callback params:', Object.keys(req.query).join(','), req.query.error ? `error=${String(req.query.error)}` : '');
     passport.authenticate('linkedin', {}, (err: any, user: any, info: any) => {
       console.log('[OAuth] LinkedIn authenticate result:', {
         err: err ? String(err) : null,

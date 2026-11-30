@@ -7,6 +7,12 @@
 import { Router } from 'express';
 import { auth, admin } from '../middlewares/auth.middleware';
 import {
+  getAuto,
+  getAutoOverview,
+  getScore,
+  getSheet,
+  postAuto,
+  putInterim,
   getInputs,
   getPublished,
   getRuns,
@@ -16,6 +22,18 @@ import {
 } from '../controllers/valuation.controller';
 
 const router = Router();
+
+// --- Valorisation automatique : feuilles de calcul et saisie, admin seulement
+router.get('/admin/overview', auth, admin, getAutoOverview);     // GET /api/valuation/admin/overview
+router.get('/admin/:symbol/auto', auth, admin, getAuto);         // GET /api/valuation/admin/:symbol/auto
+router.post('/admin/:symbol/auto', auth, admin, postAuto);       // POST /api/valuation/admin/:symbol/auto
+router.put('/admin/:symbol/interim', auth, admin, putInterim);   // PUT /api/valuation/admin/:symbol/interim
+
+// --- Note publique du pilier fondamental : la note seule, jamais la valeur
+router.get('/:symbol/score', getScore);                          // GET /api/valuation/:symbol/score
+
+// --- Feuille de calcul publiée : abonnés (contrôle du palier dans le contrôleur)
+router.get('/:symbol/sheet', auth, getSheet);                    // GET /api/valuation/:symbol/sheet
 
 // --- Lecture
 router.get('/sector/:sector', auth, getSector);          // GET /api/valuation/sector/:sector

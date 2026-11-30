@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiClient } from '../lib/api-client';
 import CertificateShareButtons from '../components/certificate/CertificateShareButtons';
 import toast from 'react-hot-toast';
+import AchievementGlyph from '../components/common/AchievementGlyph';
 
 interface CertData {
   id: string;
@@ -70,8 +71,8 @@ export default function CertificatePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Loader2 size={32} className="animate-spin text-gray-400" />
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 size={32} className="animate-spin text-slate-400" />
       </div>
     );
   }
@@ -82,14 +83,14 @@ export default function CertificatePage() {
         <Helmet>
           <title>Certificat non disponible — Afribourse</title>
         </Helmet>
-        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-10 text-center max-w-md">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-10 text-center max-w-md">
             <AlertTriangle size={40} className="text-amber-500 mx-auto mb-4" />
-            <h1 className="text-xl font-bold text-gray-900 mb-2">Ce certificat n'est plus disponible</h1>
-            <p className="text-gray-500 text-sm mb-6">Il a été révoqué ou n'existe pas.</p>
+            <h1 className="text-xl font-bold text-navy-900 mb-2">Ce certificat n'est plus disponible</h1>
+            <p className="text-slate-500 text-sm mb-6">Il a été révoqué ou n'existe pas.</p>
             <Link
               to="/"
-              className="inline-flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition-colors text-sm"
+              className="inline-flex items-center gap-2 bg-navy-700 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-navy-800 transition-colors text-sm"
             >
               Retour à l'accueil
             </Link>
@@ -124,7 +125,7 @@ export default function CertificatePage() {
         <div className="max-w-3xl mx-auto">
           {/* En-tête */}
           <div className="text-center mb-8">
-            <span className="text-4xl">🏅</span>
+            <span className="text-4xl"><AchievementGlyph icon="🏅" className="w-[1em] h-[1em] inline-block" /></span>
             <p className="text-slate-400 text-xs tracking-widest mt-2 uppercase">Académie Afribourse</p>
           </div>
 
@@ -211,13 +212,13 @@ export default function CertificatePage() {
             </div>
 
             {!isLoggedIn && (
-              <div className="bg-blue-900/30 border border-blue-700/50 rounded-2xl p-5 text-center">
-                <p className="text-blue-200 text-sm mb-3">
+              <div className="bg-navy-700/30 border border-navy-700/50 rounded-2xl p-5 text-center">
+                <p className="text-white/75 text-sm mb-3">
                   Vous souhaitez investir en Bourse ? Rejoignez Afribourse gratuitement.
                 </p>
                 <Link
                   to="/signup"
-                  className="inline-flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition-colors text-sm"
+                  className="inline-flex items-center gap-2 bg-navy-700 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-navy-800 transition-colors text-sm"
                 >
                   Créer un compte gratuit
                   <ArrowRight size={15} />

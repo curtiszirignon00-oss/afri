@@ -41,16 +41,16 @@ export default function SimilarProfiles({ enabled = true, dnaType }: { enabled?:
     };
 
     return (
-        <div id="profils-similaires" className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 scroll-mt-24">
+        <div id="profils-similaires" className="py-6 scroll-mt-24">
             <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center">
-                    <Users className="w-5 h-5 text-indigo-600" />
+                <div className="w-9 h-9 bg-navy-700 rounded-lg flex items-center justify-center">
+                    <Users className="w-4 h-4 text-brand-400" aria-hidden="true" />
                 </div>
                 <div>
-                    <h3 className="font-semibold text-gray-900">
+                    <h3 className="font-extrabold text-navy-700">
                         {dnaLabel ? `D'autres ${dnaLabel} à suivre` : 'Profils similaires'}
                     </h3>
-                    <p className="text-sm text-gray-500">Même ADN, niveau ou pays</p>
+                    <p className="text-sm text-slate-500">Même ADN, niveau ou pays</p>
                 </div>
             </div>
 
@@ -58,22 +58,22 @@ export default function SimilarProfiles({ enabled = true, dnaType }: { enabled?:
                 {data.map((u) => {
                     const initials = `${u.name?.[0] || ''}${u.lastname?.[0] || ''}`;
                     return (
-                        <div key={u.userId} className="flex items-center gap-3 -mx-2 px-2 py-1.5 rounded-xl hover:bg-gray-50 transition-colors">
+                        <div key={u.userId} className="flex items-center gap-3 -mx-2 px-2 py-1.5 rounded-xl hover:bg-navy-700/[0.03] transition-colors">
                             <button
                                 onClick={() => goToProfile(u)}
                                 aria-label={`Voir le profil de ${u.name ?? ''} ${u.lastname ?? ''}`}
-                                className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2"
+                                className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                             >
                                 {u.avatar_url ? (
                                     <img src={u.avatar_url} alt="" className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
                                 ) : (
-                                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${u.avatar_color || 'from-blue-500 to-purple-600'} flex items-center justify-center text-white text-sm font-bold flex-shrink-0`}>
+                                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${u.avatar_color || 'from-navy-600 to-navy-800'} flex items-center justify-center text-white text-sm font-bold flex-shrink-0`}>
                                         {initials}
                                     </div>
                                 )}
                                 <div className="min-w-0">
-                                    <p className="text-sm font-medium text-gray-900 truncate">{u.name} {u.lastname}</p>
-                                    <p className="text-xs text-gray-500 truncate">
+                                    <p className="text-sm font-semibold text-navy-700 truncate">{u.name} {u.lastname}</p>
+                                    <p className="text-xs text-slate-500 truncate">
                                         Niveau {u.level}
                                         {u.specialty_tags?.[0] ? ` · ${u.specialty_tags[0]}` : ''}
                                     </p>

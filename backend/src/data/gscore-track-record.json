@@ -1,0 +1,337 @@
+{
+ "generatedAt": "2026-11-25",
+ "name": "Score SIMBA",
+ "method": "Moyenne à poids égaux de quatre composantes (fondamentaux, valorisation, derniers résultats, tendance 6 mois), chacune placée dans la distribution des 3 dernières années de tout le marché ; note = centile de cette moyenne dans ses 3 années précédentes.",
+ "sample": {
+  "from": "2019-01-04",
+  "to": "2026-11-24",
+  "stocks": 48,
+  "rows": 16966
+ },
+ "outOfSample": {
+  "from": "2024-01-01",
+  "note": "La méthode a été choisie sur 2019-2023 ; 2024-2026 n'a pas servi au choix.",
+  "h13": {
+   "levels": [
+    {
+     "level": "très favorable",
+     "observations": 1564,
+     "upShare": 0.79,
+     "beatMedianShare": 0.605,
+     "medianReturn": 0.1187,
+     "medianExcess": 0.0261
+    },
+    {
+     "level": "favorable",
+     "observations": 1496,
+     "upShare": 0.773,
+     "beatMedianShare": 0.529,
+     "medianReturn": 0.1052,
+     "medianExcess": 0.0092
+    },
+    {
+     "level": "neutre",
+     "observations": 1055,
+     "upShare": 0.682,
+     "beatMedianShare": 0.472,
+     "medianReturn": 0.0733,
+     "medianExcess": -0.0063
+    },
+    {
+     "level": "défavorable",
+     "observations": 1229,
+     "upShare": 0.655,
+     "beatMedianShare": 0.448,
+     "medianReturn": 0.0561,
+     "medianExcess": -0.0142
+    },
+    {
+     "level": "très défavorable",
+     "observations": 945,
+     "upShare": 0.56,
+     "beatMedianShare": 0.35,
+     "medianReturn": 0.0185,
+     "medianExcess": -0.0458
+    }
+   ],
+   "allUpShare": 0.707,
+   "rankCorrelation": 0.172,
+   "tStat": 3.5,
+   "weeks": 138
+  },
+  "h26": {
+   "levels": [
+    {
+     "level": "très favorable",
+     "observations": 1415,
+     "upShare": 0.899,
+     "beatMedianShare": 0.601,
+     "medianReturn": 0.2435,
+     "medianExcess": 0.0401
+    },
+    {
+     "level": "favorable",
+     "observations": 1382,
+     "upShare": 0.823,
+     "beatMedianShare": 0.506,
+     "medianReturn": 0.2094,
+     "medianExcess": 0.0019
+    },
+    {
+     "level": "neutre",
+     "observations": 918,
+     "upShare": 0.754,
+     "beatMedianShare": 0.484,
+     "medianReturn": 0.1818,
+     "medianExcess": -0.005
+    },
+    {
+     "level": "défavorable",
+     "observations": 1070,
+     "upShare": 0.74,
+     "beatMedianShare": 0.448,
+     "medianReturn": 0.19,
+     "medianExcess": -0.0235
+    },
+    {
+     "level": "très défavorable",
+     "observations": 880,
+     "upShare": 0.63,
+     "beatMedianShare": 0.38,
+     "medianReturn": 0.0864,
+     "medianExcess": -0.0937
+    }
+   ],
+   "allUpShare": 0.785,
+   "rankCorrelation": 0.133,
+   "tStat": 1.6,
+   "weeks": 125
+  }
+ },
+ "fullPeriod": {
+  "note": "Inclut la période de choix 2019-2023 : chiffres un peu flatteurs.",
+  "h13": {
+   "levels": [
+    {
+     "level": "très favorable",
+     "observations": 3777,
+     "upShare": 0.673,
+     "beatMedianShare": 0.564,
+     "medianReturn": 0.0654,
+     "medianExcess": 0.0144
+    },
+    {
+     "level": "favorable",
+     "observations": 3472,
+     "upShare": 0.683,
+     "beatMedianShare": 0.541,
+     "medianReturn": 0.0665,
+     "medianExcess": 0.0105
+    },
+    {
+     "level": "neutre",
+     "observations": 2662,
+     "upShare": 0.623,
+     "beatMedianShare": 0.488,
+     "medianReturn": 0.0443,
+     "medianExcess": -0.0002
+    },
+    {
+     "level": "défavorable",
+     "observations": 3101,
+     "upShare": 0.61,
+     "beatMedianShare": 0.492,
+     "medianReturn": 0.0418,
+     "medianExcess": 0.0
+    },
+    {
+     "level": "très défavorable",
+     "observations": 3280,
+     "upShare": 0.451,
+     "beatMedianShare": 0.366,
+     "medianReturn": -0.0065,
+     "medianExcess": -0.0385
+    }
+   ],
+   "allUpShare": 0.61,
+   "rankCorrelation": 0.133,
+   "tStat": 3.6,
+   "weeks": 399
+  },
+  "h26": {
+   "levels": [
+    {
+     "level": "très favorable",
+     "observations": 3628,
+     "upShare": 0.759,
+     "beatMedianShare": 0.555,
+     "medianReturn": 0.1429,
+     "medianExcess": 0.02
+    },
+    {
+     "level": "favorable",
+     "observations": 3358,
+     "upShare": 0.729,
+     "beatMedianShare": 0.552,
+     "medianReturn": 0.1229,
+     "medianExcess": 0.0212
+    },
+    {
+     "level": "neutre",
+     "observations": 2525,
+     "upShare": 0.668,
+     "beatMedianShare": 0.487,
+     "medianReturn": 0.0934,
+     "medianExcess": -0.0011
+    },
+    {
+     "level": "défavorable",
+     "observations": 2942,
+     "upShare": 0.657,
+     "beatMedianShare": 0.488,
+     "medianReturn": 0.1001,
+     "medianExcess": -0.0013
+    },
+    {
+     "level": "très défavorable",
+     "observations": 3215,
+     "upShare": 0.478,
+     "beatMedianShare": 0.375,
+     "medianReturn": -0.005,
+     "medianExcess": -0.0627
+    }
+   ],
+   "allUpShare": 0.661,
+   "rankCorrelation": 0.136,
+   "tStat": 2.3,
+   "weeks": 386
+  }
+ },
+ "byYear": [
+  {
+   "year": 2019,
+   "rankCorrelation": 0.199,
+   "topUpShare": 0.389,
+   "bottomUpShare": 0.237,
+   "topLevelMedianExcess": 0.0103,
+   "bottomLevelMedianExcess": -0.0873
+  },
+  {
+   "year": 2020,
+   "rankCorrelation": -0.046,
+   "topUpShare": 0.515,
+   "bottomUpShare": 0.55,
+   "topLevelMedianExcess": 0.0004,
+   "bottomLevelMedianExcess": -0.0116
+  },
+  {
+   "year": 2021,
+   "rankCorrelation": -0.027,
+   "topUpShare": 0.875,
+   "bottomUpShare": 0.721,
+   "topLevelMedianExcess": -0.0105,
+   "bottomLevelMedianExcess": -0.0565
+  },
+  {
+   "year": 2022,
+   "rankCorrelation": 0.176,
+   "topUpShare": 0.667,
+   "bottomUpShare": 0.36,
+   "topLevelMedianExcess": 0.0158,
+   "bottomLevelMedianExcess": -0.0234
+  },
+  {
+   "year": 2023,
+   "rankCorrelation": 0.264,
+   "topUpShare": 0.674,
+   "bottomUpShare": 0.411,
+   "topLevelMedianExcess": 0.0416,
+   "bottomLevelMedianExcess": -0.0406
+  },
+  {
+   "year": 2024,
+   "rankCorrelation": 0.251,
+   "topUpShare": 0.733,
+   "bottomUpShare": 0.5,
+   "topLevelMedianExcess": 0.0335,
+   "bottomLevelMedianExcess": -0.0583
+  },
+  {
+   "year": 2025,
+   "rankCorrelation": 0.099,
+   "topUpShare": 0.836,
+   "bottomUpShare": 0.718,
+   "topLevelMedianExcess": 0.015,
+   "bottomLevelMedianExcess": -0.0232
+  },
+  {
+   "year": 2026,
+   "rankCorrelation": 0.161,
+   "topUpShare": 0.792,
+   "bottomUpShare": 0.463,
+   "topLevelMedianExcess": 0.0492,
+   "bottomLevelMedianExcess": -0.0418
+  }
+ ],
+ "marketTemperature": {
+  "correlationNextQuarter": 0.35,
+  "quarters": 31,
+  "bands": [
+   {
+    "band": "élevée",
+    "from": 60,
+    "to": 101,
+    "weeks": 89,
+    "medianMarketReturn13w": 0.0266,
+    "upShare": 0.573
+   },
+   {
+    "band": "moyenne",
+    "from": 45,
+    "to": 60,
+    "weeks": 190,
+    "medianMarketReturn13w": 0.1163,
+    "upShare": 0.874
+   },
+   {
+    "band": "basse",
+    "from": 0,
+    "to": 45,
+    "weeks": 120,
+    "medianMarketReturn13w": 0.006,
+    "upShare": 0.567
+   }
+  ],
+  "note": "Corrélation sur des trimestres sans chevauchement, période 2019-2026 dominée par une forte hausse : indication, pas prévision."
+ },
+ "comparison": {
+  "previousScoreRankCorrelationOutOfSample13w": 0.106
+ },
+ "example2025": {
+  "date": "2025-01-03",
+  "top10": [
+   "BOAC",
+   "NSBC",
+   "BOAS",
+   "BICC",
+   "SNTS",
+   "BOAM",
+   "STBC",
+   "BOAB",
+   "SGBC",
+   "ECOC"
+  ],
+  "top10Return13w": 0.208,
+  "allReturn13w": 0.117,
+  "quarterlyPortfolio2025": 0.689,
+  "market2025": 0.79,
+  "lesson": "Au 1er trimestre 2025 les mieux notés ont nettement battu le marché ; au 2e semestre, les petites valeurs délaissées se sont envolées : sur l'année, le portefeuille des dix mieux notés (+68,9 %) a fait moins bien que le marché (+79,0 %)."
+ },
+ "limits": [
+  "Horizon de 3 à 6 mois : la note ne dit rien de la séance de demain.",
+  "Même bien notée, une action peut baisser : environ 1 fois sur 5 à 3 mois sur 2024-2026.",
+  "Les envolées spéculatives des petites valeurs peu liquides (2021, 2e semestre 2025) échappent au score.",
+  "Les composantes sans donnée sont comptées neutres : vérifier la fiabilité affichée.",
+  "Performances passées, hors frais de garde et impôts ; 1 % de frais par sens pour les portefeuilles."
+ ]
+}

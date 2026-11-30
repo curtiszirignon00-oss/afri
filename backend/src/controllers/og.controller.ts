@@ -1,5 +1,6 @@
 // backend/src/controllers/og.controller.ts
 
+import { sessionChangePercent } from '../config/brvmMarket';
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../config/prisma';
 import {
@@ -52,7 +53,7 @@ export async function getStockOGImage(req: Request, res: Response, next: NextFun
       symbol: stock.symbol,
       companyName: stock.company_name,
       currentPrice: stock.current_price,
-      dailyChangePercent: stock.daily_change_percent,
+      dailyChangePercent: sessionChangePercent(stock.daily_change_percent),
       sector: stock.sector,
     };
 

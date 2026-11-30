@@ -105,6 +105,29 @@ export async function findOrCreateOAuthUser(profile: any, provider: string) {
     ? await prisma.user.findUnique({ where: { email } })
     : null;
 
+  // Compte local jamais confirmé : rien ne prouve que celui qui l'a créé possède cette adresse.
+  // Sans précaution, quelqu'un pourrait s'inscrire avec l'e-mail d'un autre, puis garder son mot
+  // de passe une fois que le vrai propriétaire s'est connecté via Google/LinkedIn.
+  // Le fournisseur, lui, atteste l'adresse : on confirme le compte et on neutralise tout ce que
+  // l'inscription d'origine avait posé (mot de passe, lien de confirmation, sessions).
+  if (user && !user.email_verified_at) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: '', // plus de connexion par mot de passe tant qu'il n'est pas redéfini (« mot de passe oublié »)
+        email_verified_at: new Date(),
+        email_confirmation_token: null,
+        email_confirmation_expires: null,
+        password_reset_token: null,
+        password_reset_expires: null,
+        remember_token: null,
+        previous_remember_token: null,
+        previous_token_rotated_at: null,
+      } as any,
+    });
+    console.info(`[OAuth] Compte local non confirmé repris via ${provider} — mot de passe d'origine neutralisé (user ${user.id})`);
+  }
+
   // 3. Créer l'utilisateur si nouveau
   if (!user) {
     // X/Twitter OAuth 2.0 ne retourne pas l'email → email de substitution
@@ -295,7 +318,8 @@ class LinkedInOIDCStrategy extends OAuth2Strategy {
             id: json.sub,
             displayName: json.name || `${json.given_name || ''} ${json.family_name || ''}`.trim(),
             name: { givenName: json.given_name || '', familyName: json.family_name || '' },
-            emails: json.email ? [{ value: json.email }] : [],
+            // Une adresse que LinkedIn déclare non vérifiée ne sert pas à retrouver un compte existant
+            emails: json.email && json.email_verified !== false ? [{ value: json.email }] : [],
             photos: json.picture ? [{ value: json.picture }] : [],
           };
           done(null, profile);

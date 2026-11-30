@@ -8,31 +8,41 @@ import SilentErrorBoundary from '../SilentErrorBoundary';
 // Classes Tailwind écrites en entier (pas de concaténation) pour être conservées au build
 const ACCENTS = {
   emerald: {
-    user: 'bg-emerald-600 text-white',
-    dot: 'bg-emerald-400',
-    up: 'text-emerald-600 bg-emerald-50',
-    upHover: 'hover:text-emerald-500 hover:bg-emerald-50',
-    paywall: 'from-emerald-950 to-teal-900 border-emerald-800/50',
-    paywallText: 'text-emerald-200',
-    paywallFoot: 'text-emerald-400',
+    user: 'bg-green-600 text-white',
+    dot: 'bg-green-400',
+    up: 'text-green-600 bg-green-50',
+    upHover: 'hover:text-green-500 hover:bg-green-50',
+    paywall: 'from-green-950 to-green-900 border-green-800/50',
+    paywallText: 'text-green-200',
+    paywallFoot: 'text-green-400',
   },
   blue: {
-    user: 'bg-blue-600 text-white',
-    dot: 'bg-blue-400',
-    up: 'text-blue-600 bg-blue-50',
-    upHover: 'hover:text-blue-500 hover:bg-blue-50',
-    paywall: 'from-blue-950 to-indigo-900 border-blue-800/50',
-    paywallText: 'text-blue-200',
-    paywallFoot: 'text-blue-400',
+    user: 'bg-navy-700 text-white',
+    dot: 'bg-navy-400',
+    up: 'text-navy-700 bg-navy-50',
+    upHover: 'hover:text-brand-700 hover:bg-navy-700/[0.06]',
+    paywall: 'from-navy-900 to-navy-900 border-navy-700/50',
+    paywallText: 'text-white/75',
+    paywallFoot: 'text-brand-500',
+  },
+  // Charte du logo (tuteur de l'Académie) : élève en bleu marine, SIMBA « à plat » sans bulle
+  brand: {
+    user: 'bg-navy-700 text-white',
+    dot: 'bg-brand-500',
+    up: 'text-navy-700 bg-navy-50',
+    upHover: 'hover:text-navy-700 hover:bg-navy-50',
+    paywall: 'from-navy-800 to-navy-900 border-navy-700',
+    paywallText: 'text-navy-100',
+    paywallFoot: 'text-navy-300',
   },
   indigo: {
-    user: 'bg-indigo-600 text-white',
-    dot: 'bg-indigo-400',
-    up: 'text-indigo-600 bg-indigo-50',
-    upHover: 'hover:text-indigo-500 hover:bg-indigo-50',
-    paywall: 'from-indigo-950 to-blue-900 border-indigo-800/50',
-    paywallText: 'text-indigo-200',
-    paywallFoot: 'text-indigo-400',
+    user: 'bg-navy-700 text-white',
+    dot: 'bg-navy-400',
+    up: 'text-navy-700 bg-navy-50',
+    upHover: 'hover:text-brand-700 hover:bg-navy-700/[0.06]',
+    paywall: 'from-navy-900 to-navy-900 border-navy-700/50',
+    paywallText: 'text-white/75',
+    paywallFoot: 'text-brand-500',
   },
 } as const;
 
@@ -64,9 +74,19 @@ const SUPPORTS_LOOKBEHIND = (() => {
 })();
 const REMARK_PLUGINS = SUPPORTS_LOOKBEHIND ? [remarkGfm] : [];
 
-export function SimbaMarkdown({ text }: { text: string }) {
+/**
+ * Le modèle glisse parfois « <br> » dans une cellule de tableau ; le markdown n'interprète pas le
+ * HTML (sécurité), la balise s'afficherait donc en clair. Remplacée par un séparateur lisible.
+ */
+const tidyModelHtml = (text: string) => text.replace(/<br\s*\/?>/gi, ' · ');
+
+export function SimbaMarkdown({ text: rawText, brand = false }: { text: string; brand?: boolean }) {
+  const text = tidyModelHtml(rawText);
+  const tone = brand
+    ? 'text-[15px] leading-relaxed text-slate-700 prose-strong:text-navy-700 prose-headings:text-navy-700 prose-a:text-brand-700 prose-li:marker:text-brand-500'
+    : 'text-slate-700';
   return (
-    <div className="prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 prose-headings:text-sm text-slate-700">
+    <div className={`prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-headings:mt-3 prose-headings:mb-1.5 prose-headings:text-sm ${tone}`}>
       {/* key={text} : la boundary retente le markdown à chaque nouveau morceau du flux */}
       <SilentErrorBoundary key={text} name="SimbaMarkdown" fallback={<p className="whitespace-pre-wrap">{text}</p>}>
         <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS as any}>
@@ -108,7 +128,7 @@ export default function SimbaMessageList({ messages, accent, status, onRate, pay
               </p>
               <a
                 href="/subscriptions"
-                className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-yellow-400 to-orange-400 hover:from-yellow-300 hover:to-orange-300 text-slate-900 font-bold text-xs py-2.5 rounded-xl transition-all shadow-sm"
+                className="flex items-center justify-center gap-2 w-full bg-slate-50 text-slate-900 font-bold text-xs py-2.5 rounded-xl transition-all shadow-sm"
               >
                 <Zap className="w-3.5 h-3.5" />
                 Passer à Premium
@@ -118,6 +138,26 @@ export default function SimbaMessageList({ messages, accent, status, onRate, pay
           ) : msg.role === 'user' ? (
             <div className={`max-w-[88%] p-3 rounded-2xl rounded-br-sm text-sm leading-relaxed shadow-sm whitespace-pre-wrap ${a.user}`}>
               {msg.text}
+            </div>
+          ) : accent === 'brand' && msg.role === 'assistant' ? (
+            // SIMBA (Académie) : avatar + texte posé, sans bulle
+            <div className="flex items-start gap-2.5 max-w-full">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-700 text-[11px] font-black tracking-tight text-white" aria-hidden="true">S</span>
+              <div className="min-w-0 flex-1 pt-0.5">
+                {msg.streaming && !msg.text ? (
+                  <div className="flex gap-1 items-center h-6">
+                    <span className={`w-1.5 h-1.5 rounded-full animate-bounce ${a.dot}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full animate-bounce ${a.dot}`} style={{ animationDelay: '0.1s' }} />
+                    <span className={`w-1.5 h-1.5 rounded-full animate-bounce ${a.dot}`} style={{ animationDelay: '0.2s' }} />
+                    <span className="ml-1.5 text-xs text-slate-500">{status ?? thinkingLabel}</span>
+                  </div>
+                ) : (
+                  <>
+                    <SimbaMarkdown text={msg.text} brand />
+                    {msg.streaming && <span className={`inline-block w-1.5 h-3.5 ml-0.5 align-middle animate-pulse ${a.dot}`} />}
+                  </>
+                )}
+              </div>
             </div>
           ) : msg.streaming && !msg.text ? (
             // En attente du premier mot : statut de l'outil en cours ou indicateur de réflexion
@@ -137,10 +177,12 @@ export default function SimbaMessageList({ messages, accent, status, onRate, pay
           )}
 
           {msg.role === 'assistant' && msg.id !== 'welcome' && !msg.paywallHit && !msg.streaming && msg.messageId && (
-            <div className="flex gap-1 mt-1 ml-1">
+            <div className={`flex gap-1 mt-1 ${accent === 'brand' ? 'ml-9' : 'ml-1'}`}>
               <button
                 onClick={() => onRate(msg.id, 'up')}
                 title="Réponse utile"
+                aria-label="Réponse utile"
+                aria-pressed={msg.rating === 'up'}
                 className={`p-1 rounded-full transition-colors ${msg.rating === 'up' ? a.up : `text-slate-300 ${a.upHover}`}`}
               >
                 <ThumbsUp className="w-3.5 h-3.5" />
@@ -148,6 +190,8 @@ export default function SimbaMessageList({ messages, accent, status, onRate, pay
               <button
                 onClick={() => onRate(msg.id, 'down')}
                 title="Réponse insuffisante"
+                aria-label="Réponse insuffisante"
+                aria-pressed={msg.rating === 'down'}
                 className={`p-1 rounded-full transition-colors ${msg.rating === 'down' ? 'text-red-500 bg-red-50' : 'text-slate-300 hover:text-red-400 hover:bg-red-50'}`}
               >
                 <ThumbsDown className="w-3.5 h-3.5" />

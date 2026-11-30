@@ -65,6 +65,15 @@ export async function calculateAndUpdateDailyRatios(): Promise<{
         data: updates,
       });
 
+      // stock.market_cap suit la même valeur (FCFA) : la colonne contenait d'anciens
+      // capitaux échangés. updated_at est conservé : il date la dernière cotation.
+      if (ratios.market_cap !== null) {
+        await prisma.stock.update({
+          where: { symbol: stock.symbol },
+          data: { market_cap: ratios.market_cap, updated_at: stock.updated_at ?? undefined },
+        });
+      }
+
       updated++;
     } catch (err: any) {
       log.error(`[DAILY-RATIOS] Erreur ${stock.symbol}: ${err.message}`);

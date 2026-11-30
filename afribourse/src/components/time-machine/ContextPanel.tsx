@@ -40,7 +40,7 @@ export default function ContextPanel({ context, fundamentals, tickers, historica
       )}
 
       {/* Tab bar */}
-      <div className="flex gap-1 bg-gray-100 border border-gray-200 rounded-xl p-1">
+      <div className="flex gap-1 bg-slate-100 border border-slate-200 rounded-xl p-1">
         {TABS.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -48,7 +48,7 @@ export default function ContextPanel({ context, fundamentals, tickers, historica
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer hover:scale-[1.02] active:scale-[0.97] ${
               tab === id
                 ? 'bg-amber-500 text-white shadow-md shadow-amber-500/30'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-white hover:shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 hover:bg-white hover:shadow-sm'
             }`}
           >
             <Icon className="w-3.5 h-3.5" />
@@ -64,7 +64,7 @@ export default function ContextPanel({ context, fundamentals, tickers, historica
             {context.news?.length ? (
               context.news.map((item, i) => <NewsCard key={i} news={item} />)
             ) : (
-              <p className="text-sm text-gray-400 text-center py-6">Aucune actualité disponible.</p>
+              <p className="text-sm text-slate-400 text-center py-6">Aucune actualité disponible.</p>
             )}
           </div>
         )}
@@ -73,7 +73,7 @@ export default function ContextPanel({ context, fundamentals, tickers, historica
           context.macro?.length ? (
             <MacroGrid items={context.macro} />
           ) : (
-            <p className="text-sm text-gray-400 text-center py-6">Aucune donnée macro disponible.</p>
+            <p className="text-sm text-slate-400 text-center py-6">Aucune donnée macro disponible.</p>
           )
         )}
 

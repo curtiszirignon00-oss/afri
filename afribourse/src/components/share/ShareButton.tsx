@@ -19,9 +19,9 @@ export default function ShareButton({
     const baseClasses = 'inline-flex items-center gap-2 rounded-lg font-medium transition-colors';
 
     const variantClasses = {
-        primary: 'bg-blue-600 text-white hover:bg-blue-700',
-        secondary: 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-        ghost: 'text-gray-600 hover:text-blue-600 hover:bg-blue-50',
+        primary: 'bg-brand-500 text-navy-900 font-bold hover:bg-brand-600 hover:text-white',
+        secondary: 'border border-navy-700/15 text-navy-700 hover:border-brand-500',
+        ghost: 'text-slate-500 hover:text-navy-700 hover:bg-navy-700/[0.05]',
     };
 
     const sizeClasses = {

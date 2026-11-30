@@ -1,256 +1,227 @@
+// Lecture multi-horizons : synthèse rédigée + une carte par horizon (court, moyen, long terme).
+// Logique dans utils/multiTimeframe.ts (testée).
 import { useMemo } from 'react';
-import { TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
+import {
+  TrendingUp, TrendingDown, ArrowRight, AlertTriangle, CornerRightDown, CornerRightUp, Minus, Info,
+} from 'lucide-react';
 import type { OHLCVData } from '../../types/chart.types';
-import { applyResolution } from '../../utils/chartDataAdapter';
-import type { CandleResolution } from '../../utils/chartDataAdapter';
+import {
+  HORIZONS, analyzeHorizon, readMultiTimeframe,
+  type HorizonAnalysis, type ReadingTone, type Trend, type RsiZone,
+} from '../../utils/multiTimeframe';
 
-// ── Configuration des timeframes ─────────────────────────────────────────────
+// ── Mise en forme ─────────────────────────────────────────────────────────────
 
-interface TFConfig {
-  id: string;
-  label: string;
-  fullLabel: string;
-  resolution: CandleResolution;
-  bars: number;
-  window: string;
-}
+const fmtPrice = (v: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: v < 100 ? 2 : 0 }).format(v);
+const fmtPct = (v: number, signed = true, d = 1) =>
+  `${signed && v > 0 ? '+' : v < 0 ? '−' : ''}${new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(Math.abs(v))} %`;
 
-const TF_CONFIGS: TFConfig[] = [
-  { id: 'daily',   label: '1J',  fullLabel: 'Court terme',  resolution: 'daily',   bars: 90,  window: '90 jours'  },
-  { id: 'weekly',  label: '1S',  fullLabel: 'Moyen terme',  resolution: 'weekly',  bars: 52,  window: '1 an'      },
-  { id: 'monthly', label: '1M',  fullLabel: 'Long terme',   resolution: 'monthly', bars: 36,  window: '3 ans'     },
-];
+const TREND_META: Record<Trend, { label: string; Icon: typeof TrendingUp; light: string; dark: string }> = {
+  up: { label: 'Haussière', Icon: TrendingUp, light: 'bg-green-50 text-green-700 ring-green-600/20', dark: 'bg-green-900/30 text-green-300 ring-green-500/30' },
+  down: { label: 'Baissière', Icon: TrendingDown, light: 'bg-red-50 text-red-700 ring-red-600/20', dark: 'bg-red-900/30 text-red-300 ring-red-500/30' },
+  flat: { label: 'Neutre', Icon: ArrowRight, light: 'bg-slate-100 text-slate-600 ring-slate-400/20', dark: 'bg-slate-700/60 text-slate-300 ring-slate-500/30' },
+};
 
-// ── Sparkline SVG ─────────────────────────────────────────────────────────────
+const RSI_LABEL: Record<RsiZone, string> = { overbought: 'Surachat', oversold: 'Survente', neutral: 'Neutre' };
 
-function Sparkline({ closes, isUp, id }: { closes: number[]; isUp: boolean; id: string }) {
-  if (closes.length < 2) return <div style={{ height: 64 }} />;
+const TONE_META: Record<ReadingTone, { Icon: typeof TrendingUp; accent: string }> = {
+  bullish: { Icon: TrendingUp, accent: 'text-green-600' },
+  bearish: { Icon: TrendingDown, accent: 'text-red-600' },
+  pullback: { Icon: CornerRightDown, accent: 'text-brand-600' },
+  rebound: { Icon: CornerRightUp, accent: 'text-brand-600' },
+  mixed: { Icon: AlertTriangle, accent: 'text-brand-600' },
+  range: { Icon: Minus, accent: 'text-slate-500' },
+};
 
-  const min   = Math.min(...closes);
-  const max   = Math.max(...closes);
+// ── Mini-graphique : clôtures + moyenne de tendance ───────────────────────────
+
+function Sparkline({ a, isDark }: { a: HorizonAnalysis; isDark: boolean }) {
+  const { closes, maLine } = a;
+  if (closes.length < 2) return <div style={{ height: 72 }} />;
+  const values = [...closes, ...maLine.filter((v): v is number => v !== null)];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
   const range = max - min || closes[0] * 0.01 || 1;
-  const W = 300, H = 64, px = 3, py = 4;
-
-  const pts = closes.map((v, i) => {
-    const x = px + (i / (closes.length - 1)) * (W - 2 * px);
-    const y = py + (1 - (v - min) / range) * (H - 2 * py);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-
-  const linePts = pts.join(' ');
-  // Polygone de remplissage : descend jusqu'au bas sur les extrémités
-  const lastX   = pts[pts.length - 1].split(',')[0];
-  const fillPts = `${px},${H - py} ${linePts} ${lastX},${H - py}`;
-
-  const color  = isUp ? '#10b981' : '#ef4444';
-  const gradId = `spk-${id}`;
-
+  const W = 300, H = 72, px = 2, py = 6;
+  const x = (i: number) => px + (i / (closes.length - 1)) * (W - 2 * px);
+  const y = (v: number) => py + (1 - (v - min) / range) * (H - 2 * py);
+  const line = closes.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const ma = maLine.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(' ');
+  const color = a.changePct >= 0 ? '#16a34a' : '#dc2626';
+  const gid = `mtf-${a.config.id}`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full" style={{ height: 64 }}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full" style={{ height: 72 }} aria-hidden="true">
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"   stopColor={color} stopOpacity="0.3" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
-      <polygon points={fillPts} fill={`url(#${gradId})`} />
-      <polyline
-        points={linePts}
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      {/* Point de la dernière valeur */}
-      <circle
-        cx={parseFloat(lastX)}
-        cy={parseFloat(pts[pts.length - 1].split(',')[1])}
-        r="3"
-        fill={color}
-      />
+      <polygon points={`${x(0)},${H} ${line} ${x(closes.length - 1)},${H}`} fill={`url(#${gid})`} />
+      {ma && <polyline points={ma} fill="none" stroke={isDark ? '#F6962F' : '#F48418'} strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
+      <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-// ── Composant principal ───────────────────────────────────────────────────────
+// ── Carte d'un horizon ────────────────────────────────────────────────────────
+
+function HorizonCard({ a, isDark }: { a: HorizonAnalysis; isDark: boolean }) {
+  const t = TREND_META[a.trend];
+  const main = isDark ? 'text-slate-100' : 'text-navy-700';
+  const muted = isDark ? 'text-slate-400' : 'text-slate-500';
+  const line = isDark ? 'border-slate-700' : 'border-navy-700/10';
+  const rsiColor = a.rsiZone === 'overbought' ? 'text-red-600' : a.rsiZone === 'oversold' ? 'text-green-600' : main;
+  const unit = a.config.id === 'daily' ? 'séances' : a.config.id === 'weekly' ? 'semaines' : 'mois';
+
+  return (
+    <article className={`rounded-xl border ${isDark ? 'border-slate-700 bg-slate-800/40' : 'border-navy-700/10 bg-white'} overflow-hidden`}>
+      <header className="flex items-start justify-between gap-2 px-3 pt-3">
+        <div>
+          <p className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-brand-400' : 'text-brand-700'}`}>{a.config.label} · {a.config.name}</p>
+          <p className={`text-xs ${muted}`}>{a.config.windowLabel}</p>
+        </div>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${isDark ? t.dark : t.light}`}>
+          <t.Icon className="w-3.5 h-3.5" aria-hidden="true" /> {t.label}
+        </span>
+      </header>
+
+      <div className="flex items-baseline justify-between px-3 pt-2">
+        <span className={`text-lg font-extrabold tabular-nums ${main}`}>{fmtPrice(a.last)} <span className="text-xs font-semibold">FCFA</span></span>
+        <span className={`text-sm font-bold tabular-nums ${a.changePct >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtPct(a.changePct)}</span>
+      </div>
+
+      <Sparkline a={a} isDark={isDark} />
+
+      <dl className={`mx-3 mb-3 divide-y ${isDark ? 'divide-slate-700' : 'divide-navy-700/10'} border-t ${line} text-xs`}>
+        <div className="flex items-center justify-between gap-2 py-2">
+          <dt className={muted}>
+            <span className="inline-block w-3 border-t-2 border-dashed border-brand-500 align-middle mr-1.5" aria-hidden="true" />
+            {a.config.maLabel}
+          </dt>
+          <dd className={`text-right font-semibold tabular-nums ${main}`}>
+            {a.ma !== null ? `${fmtPrice(a.ma)}` : '—'}
+            {a.distToMaPct !== null && (
+              <span className={`ml-1.5 font-medium ${a.distToMaPct >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                ({fmtPct(a.distToMaPct)})
+              </span>
+            )}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between gap-2 py-2">
+          <dt className={muted}>RSI 14</dt>
+          <dd className={`font-semibold tabular-nums ${rsiColor}`}>
+            {a.rsi !== null ? `${Math.round(a.rsi)} · ${RSI_LABEL[a.rsiZone]}` : '—'}
+          </dd>
+        </div>
+        <div className="py-2">
+          <div className="flex items-center justify-between gap-2">
+            <dt className={muted}>Position dans la fourchette</dt>
+            <dd className={`font-semibold tabular-nums ${main}`}>{Math.round(a.rangePos * 100)} %</dd>
+          </div>
+          <div className={`relative mt-1.5 h-1.5 rounded-full ${isDark ? 'bg-slate-700' : 'bg-navy-700/10'}`} aria-hidden="true">
+            <div className="absolute inset-y-0 left-0 rounded-full bg-navy-700/30" style={{ width: `${a.rangePos * 100}%` }} />
+            <div className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-brand-500 shadow" style={{ left: `${a.rangePos * 100}%` }} />
+          </div>
+          <div className={`mt-1 flex justify-between tabular-nums ${muted}`}>
+            <span>+ bas {fmtPrice(a.low)}</span>
+            <span>+ haut {fmtPrice(a.high)}</span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 py-2">
+          <dt className={muted}>Volatilité annualisée</dt>
+          <dd className={`font-semibold tabular-nums ${main}`}>{a.volatility !== null ? fmtPct(a.volatility, false, 0) : '—'}</dd>
+        </div>
+        <div className="flex items-center justify-between gap-2 py-2">
+          <dt className={muted}>Liquidité</dt>
+          <dd className={`font-semibold tabular-nums ${a.liquidity < 50 ? 'text-brand-700' : main}`}>
+            {fmtPct(a.liquidity, false, 0)} des {unit}
+          </dd>
+        </div>
+      </dl>
+    </article>
+  );
+}
+
+// ── Panneau ───────────────────────────────────────────────────────────────────
 
 interface MultiTimeframePanelProps {
   data: OHLCVData[];
   theme: 'light' | 'dark';
+  /** Ignorer les séances sans échange dans les calculs (même réglage que les indicateurs) */
+  skipIdle?: boolean;
 }
 
-interface FrameResult extends TFConfig {
-  closes: number[];
-  last: number;
-  pct: number;
-  isUp: boolean;
-  periodHigh: number;
-  periodLow: number;
-  distFromHigh: number;
-  distFromLow: number;
-  barCount: number;
-}
-
-export default function MultiTimeframePanel({ data, theme }: MultiTimeframePanelProps) {
+export default function MultiTimeframePanel({ data, theme, skipIdle = true }: MultiTimeframePanelProps) {
   const isDark = theme === 'dark';
+  const analyses = useMemo(
+    () => (data && data.length >= 5
+      ? HORIZONS.map(h => analyzeHorizon(data, h, skipIdle)).filter((a): a is HorizonAnalysis => a !== null)
+      : []),
+    [data, skipIdle],
+  );
+  const reading = useMemo(() => readMultiTimeframe(analyses), [analyses]);
+  if (analyses.length === 0 || !reading) return null;
 
-  const frames = useMemo((): FrameResult[] => {
-    if (!data || data.length < 5) return [];
-
-    return TF_CONFIGS.flatMap(tf => {
-      const resolved = applyResolution(data, tf.resolution);
-      const sliced   = resolved.slice(-tf.bars);
-      if (sliced.length < 2) return [];
-
-      const first = sliced[0].close;
-      const last  = sliced[sliced.length - 1].close;
-      const pct   = first === 0 ? 0 : ((last / first) - 1) * 100;
-      const isUp  = pct >= 0;
-
-      const periodHigh   = Math.max(...sliced.map(d => d.high));
-      const periodLow    = Math.min(...sliced.map(d => d.low));
-      const distFromHigh = ((last / periodHigh) - 1) * 100;
-      const distFromLow  = ((last / periodLow)  - 1) * 100;
-
-      return [{
-        ...tf,
-        closes: sliced.map(d => d.close),
-        last,
-        pct,
-        isUp,
-        periodHigh,
-        periodLow,
-        distFromHigh,
-        distFromLow,
-        barCount: sliced.length,
-      }];
-    });
-  }, [data]);
-
-  if (frames.length === 0) return null;
-
-  // Divergence : directions mixtes parmi les 3 timeframes
-  const signals      = frames.map(f => f.isUp);
-  const hasDivergence = signals.some(Boolean) && signals.some(s => !s);
-  const allBullish    = signals.every(Boolean);
-  const allBearish    = signals.every(s => !s);
-
-  // Styles
-  const cardBg     = isDark ? 'bg-gray-800/80 border-gray-700' : 'bg-white border-gray-200';
-  const textMain   = isDark ? 'text-gray-100' : 'text-gray-900';
-  const textMuted  = isDark ? 'text-gray-400' : 'text-gray-500';
-  const statBg     = isDark ? 'bg-gray-700/60' : 'bg-gray-50';
-
-  const fmt = (n: number) =>
-    new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n);
+  const tone = TONE_META[reading.tone];
+  const main = isDark ? 'text-slate-100' : 'text-navy-700';
+  const muted = isDark ? 'text-slate-400' : 'text-slate-600';
 
   return (
-    <div className="space-y-2">
-      {/* Bannière de consensus ou de divergence */}
-      {hasDivergence ? (
-        <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium ${
-          isDark
-            ? 'bg-amber-900/30 text-amber-300 border border-amber-700/40'
-            : 'bg-amber-50 text-amber-700 border border-amber-200'
-        }`}>
-          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>
-            <strong>Divergence multi-timeframe</strong> — court et long terme en opposition.
-            Prudence avant de prendre position.
+    <section className="space-y-3" aria-label="Lecture multi-horizons">
+      {/* Synthèse */}
+      <div className={`rounded-xl border p-4 ${isDark ? 'border-slate-700 bg-slate-800/40' : 'border-navy-700/10 bg-navy-50/60'}`}>
+        <div className="flex items-start gap-3">
+          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isDark ? 'bg-slate-700' : 'bg-navy-700'}`}>
+            <tone.Icon className={`w-5 h-5 ${isDark ? tone.accent : 'text-brand-400'}`} aria-hidden="true" />
           </span>
+          <div className="min-w-0">
+            <p className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-brand-400' : 'text-brand-700'}`}>Lecture multi-horizons</p>
+            <h3 className={`text-base font-extrabold ${main}`}>{reading.title}</h3>
+            <p className={`mt-1 text-sm ${muted}`}>{reading.text}</p>
+            {reading.notes.length > 0 && (
+              <ul className={`mt-2 space-y-1 text-sm ${muted}`}>
+                {reading.notes.map(n => (
+                  <li key={n} className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 w-3.5 h-3.5 shrink-0 text-brand-600" aria-hidden="true" />
+                    <span>{n}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
-      ) : allBullish ? (
-        <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium ${
-          isDark
-            ? 'bg-emerald-900/30 text-emerald-300 border border-emerald-700/40'
-            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-        }`}>
-          <TrendingUp className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>
-            <strong>Consensus haussier</strong> — tendance alignée sur les 3 timeframes.
-          </span>
+        {/* Alignement des trois horizons en un coup d'œil */}
+        <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Tendance par horizon">
+          {analyses.map(a => {
+            const t = TREND_META[a.trend];
+            return (
+              <span key={a.config.id} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${isDark ? t.dark : t.light}`}>
+                {a.config.label} <t.Icon className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            );
+          })}
         </div>
-      ) : allBearish ? (
-        <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium ${
-          isDark
-            ? 'bg-red-900/30 text-red-300 border border-red-700/40'
-            : 'bg-red-50 text-red-700 border border-red-200'
-        }`}>
-          <TrendingDown className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>
-            <strong>Consensus baissier</strong> — pression vendeuse sur les 3 horizons.
-          </span>
-        </div>
-      ) : null}
-
-      {/* 3 mini-cartes côte à côte */}
-      <div className="grid grid-cols-3 gap-2">
-        {frames.map((frame) => {
-          const pctStr    = `${frame.pct >= 0 ? '+' : ''}${frame.pct.toFixed(2)}%`;
-          const pctColor  = frame.isUp ? 'text-emerald-600' : 'text-red-500';
-          const badgeBg   = frame.isUp
-            ? (isDark ? 'bg-emerald-900/40 text-emerald-300' : 'bg-emerald-100 text-emerald-700')
-            : (isDark ? 'bg-red-900/40 text-red-300'         : 'bg-red-100 text-red-600');
-
-          return (
-            <div key={frame.id} className={`rounded-xl border overflow-hidden ${cardBg}`}>
-              {/* En-tête */}
-              <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
-                <div className="flex items-baseline gap-1.5">
-                  <span className={`text-sm font-bold ${textMain}`}>{frame.label}</span>
-                  <span className={`text-xs ${textMuted}`}>{frame.fullLabel}</span>
-                </div>
-                <span className={`text-xs font-bold px-1.5 py-0.5 rounded-md ${badgeBg}`}>
-                  {pctStr}
-                </span>
-              </div>
-
-              {/* Sparkline */}
-              <div className="px-0">
-                <Sparkline closes={frame.closes} isUp={frame.isUp} id={frame.id} />
-              </div>
-
-              {/* Prix actuel */}
-              <div className="flex items-center justify-between px-3 py-1.5">
-                <span className={`text-xs font-semibold ${textMain}`}>{fmt(frame.last)} FCFA</span>
-                <div className="flex items-center gap-1">
-                  {frame.isUp
-                    ? <TrendingUp  className="w-3.5 h-3.5 text-emerald-500" />
-                    : <TrendingDown className="w-3.5 h-3.5 text-red-500" />
-                  }
-                  <span className={`text-xs font-semibold ${pctColor}`}>{pctStr}</span>
-                </div>
-              </div>
-
-              {/* Stats : plus haut / plus bas de la fenêtre */}
-              <div className={`grid grid-cols-2 gap-px mx-3 mb-2.5 rounded-lg overflow-hidden text-xs ${statBg}`}>
-                <div className="px-2 py-1.5">
-                  <p className={`${textMuted} text-[10px] uppercase tracking-wide`}>+ haut</p>
-                  <p className={`font-semibold ${textMain}`}>{fmt(frame.periodHigh)}</p>
-                  <p className={`text-[10px] ${frame.distFromHigh < -10 ? 'text-red-500' : textMuted}`}>
-                    {frame.distFromHigh.toFixed(1)}%
-                  </p>
-                </div>
-                <div className="px-2 py-1.5">
-                  <p className={`${textMuted} text-[10px] uppercase tracking-wide`}>+ bas</p>
-                  <p className={`font-semibold ${textMain}`}>{fmt(frame.periodLow)}</p>
-                  <p className={`text-[10px] ${frame.distFromLow < 10 ? 'text-red-500' : 'text-emerald-600'}`}>
-                    +{frame.distFromLow.toFixed(1)}%
-                  </p>
-                </div>
-              </div>
-
-              {/* Fenêtre temporelle */}
-              <div className={`border-t px-3 py-1.5 ${isDark ? 'border-gray-700' : 'border-gray-100'}`}>
-                <p className={`text-[10px] ${textMuted}`}>
-                  {frame.barCount} bougies · {frame.window}
-                </p>
-              </div>
-            </div>
-          );
-        })}
       </div>
-    </div>
+
+      {/* Une carte par horizon */}
+      <div className="grid gap-3 md:grid-cols-3">
+        {analyses.map(a => <HorizonCard key={a.config.id} a={a} isDark={isDark} />)}
+      </div>
+
+      <details className={`text-xs ${muted}`}>
+        <summary className="cursor-pointer inline-flex items-center gap-1.5 font-semibold hover:text-brand-700">
+          <Info className="w-3.5 h-3.5" aria-hidden="true" /> Comment cette lecture est calculée
+        </summary>
+        <ul className="mt-2 ml-5 list-disc space-y-1">
+          <li>Tendance haussière : cours au-dessus de sa moyenne de tendance (MM 50 jours, 20 semaines, 12 mois) et moyenne en hausse. Baissière : l'inverse. Sinon neutre.</li>
+          <li>RSI 14 calculé sur les bougies de l'horizon : surachat à partir de 70, survente sous 30.</li>
+          <li>Position dans la fourchette : 0 % = plus bas de la période, 100 % = plus haut.</li>
+          <li>Volatilité : écart-type des rendements, annualisé (250 séances, 52 semaines ou 12 mois par an).</li>
+          <li>Liquidité : part des séances (ou semaines, mois) où le titre a réellement été échangé{skipIdle ? ' ; les séances sans échange sont ignorées dans les autres calculs' : ''}.</li>
+          <li>Lecture technique automatique, à visée pédagogique : ce n'est pas un conseil d'investissement.</li>
+        </ul>
+      </details>
+    </section>
   );
 }

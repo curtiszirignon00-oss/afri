@@ -323,9 +323,13 @@ const SECTORS: SectorRow[] = [
   { sector: "Total Market (without financials)", dataset: 'us', number_of_firms: 4822, beta: 0.991296, de_ratio: 0.17288, effective_tax: 0.071033, beta_unlevered: 0.877517, beta_unlevered_cash_adj: 0.900968 }
 ];
 
-// Primes de risque de la fiche pays Damodaran, telles que retenues dans le modele.
-// Le libelle doit correspondre a DEFAULT_COUNTRY de valuation.service.ts.
-const COUNTRY_PREMIUMS = [{ country: "Cote d'Ivoire", erp: 0.0821, crp: 0.0349 }];
+// Primes de risque de la fiche pays Damodaran de JANVIER 2026, telles qu'importées le 27/09/2026.
+// ATTENTION (24/11/2026) : 0,0821 était la prime TOTALE ivoirienne (mature 4,72 % + pays 3,49 %),
+// enregistrée à tort comme prime mature : le moteur comptait le risque pays deux fois. Les primes
+// corrigées (juillet 2026, sept pays) viennent de scripts/importCountryPremiums2026.ts et de
+// src/config/countryRisk.ts, qui ignore les fiches de l'ancien format. On garde ici la valeur
+// historique pour ne pas réécrire la fiche de janvier, mais erp = prime mature désormais.
+const COUNTRY_PREMIUMS = [{ country: "Cote d'Ivoire", erp: 0.0472, crp: 0.0349 }];
 
 async function main() {
   let sectors = 0;

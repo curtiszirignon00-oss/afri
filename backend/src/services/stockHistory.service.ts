@@ -174,16 +174,32 @@ export async function saveIntradaySnapshots(stocks: StockData[]) {
     const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const prevSession = await previousSessionByTicker(today);
 
+    // Un seul relevé par titre et par quart d'heure : l'heure est ramenée au début
+    // du créneau (10h15m45 → 10h15), et un titre déjà relevé sur ce créneau est
+    // ignoré. Deux planificateurs actifs en même temps (cron interne + appel
+    // externe, ou un second serveur) ne peuvent donc plus doubler les relevés.
+    const SLOT_MS = 15 * 60 * 1000;
+    const slot = new Date(Math.floor(now.getTime() / SLOT_MS) * SLOT_MS);
+    const alreadySaved = new Set(
+      (await prisma.intradaySnapshot.findMany({
+        where: { timestamp: { gte: slot, lt: new Date(slot.getTime() + SLOT_MS) } },
+        select: { stock_ticker: true },
+      })).map(r => r.stock_ticker),
+    );
+    const seenInBatch = new Set<string>();
+
     const snapshots = stocks
       .filter(s => s.symbol && s.lastPrice !== null)
       .map(s => ({
         // meme symbole canonique que l'historique quotidien
         stock_ticker: normalizeSymbol(s.symbol),
-        timestamp: now,
+        timestamp: slot,
         price: s.lastPrice as number,
         volume: s.volume ?? 0,
       }))
       .filter(s => {
+        if (alreadySaved.has(s.stock_ticker) || seenInBatch.has(s.stock_ticker)) return false;
+        seenInBatch.add(s.stock_ticker);
         const prev = prevSession.get(s.stock_ticker);
         return !(prev && prev.volume > 0 && s.volume === prev.volume && s.price === prev.close);
       });
@@ -192,7 +208,17 @@ export async function saveIntradaySnapshots(stocks: StockData[]) {
       return { success: true, savedCount: 0 };
     }
 
-    await prisma.intradaySnapshot.createMany({ data: snapshots });
+    try {
+      await prisma.intradaySnapshot.createMany({ data: snapshots });
+    } catch (e) {
+      // Index unique (titre, créneau) : un planificateur concurrent a écrit le même
+      // créneau entre la lecture et l'écriture. Le relevé existe déjà, rien n'est perdu.
+      if ((e as { code?: string })?.code === 'P2002') {
+        log.debug('📸 Créneau intraday déjà enregistré par un autre planificateur');
+        return { success: true, savedCount: 0 };
+      }
+      throw e;
+    }
     log.debug(`📸 ${snapshots.length} snapshots intraday sauvegardés (${now.toISOString()})`);
     return { success: true, savedCount: snapshots.length };
   } catch (error) {

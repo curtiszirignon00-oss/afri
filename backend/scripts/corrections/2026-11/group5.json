@@ -1,0 +1,346 @@
+[
+ {
+  "ticker": "STBC",
+  "year": 2021,
+  "field": "total_actif",
+  "value": 37826.008,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SITAB/2022-4 Annuel - Etats financiers certifiés et approuvés.pdf (p.1, bilan colonne 2021)",
+  "note": "Total actif 2021 = 37 826 007 574 FCFA (idem attestation CAC 2021 'Total Bilan 37.826.007.574') ; base 37 238.575"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 445.12,
+  "source": "https://www.brvm.org/sites/default/files/20220809_-_calendrier_de_paiement_des_dividendes_de_lexercice_2021_1.pdf (ligne SITAB CI, avis 127-2022)",
+  "note": "net 445,117 FCFA (brut 480, AG 28/06/2022) ; base 480 = brut"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 551,
+  "source": "https://www.brvm.org/sites/default/files/20231030_-_calendrier_de_paiement_des_dividendes_-_2022_vf.pdf (ligne SITAB CI, avis 145-2023)",
+  "note": "net 551 (brut 600 ; etats 2022 certifies : net 550,7) ; base 600 = brut"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 675,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf (ligne SITAB CI, avis 165-2024)",
+  "note": "net 675 (brut 750) ; base 750 = brut"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 2090,
+  "source": "https://www.brvm.org/sites/default/files/20250930_-_calendrier_de_paiement_des_dividendes_-_exercice_2024.pdf (ligne SITAB CI : 2 375 (*), avis 200-2025)",
+  "note": "brut 2 375 x 0,88 = 2 090. brut BRVM x 0,88 : le calendrier BRVM marque ce montant (*) 'Dividende brut ; IRVM applicable de 12 % pour les personnes physiques et 10 % pour les personnes morales'. NB : l'etat SYSCOHADA 2024 'annule et remplace' du 21/07/2025 annonce 'net 2 143' (taux mixte). Base 1230.12 (decale)"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 1707.2,
+  "source": "https://www.brvm.org/sites/default/files/20261009_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf (ligne SITAB CI : 1 940 (*), avis 226-2026) ; richbourse.com/common/dividende/index/STBC = 1 707,20 net",
+  "note": "brut 1 940 x 0,88 = 1 707,20 (AGO : rapport annuel 2025 SITAB, 2e resolution). Base 2121.36 = dividende brut de l'exercice 2024 (38 088 960 500 / 17 955 000), decale d'un an"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 561.371,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SITAB/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 bilan ; version 'annule et remplace' du 25/06/2026)",
+  "note": "Autres dettes financieres 1 400 000 + provisions reglementees et R&C 559 970 615 (meme convention que 2024 = 480.067). Base 722.587 vient de la version provisoire du 30/04/2026. NB : RN 36 463.616, total actif 75 047.178, CP 45 642.447 dans la version definitive (ecarts <1 % avec la base, non corriges)"
+ },
+ {
+  "ticker": "SOGC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 541.8,
+  "source": "https://www.brvm.org/sites/default/files/20220809_-_calendrier_de_paiement_des_dividendes_de_lexercice_2021_1.pdf (ligne SOGB CI, avis 126-2022)",
+  "note": "net 541,80 ; base 558 = net de l'exercice 2022 (calendrier 2023 : SOGB 558), decale"
+ },
+ {
+  "ticker": "SOGC",
+  "year": 2024,
+  "field": "total_dettes_financieres",
+  "value": 4555.838,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOGB/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.1 bilan, en milliers FCFA)",
+  "note": "Dettes financieres 9 323 kFCFA + provisions financieres R&C 4 546 515 kFCFA (convention base 2021-2023 : 2023 = 5 202 352 + 4 396 669 = 9 599). Base 9 323 = milliers lus comme millions"
+ },
+ {
+  "ticker": "SOGC",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 5221.799,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SOGB/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (p.1 bilan, en milliers FCFA)",
+  "note": "Dettes financieres 9 323 kFCFA + provisions financieres R&C 5 212 476 kFCFA. Base 9 323 = milliers lus comme millions (recopie 2024)"
+ },
+ {
+  "ticker": "SPHC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 365.4,
+  "source": "https://www.brvm.org/sites/default/files/20220809_-_calendrier_de_paiement_des_dividendes_de_lexercice_2021_1.pdf (ligne SAPH CI, avis 151-2022)",
+  "note": "net ; base 406.03 = brut"
+ },
+ {
+  "ticker": "SPHC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 294.3,
+  "source": "https://www.brvm.org/sites/default/files/20231030_-_calendrier_de_paiement_des_dividendes_-_2022_vf.pdf (ligne SAPH CI, avis 193-2023)",
+  "note": "net ; base 326.98 = brut"
+ },
+ {
+  "ticker": "SPHC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 64.8,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf (ligne SAPH CI, avis 169-2024)",
+  "note": "net ; base 72 = brut"
+ },
+ {
+  "ticker": "SPHC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 323.84,
+  "source": "https://www.brvm.org/sites/default/files/20250930_-_calendrier_de_paiement_des_dividendes_-_exercice_2024.pdf (ligne SAPH CI : 368 (*), avis 150-2025)",
+  "note": "368 x 0,88. brut BRVM x 0,88 : le calendrier BRVM marque ce montant (*) 'Dividende brut ; IRVM applicable de 12 % pour les personnes physiques et 10 % pour les personnes morales' (dividende global 9 405 345 840 / 25 558 005 titres = 368). Base 367.97 = brut"
+ },
+ {
+  "ticker": "SPHC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 430.32,
+  "source": "https://www.brvm.org/sites/default/files/20261009_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf (ligne SAPH CI : 489 (*), avis 238-2026) ; richbourse.com/common/dividende/index/SPHC = 430,32 net",
+  "note": "489 x 0,88 = 430,32 (affectation 2025 : 12 497 864 445 FCFA). Base 489.03 = brut"
+ },
+ {
+  "ticker": "TTLC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 159.29,
+  "source": "https://www.brvm.org/sites/default/files/20220809_-_calendrier_de_paiement_des_dividendes_de_lexercice_2021_1.pdf (ligne TOTAL CI, avis 159-2022)",
+  "note": "net 159,2874 ; base 176.98 = brut"
+ },
+ {
+  "ticker": "TTLC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 175.53,
+  "source": "https://www.brvm.org/sites/default/files/20231030_-_calendrier_de_paiement_des_dividendes_-_2022_vf.pdf (ligne TOTAL CI, avis 188-2023)",
+  "note": "net 175,5258 ; base 195.02 = brut"
+ },
+ {
+  "ticker": "TTLC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 199.54,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf (ligne TOTALENERGIES MARKETING CI, avis 213-2024)",
+  "note": "net 199,5353 ; base 221.73 = brut"
+ },
+ {
+  "ticker": "TTLC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 195.67,
+  "source": "https://www.brvm.org/sites/default/files/20250930_-_calendrier_de_paiement_des_dividendes_-_exercice_2024.pdf (ligne TOTALENERGIES MARKETING CI : 222,3578 (*), avis 205-2025)",
+  "note": "222,3578 x 0,88 = 195,67. brut BRVM x 0,88 : le calendrier BRVM marque ce montant (*) 'Dividende brut ; IRVM applicable de 12 % pour les personnes physiques et 10 % pour les personnes morales'. Base 222.36 = brut"
+ },
+ {
+  "ticker": "TTLC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 139.77,
+  "source": "https://www.brvm.org/sites/default/files/20261009_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf (ligne TOTALENERGIES MARKETING CI : 158,8270 (*), avis 245-2026)",
+  "note": "158,827 x 0,88 = 139,77 (etats approuves AGO 21/05/2026 : dividendes bruts 10 000 MFCFA / 62 961 600 titres). brut BRVM x 0,88 : le calendrier BRVM marque ce montant (*) 'Dividende brut ; IRVM applicable de 12 % pour les personnes physiques et 10 % pour les personnes morales'. Base 158.83 = brut"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2022,
+  "field": "dividend",
+  "value": 241.01,
+  "source": "https://www.brvm.org/sites/default/files/20231030_-_calendrier_de_paiement_des_dividendes_-_2022_vf.pdf (ligne TOTAL SENEGAL, avis 122-2023)",
+  "note": "net publie 241,01 ; base 234.13 = brut 260,15 x 0,90 recalcule"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2025,
+  "field": "revenue",
+  "value": 455208.888,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TOTAL SENEGAL S.A/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (p.1, en milliers FCFA)",
+  "note": "exercice 2025 absent en base ; chiffre d'affaires 455 208 888 kFCFA (comptes sociaux, comme 2021-2024)"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2025,
+  "field": "net_income",
+  "value": 6146.527,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TOTAL SENEGAL S.A/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (p.1, en milliers FCFA)",
+  "note": "resultat net 6 146 527 kFCFA"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 158397.943,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TOTAL SENEGAL S.A/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (p.1, en milliers FCFA)",
+  "note": "total actif 158 397 943 kFCFA"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 20718.61,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TOTAL SENEGAL S.A/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (p.1, en milliers FCFA)",
+  "note": "capital 3 257 770 + primes et reserves 11 272 634 + resultat 6 146 527 + autres CP 41 679 kFCFA (meme agregat que 2024 = 22 262.9)"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 5163.429,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TOTAL SENEGAL S.A/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (p.1, en milliers FCFA)",
+  "note": "dettes financieres et ressources assimilees 5 163 429 kFCFA"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2025,
+  "field": "eps",
+  "value": 188.67,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TOTAL SENEGAL S.A/2025-4 Annuel - Etats financiers SYSCOHADA - Exercice 2025.pdf (p.1, en milliers FCFA)",
+  "note": "6 146 527 kFCFA / 32 577 700 titres (capital 3 257 770 000 / nominal 100)"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2025,
+  "field": "dividend",
+  "value": 176.65,
+  "source": "https://www.brvm.org/sites/default/files/20261009_-_calendrier_de_paiement_des_dividendes_-_exercice_2025.pdf (ligne TOTALENERGIES MARKETING SN, avis 185-2026)",
+  "note": "net 176,65 (dividende brut global 6 146 527 kFCFA)"
+ },
+ {
+  "ticker": "STAC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 66.15,
+  "source": "https://www.brvm.org/sites/default/files/20220809_-_calendrier_de_paiement_des_dividendes_de_lexercice_2021_1.pdf (ligne SETAO CI, avis 113-2022)",
+  "note": "net 66,15 = brut 73,50 (affectation 2021 : 987 840 kFCFA / 13 440 000 titres, C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SETAO CI/2021-4 Annuel - Etats financiers exercice 2021.pdf) ; base 55.02 errone"
+ },
+ {
+  "ticker": "TTLS",
+  "year": 2021,
+  "field": "total_capitaux_propres",
+  "value": 24864.98,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TOTAL SENEGAL S.A/2022-4 Annuel - Etats financiers Exercice 2022.pdf (p.1 bilan, colonne 2021, en milliers FCFA)",
+  "note": "capital 3 257 770 + primes et reserves 16 872 634 + resultat 4 692 897 + autres CP 41 679 = 24 864 980 kFCFA (controle : total passif 140 252 436 - dettes fin. 4 399 298 - passif circ. 91 923 576 - treso passif 19 064 582). Base 26 865 (+2 000)"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2021,
+  "field": "net_income",
+  "value": 0.175,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/UNILEVER CI/2022-4 Annuel - Etats financiers - Exercice 2022.pdf (p.1 bilan et p.2 compte de resultat, colonne N-1 = 2021 retraitee)",
+  "note": "RN 2021 retraite 175 130 FCFA. Comptes 2021 retraites dans les etats 2022 (RN 2021 = 175 130 FCFA ; rapport d'activite provisoire 2022 : 'profit 175 milles FCFA en 2021') ; coherent avec le report a nouveau 2022 (-28 726 838 949 = -28 727 014 079 + 175 130). Les etats 2021 initialement publies donnaient RN 6 090,756 M, CP 1 699,752 M, total actif 48 697,419 M (version non retenue a l'affectation)"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2021,
+  "field": "total_capitaux_propres",
+  "value": -4390.829,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/UNILEVER CI/2022-4 Annuel - Etats financiers - Exercice 2022.pdf (p.1 bilan et p.2 compte de resultat, colonne N-1 = 2021 retraitee)",
+  "note": "CP 2021 retraites -4 390 828 949 FCFA (base 1 700 = version initiale). Comptes 2021 retraites dans les etats 2022 (RN 2021 = 175 130 FCFA ; rapport d'activite provisoire 2022 : 'profit 175 milles FCFA en 2021') ; coherent avec le report a nouveau 2022 (-28 726 838 949 = -28 727 014 079 + 175 130). Les etats 2021 initialement publies donnaient RN 6 090,756 M, CP 1 699,752 M, total actif 48 697,419 M (version non retenue a l'affectation)"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2021,
+  "field": "total_actif",
+  "value": 35565.021,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/UNILEVER CI/2022-4 Annuel - Etats financiers - Exercice 2022.pdf (p.1 bilan et p.2 compte de resultat, colonne N-1 = 2021 retraitee)",
+  "note": "total general 2021 retraite 35 565 020 655 FCFA (base 48 697 = version initiale). Comptes 2021 retraites dans les etats 2022 (RN 2021 = 175 130 FCFA ; rapport d'activite provisoire 2022 : 'profit 175 milles FCFA en 2021') ; coherent avec le report a nouveau 2022 (-28 726 838 949 = -28 727 014 079 + 175 130). Les etats 2021 initialement publies donnaient RN 6 090,756 M, CP 1 699,752 M, total actif 48 697,419 M (version non retenue a l'affectation)"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2021,
+  "field": "eps",
+  "value": 0.02,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/UNILEVER CI/2022-4 Annuel - Etats financiers - Exercice 2022.pdf (p.1 bilan et p.2 compte de resultat, colonne N-1 = 2021 retraitee)",
+  "note": "175 130 FCFA / 9 183 400 titres ; base 663.24 = RN initial 6 090,756 M / titres"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2022,
+  "field": "net_income",
+  "value": -6908.362,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/UNILEVER CI/2023-4 Annuel - Etats Financiers - Exercice 2023.pdf (bilan passif CJ/CP et compte de resultat XI, colonne N-1 = 2022)",
+  "note": "RN 2022 definitif -6 908 362 002 FCFA (colonne 2022 des etats 2023 ; coherent avec CP 2022 -11 299,191 deja en base). Base -6 383 = chiffre provisoire des etats 2022"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2022,
+  "field": "eps",
+  "value": -752.27,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/UNILEVER CI/2023-4 Annuel - Etats Financiers - Exercice 2023.pdf (bilan passif CJ/CP et compte de resultat XI, colonne N-1 = 2022)",
+  "note": "-6 908 362 002 / 9 183 400 titres ; base 0"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 0,
+  "source": "https://www.brvm.org/sites/default/files/20220809_-_calendrier_de_paiement_des_dividendes_de_lexercice_2021_1.pdf",
+  "note": "aucun dividende : UNILEVER CI absent du calendrier BRVM de paiement de l'exercice ; report a nouveau deficitaire et capitaux propres negatifs (etats 2022/2023)"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 0,
+  "source": "https://www.brvm.org/sites/default/files/20231030_-_calendrier_de_paiement_des_dividendes_-_2022_vf.pdf",
+  "note": "aucun dividende : UNILEVER CI absent du calendrier BRVM de paiement de l'exercice ; report a nouveau deficitaire et capitaux propres negatifs (etats 2022/2023)"
+ },
+ {
+  "ticker": "UNLC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 0,
+  "source": "https://www.brvm.org/sites/default/files/20240916_-_calendrier_de_paiement_des_dividendes_-_exercice_2023.pdf",
+  "note": "aucun dividende : UNILEVER CI absent du calendrier BRVM de paiement de l'exercice ; report a nouveau deficitaire et capitaux propres negatifs (etats 2022/2023)"
+ },
+ {
+  "ticker": "SVOC",
+  "year": 2019,
+  "field": "eps",
+  "value": -5379.92,
+  "source": "https://www.brvm.org/sites/default/files/20201022_-_rapport_dactivites_du_1er_trimestre_2020_-_movis_ci.pdf (colonne 'Annee 2019') ; titres : https://afx.kwayisi.org/brvm/svoc.html (835 625)",
+  "note": "RN 2019 -4 495 590 615 FCFA / 835 625 titres ; base -0.01 (RN en millions divise par titres)"
+ },
+ {
+  "ticker": "SVOC",
+  "year": 2019,
+  "field": "net_income",
+  "value": -4495.591,
+  "source": "https://www.brvm.org/sites/default/files/20201022_-_rapport_dactivites_du_1er_trimestre_2020_-_movis_ci.pdf (colonne 'Annee 2019')",
+  "note": "ligne annuelle 2019 absente (seul le snapshot existe) ; -4 495 590 615 FCFA"
+ },
+ {
+  "ticker": "SVOC",
+  "year": 2019,
+  "field": "revenue",
+  "value": 12079.056,
+  "source": "https://www.brvm.org/sites/default/files/20201022_-_rapport_dactivites_du_1er_trimestre_2020_-_movis_ci.pdf (colonne 'Annee 2019')",
+  "note": "chiffre d'affaires 2019 12 079 056 201 FCFA"
+ },
+ {
+  "ticker": "UNXC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 60.75,
+  "source": "https://www.brvm.org/sites/default/files/20220809_-_calendrier_de_paiement_des_dividendes_de_lexercice_2021_1.pdf (ligne UNIWAX CI, avis 143-2022)",
+  "note": "net 60,75 ; base 67.5 = brut"
+ }
+]

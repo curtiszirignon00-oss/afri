@@ -4,6 +4,7 @@ import { log } from '../config/logger';
 
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/database';
+import { invalidatePortfolioHistory } from '../services/cache.service';
 import { LEVEL_FEATURES } from '../types/gamification.types';
 
 // ============= TYPES =============
@@ -410,6 +411,7 @@ export async function applyLevelRewards(userId: string, newLevel: number): Promi
                                 }
                             }
                         });
+                        await invalidatePortfolioHistory(userId);
 
                         log.debug(`✅ [LEVEL UP] +${reward.value} FCFA ajoutés au portfolio de ${userId}`);
                     }

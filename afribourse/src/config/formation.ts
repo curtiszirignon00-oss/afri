@@ -6,8 +6,8 @@
 /** Premier order_index payant. Modules 0 à 8 gratuits, 9 à 19 dans la Formation Complète. */
 export const FORMATION_PREMIUM_FROM_INDEX = 9;
 
-export const FORMATION_PRICE = 15000;
-export const FORMATION_PRICE_LABEL = '15 000 FCFA';
+export const FORMATION_PRICE = 14700;
+export const FORMATION_PRICE_LABEL = '14 700 FCFA';
 
 /** Nombre total de modules publiés (mis à jour à la main si on en ajoute). */
 export const FORMATION_TOTAL_MODULES = 20;

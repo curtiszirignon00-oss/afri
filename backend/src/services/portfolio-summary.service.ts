@@ -138,9 +138,12 @@ async function calculateUserPortfolioStats(userId: string): Promise<UserPortfoli
         name: true,
         lastname: true,
         portfolios: {
-          where: { is_virtual: true }, // Portfolio de simulation
+          where: { is_virtual: true }, // Portfolios de simulation
+          orderBy: { created_at: 'asc' },
           select: {
             id: true,
+            wallet_type: true,
+            initial_balance: true,
             cash_balance: true,
             positions: {
               where: { quantity: { gt: 0 } }, // Seulement les positions actives
@@ -151,7 +154,6 @@ async function calculateUserPortfolioStats(userId: string): Promise<UserPortfoli
               },
             },
           },
-          take: 1, // Premier portfolio de simulation
         },
       },
     });
@@ -160,7 +162,11 @@ async function calculateUserPortfolioStats(userId: string): Promise<UserPortfoli
       return null; // Pas de portfolio
     }
 
-    const portfolio = user.portfolios[0];
+    // Même portefeuille que le tableau de bord : le bac à sable, jamais le Concours
+    const portfolio = user.portfolios.find(p => p.wallet_type !== 'CONCOURS');
+    if (!portfolio) {
+      return null;
+    }
     const cashBalance = portfolio.cash_balance;
     const positions = portfolio.positions;
 
@@ -194,8 +200,11 @@ async function calculateUserPortfolioStats(userId: string): Promise<UserPortfoli
     const investedValue = positionStats.reduce((sum, pos) => sum + pos.invested, 0);
     const currentValue = positionStats.reduce((sum, pos) => sum + pos.value, 0);
     const totalValue = currentValue + cashBalance;
-    const totalGainLoss = currentValue - investedValue;
-    const totalGainLossPercent = investedValue > 0 ? (totalGainLoss / investedValue) * 100 : 0;
+    // Même règle que le tableau de bord : gain total = valeur totale − capital de départ
+    // (latent + réalisé), rapporté au capital de départ.
+    const initialBalance = portfolio.initial_balance;
+    const totalGainLoss = totalValue - initialBalance;
+    const totalGainLossPercent = initialBalance > 0 ? (totalGainLoss / initialBalance) * 100 : 0;
 
     // Trier par performance
     const sortedByPerformance = [...positionStats].sort(

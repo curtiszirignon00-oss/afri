@@ -9,6 +9,8 @@ interface OptimizedImageProps {
   fallbackSrc?: string;
   sizes?: string;
   priority?: boolean;
+  /** Styles appliqués à l'image elle-même (ex. objectPosition, maxHeight) */
+  style?: React.CSSProperties;
 }
 
 export default function OptimizedImage({
@@ -20,6 +22,7 @@ export default function OptimizedImage({
   fallbackSrc,
   sizes,
   priority = false,
+  style,
 }: OptimizedImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
@@ -57,6 +60,7 @@ export default function OptimizedImage({
     decoding: (priority ? 'sync' : 'async') as 'sync' | 'async',
     onLoad: handleLoad,
     onError: handleError,
+    style,
     sizes,
     className: `transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'} ${className}`,
   };
@@ -68,7 +72,7 @@ export default function OptimizedImage({
     >
       {/* Placeholder blur pendant le chargement */}
       {!loaded && (
-        <div className="absolute inset-0 bg-gray-200 animate-pulse rounded" />
+        <div className="absolute inset-0 bg-slate-200 animate-pulse rounded" />
       )}
 
       {webpSrc ? (

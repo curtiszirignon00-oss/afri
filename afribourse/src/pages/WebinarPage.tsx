@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  CheckCircle, ChevronDown, TrendingUp, BookOpen,
-  Users, BarChart3, Award, Zap, MessageSquare, Calendar, Linkedin,
+  CheckCircle, ChevronDown, TrendingUp, BookOpen, Users, Award, Zap, MessageSquare, Calendar, Linkedin,
+  GraduationCap, LineChart, ArrowRight, ShieldCheck, RefreshCw,
 } from 'lucide-react';
 import PricingPacks, { type PackId } from '../components/learning/PricingPacks';
 import AnalysisPacks from '../components/learning/AnalysisPacks';
 import type { AnalysisPackId } from '../config/analysisPacks';
+import { trackWebinarProfile } from '../lib/amplitude';
 
 // ─── Données ──────────────────────────────────────────────────────────────────
 
@@ -26,7 +27,7 @@ const PROGRAMME = [
     items: ['Email de confirmation reçu', 'Lien Zoom envoyé par email et WhatsApp'],
     textColor: 'text-slate-600',
     dot: 'bg-slate-400',
-    bg: 'bg-white border-gray-100',
+    bg: 'bg-white border-slate-100',
   },
   {
     phase: 'Sam. 12 décembre — Session 1',
@@ -36,9 +37,9 @@ const PROGRAMME = [
       "Lire les cours, volumes et carnets d'ordres",
       "Ouvrir un compte et passer son premier ordre",
     ],
-    textColor: 'text-blue-700',
-    dot: 'bg-blue-600',
-    bg: 'bg-blue-50 border-blue-100',
+    textColor: 'text-navy-700',
+    dot: 'bg-navy-700',
+    bg: 'bg-navy-50 border-navy-700/15',
   },
   {
     phase: '13 décembre — J+1',
@@ -46,7 +47,7 @@ const PROGRAMME = [
     items: ["PDF livré par email avec les 5 décisions concrètes à prendre cette semaine"],
     textColor: 'text-slate-600',
     dot: 'bg-slate-400',
-    bg: 'bg-white border-gray-100',
+    bg: 'bg-white border-slate-100',
   },
   {
     phase: 'Sam. 19 décembre — Session 2',
@@ -56,9 +57,9 @@ const PROGRAMME = [
       'Comprendre les ratios financiers clés',
       'Identifier les entreprises BRVM sous-évaluées',
     ],
-    textColor: 'text-emerald-700',
-    dot: 'bg-emerald-600',
-    bg: 'bg-emerald-50 border-emerald-100',
+    textColor: 'text-green-700',
+    dot: 'bg-green-600',
+    bg: 'bg-green-50 border-green-100',
   },
   {
     phase: 'Dim. 20 décembre — Session 3',
@@ -68,9 +69,9 @@ const PROGRAMME = [
       'Cas pratiques sur des entreprises cotées réelles',
       'Construire sa thèse d\'investissement',
     ],
-    textColor: 'text-emerald-700',
-    dot: 'bg-emerald-600',
-    bg: 'bg-emerald-50 border-emerald-100',
+    textColor: 'text-green-700',
+    dot: 'bg-green-600',
+    bg: 'bg-green-50 border-green-100',
   },
   {
     phase: '21 décembre — J+1',
@@ -78,7 +79,7 @@ const PROGRAMME = [
     items: ["PDF avec 3 entreprises à analyser selon la méthode apprise"],
     textColor: 'text-slate-600',
     dot: 'bg-slate-400',
-    bg: 'bg-white border-gray-100',
+    bg: 'bg-white border-slate-100',
   },
   {
     phase: 'Sam. 26 décembre — Session 4',
@@ -88,9 +89,9 @@ const PROGRAMME = [
       'Supports, résistances et tendances sur la BRVM',
       'Timing d\'entrée et de sortie',
     ],
-    textColor: 'text-orange-700',
-    dot: 'bg-orange-500',
-    bg: 'bg-orange-50 border-orange-100',
+    textColor: 'text-brand-700',
+    dot: 'bg-brand-500',
+    bg: 'bg-brand-50 border-brand-200',
   },
   {
     phase: 'Dim. 27 décembre — Session 5',
@@ -100,9 +101,9 @@ const PROGRAMME = [
       'Signaux d\'achat et de vente sur actions BRVM',
       'Cas pratiques sur graphiques réels',
     ],
-    textColor: 'text-orange-700',
-    dot: 'bg-orange-500',
-    bg: 'bg-orange-50 border-orange-100',
+    textColor: 'text-brand-700',
+    dot: 'bg-brand-500',
+    bg: 'bg-brand-50 border-brand-200',
   },
   {
     phase: '28 décembre — J+1',
@@ -110,7 +111,7 @@ const PROGRAMME = [
     items: ["PDF avec 5 configurations graphiques à surveiller sur la BRVM"],
     textColor: 'text-slate-600',
     dot: 'bg-slate-400',
-    bg: 'bg-white border-gray-100',
+    bg: 'bg-white border-slate-100',
   },
   {
     phase: '29 décembre — Semaines suivantes',
@@ -120,9 +121,9 @@ const PROGRAMME = [
       'Deal Flow hebdomadaire — 12 éditions exclusives',
       'Suivi de portefeuille en groupe',
     ],
-    textColor: 'text-indigo-700',
-    dot: 'bg-indigo-600',
-    bg: 'bg-indigo-50 border-indigo-100',
+    textColor: 'text-navy-700',
+    dot: 'bg-navy-700',
+    bg: 'bg-navy-50 border-navy-700/15',
   },
   {
     phase: 'Mi-janvier 2027*',
@@ -137,10 +138,10 @@ const PROGRAMME = [
 const INCLUSIONS = [
   { icon: <Users className="w-5 h-5" />, title: '5 sessions live · 15h', desc: 'S1 Fondamentaux (3h) · S2+S3 Fondamentale (2×3h) · S4+S5 Technique (2×3h)' },
   { icon: <MessageSquare className="w-5 h-5" />, title: 'Communauté 3 mois', desc: "Groupe d'investisseurs BRVM actifs avec suivi hebdomadaire" },
-  { icon: <BookOpen className="w-5 h-5" />, title: "3 plans d'action", desc: 'Un PDF livré le lendemain de chaque session avec des exercices concrets' },
+  { icon: <BookOpen className="w-5 h-5" />, title: "5 plans d'action", desc: 'Un plan personnalisé après chaque session, avec des exercices concrets' },
   { icon: <TrendingUp className="w-5 h-5" />, title: 'Deal Flow — 12 éditions', desc: 'Chaque semaine : les opportunités repérées par nos analystes' },
   { icon: <Award className="w-5 h-5" />, title: 'Certificat officiel', desc: '"Investisseur BRVM Niveau 1" — partageable LinkedIn/WhatsApp' },
-  { icon: <Zap className="w-5 h-5" />, title: 'Replay 30 jours', desc: 'Accès aux enregistrements de chaque session pendant 30 jours' },
+  { icon: <Zap className="w-5 h-5" />, title: 'Replays à vie', desc: 'Accès illimité aux enregistrements des 5 sessions' },
 ];
 
 const SPEAKERS = [
@@ -219,27 +220,66 @@ const FAQ = [
 
 // ─── Composant principal ───────────────────────────────────────────────────────
 
+/** Profil choisi à l'entrée : chacun voit l'étagère qui lui correspond. */
+type Profile = 'apprendre' | 'investir';
+const PROFILE_KEY = 'afb:webinaires:profil';
+
+const PROFILES: { id: Profile; title: string; desc: string; shelf: string; icon: typeof GraduationCap }[] = [
+  {
+    id: 'apprendre',
+    title: 'Je veux apprendre à investir',
+    desc: 'Je débute ou je veux une méthode solide : comprendre la BRVM, analyser une action, construire mon portefeuille.',
+    shelf: 'Étagère 1 · Parcours en cohorte',
+    icon: GraduationCap,
+  },
+  {
+    id: 'investir',
+    title: "J'investis déjà",
+    desc: "J'ai un compte et je passe des ordres : je veux des analyses prêtes à l'emploi pour décider plus vite et mieux.",
+    shelf: 'Étagère 2 · Analyses BRVM',
+    icon: LineChart,
+  },
+];
+
+function readProfile(search: string, hash: string): Profile | null {
+  const q = new URLSearchParams(search).get('profil');
+  if (q === 'apprendre' || q === 'investir') return q;
+  // Retour depuis un paiement : l'ancre indique l'étagère d'origine
+  if (hash === '#analyses') return 'investir';
+  if (hash === '#packs') return 'apprendre';
+  try {
+    const v = localStorage.getItem(PROFILE_KEY);
+    if (v === 'apprendre' || v === 'investir') return v;
+  } catch { /* stockage indisponible */ }
+  return null;
+}
+
 export default function WebinarPage({ variant }: { variant?: 'budget' } = {}) {
-  const registrationRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const isBudget = variant === 'budget';
   const location = useLocation();
+  const shelfRef = useRef<HTMLDivElement>(null);
+  const [profile, setProfileState] = useState<Profile | null>(() => readProfile(location.search, location.hash));
 
-  // Retour depuis le paiement des analyses (/webinaires-eco#analyses) → défile jusqu'à l'étagère
+  const scrollToShelf = () => {
+    setTimeout(() => shelfRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+
+  const chooseProfile = (p: Profile) => {
+    setProfileState(p);
+    try { localStorage.setItem(PROFILE_KEY, p); } catch { /* stockage indisponible */ }
+    trackWebinarProfile(p);
+    scrollToShelf();
+  };
+
+  // Retour depuis le paiement (/webinaires-eco#analyses ou #packs) → défile jusqu'à l'étagère
   useEffect(() => {
     if (!location.hash) return;
+    const fromHash = readProfile('', location.hash);
+    if (fromHash) setProfileState(fromHash);
     const t = setTimeout(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
     return () => clearTimeout(t);
   }, [location.hash]);
-
-  const scrollToId = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    else registrationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  // CTA généraux → présentation des packs (l'offre)
-  const scrollToRegistration = () => scrollToId('packs');
 
   // Étagère 2 (analyses) → réservation puis paiement maintenant ou plus tard
   const handleChooseAnalysis = (id: AnalysisPackId) => navigate(`/analyses/paiement?pack=${id}`);
@@ -249,179 +289,224 @@ export default function WebinarPage({ variant }: { variant?: 'budget' } = {}) {
     navigate(`/parcours/cohorte-juillet?pack=${id}${isBudget ? '&variant=budget' : ''}`);
   };
 
-  return (
-    <div className="min-h-screen bg-white pb-20 sm:pb-0">
+  const cohortDate = isBudget ? 'samedi 12 décembre' : '8 août';
+  const current = PROFILES.find((p) => p.id === profile) ?? null;
 
-      {/* ── Section 1 — Hero ─────────────────────────────────────────────── */}
-      <section
-        style={{ background: 'linear-gradient(135deg, #0D2B4E 0%, #1a3a6b 50%, #0f1f3d 100%)' }}
-        className="text-white px-4 pt-10 pb-20 sm:px-6"
-      >
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-2 mb-6">
-            <span className="bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest">
+  return (
+    <div className="pb-24 sm:pb-0">
+
+      {/* ── En-tête + question d'entrée ─────────────────────────────────── */}
+      <section className="relative overflow-hidden bg-navy-700 text-white px-4 sm:px-6 pt-10 pb-12">
+        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full border-[40px] border-brand-500/10" aria-hidden="true" />
+        <div className="relative max-w-5xl mx-auto">
+          <div className="flex flex-wrap items-center gap-2 mb-5">
+            <span className="inline-flex items-center gap-1.5 bg-brand-500 text-navy-900 text-[11px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider">
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
               {isBudget ? 'Cohorte Décembre 2026' : 'Cohorte Août 2026'}
             </span>
-            <span className="text-blue-400 text-xs">· Places limitées à 20 par pack</span>
+            <span className="text-white/60 text-xs">Places limitées à 20 par pack</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight mb-5" style={{ letterSpacing: '-0.02em' }}>
-            Investissez sur la BRVM<br />
-            <span className="text-blue-400">avec méthode et confiance.</span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight tracking-tight max-w-3xl">
+            Investissez sur la BRVM <span className="text-brand-400">avec méthode et confiance.</span>
           </h1>
-
-          <p className="mt-2 text-xs text-blue-400 flex items-center gap-1.5">
-            <span className="text-emerald-400">✓</span> Satisfait ou remboursé · 7 jours · Paiement Mobile Money sécurisé
+          <p className="mt-4 flex items-center gap-1.5 text-sm text-white/70">
+            <ShieldCheck className="w-4 h-4 text-brand-400" aria-hidden="true" />
+            Satisfait ou remboursé · 7 jours · Paiement Mobile Money sécurisé
           </p>
 
-        </div>
-      </section>
-
-      {/* ── Les 3 packs (good-better-best) — inscriptions en ligne ──────── */}
-      <PricingPacks onChoose={handleChoosePack} variant={variant} />
-
-      {/* ── Étagère 2 — J'accède aux analyses (offre limitée) ───────────── */}
-      <AnalysisPacks onChoose={handleChooseAnalysis} />
-
-
-      {/* ── Témoignages (affichés uniquement si renseignés) ──────────────── */}
-      {TESTIMONIALS.length > 0 && (
-        <section className="bg-white px-4 py-12 sm:px-6">
-          <div className="max-w-4xl mx-auto">
-            <p className="text-xs font-bold uppercase tracking-widest text-blue-600 text-center mb-3">Ils ont suivi le parcours</p>
-            <div className="grid sm:grid-cols-3 gap-4">
-              {TESTIMONIALS.map((t) => (
-                <div key={t.name} className="bg-gray-50 border border-gray-100 rounded-2xl p-5">
-                  <p className="text-sm text-gray-700 leading-relaxed mb-4">“{t.quote}”</p>
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-extrabold" style={{ background: t.color }}>
-                      {t.initials}
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-900 leading-none">{t.name}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{t.location}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
+          {/* Question */}
+          <div className="mt-10">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-300 mb-1">Pour commencer</p>
+            <h2 className="text-xl sm:text-2xl font-extrabold mb-5">Quel est votre profil ?</h2>
+            <div className="grid sm:grid-cols-2 gap-4" role="radiogroup" aria-label="Votre profil d'investisseur">
+              {PROFILES.map((p) => {
+                const active = profile === p.id;
+                const Icon = p.icon;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => chooseProfile(p.id)}
+                    className={`group text-left rounded-2xl p-5 sm:p-6 border-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
+                      active ? 'bg-white text-navy-700 border-brand-500' : 'bg-white/[0.06] border-white/15 hover:border-brand-400'
+                    }`}
+                  >
+                    <span className="flex items-start gap-4">
+                      <span className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? 'bg-brand-500 text-navy-900' : 'bg-brand-500/15 text-brand-400'}`}>
+                        <Icon className="w-6 h-6" aria-hidden="true" />
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className={`block text-lg font-extrabold leading-snug ${active ? 'text-navy-700' : 'text-white'}`}>{p.title}</span>
+                        <span className={`mt-1 block text-sm leading-snug ${active ? 'text-slate-500' : 'text-white/65'}`}>{p.desc}</span>
+                        <span className={`mt-3 inline-flex items-center gap-1 text-xs font-bold ${active ? 'text-brand-700' : 'text-brand-300'}`}>
+                          {active ? <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> : <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
+                          {p.shelf}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </section>
+        </div>
+      </section>
+
+      {/* ── Étagère correspondant au profil ─────────────────────────────── */}
+      {current && (
+        <div ref={shelfRef} className="scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-16">
+            <p className="mb-8 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+              Profil : <strong className="text-navy-700">{current.title}</strong>
+              <button
+                type="button"
+                onClick={() => chooseProfile(current.id === 'apprendre' ? 'investir' : 'apprendre')}
+                className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:text-brand-800"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                Voir plutôt « {PROFILES.find((p) => p.id !== current.id)!.title} »
+              </button>
+            </p>
+
+            {profile === 'apprendre' ? (
+              <PricingPacks onChoose={handleChoosePack} variant={variant} />
+            ) : (
+              <AnalysisPacks onChoose={handleChooseAnalysis} />
+            )}
+          </div>
+
+          {/* Parcours : résultats, contenu et calendrier de la cohorte */}
+          {profile === 'apprendre' && (
+            <section className="border-t border-navy-700/10">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid lg:grid-cols-2 gap-12">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-2">Ce que vous allez accomplir</p>
+                  <h2 className="text-2xl font-extrabold text-navy-700 mb-6">À la fin du parcours, vous saurez…</h2>
+                  <ul className="divide-y divide-navy-700/10 border-y border-navy-700/10">
+                    {OUTCOMES.map((o) => (
+                      <li key={o} className="flex items-start gap-3 py-3">
+                        <CheckCircle className="w-5 h-5 text-brand-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                        <span className="text-[15px] text-slate-700 leading-snug">{o}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700 mt-12 mb-4">Ce qui est inclus</p>
+                  <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
+                    {INCLUSIONS.map((inc) => (
+                      <div key={inc.title} className="flex items-start gap-3">
+                        <span className="w-9 h-9 rounded-lg bg-navy-700 text-brand-400 flex items-center justify-center flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4">{inc.icon}</span>
+                        <span>
+                          <span className="block text-sm font-bold text-navy-700">{inc.title}</span>
+                          <span className="block text-xs text-slate-500 leading-snug">{inc.desc}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-2">Calendrier</p>
+                  <h2 className="text-2xl font-extrabold text-navy-700 mb-6">La cohorte, semaine par semaine</h2>
+                  <ol className="relative border-l-2 border-navy-700/10 ml-2 space-y-6">
+                    {PROGRAMME.map((step) => {
+                      const live = step.label.includes('live');
+                      return (
+                        <li key={step.phase} className="pl-6 relative">
+                          <span className={`absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 border-white ${live ? 'bg-brand-500' : 'bg-navy-700/30'}`} aria-hidden="true" />
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{step.phase}</p>
+                          <p className="font-bold text-navy-700">{step.label}</p>
+                          <ul className="mt-1 space-y-0.5">
+                            {step.items.map((it) => (
+                              <li key={it} className="text-sm text-slate-500 leading-snug">{it}</li>
+                            ))}
+                          </ul>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Témoignages (affichés uniquement si renseignés) */}
+          {TESTIMONIALS.length > 0 && (
+            <section className="border-t border-navy-700/10">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-6">Ils ont suivi le parcours</p>
+                <div className="grid sm:grid-cols-3 gap-8">
+                  {TESTIMONIALS.map((t) => (
+                    <figure key={t.name} className="border-l-4 border-brand-500 pl-4">
+                      <blockquote className="text-[15px] text-slate-700 leading-relaxed">« {t.quote} »</blockquote>
+                      <figcaption className="mt-3 text-sm font-bold text-navy-700">{t.name} <span className="font-normal text-slate-500">· {t.location}</span></figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Formateurs */}
+          <section className="border-t border-navy-700/10 bg-navy-700/[0.03]">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-2">{profile === 'apprendre' ? 'Vos formateurs' : 'Vos analystes'}</p>
+              <h2 className="text-2xl font-extrabold text-navy-700 mb-8">{profile === 'apprendre' ? 'Qui anime le programme' : 'Qui prépare et présente les analyses'}</h2>
+              <div className="grid sm:grid-cols-3 gap-8">
+                {SPEAKERS.map((s) => (
+                  <div key={s.name} className="flex items-start gap-4">
+                    <span className="w-14 h-14 rounded-full bg-navy-700 text-white flex items-center justify-center text-lg font-extrabold flex-shrink-0 ring-2 ring-brand-500 ring-offset-2">
+                      {s.initials}
+                    </span>
+                    <div>
+                      <p className="font-bold text-navy-700">{s.name}</p>
+                      <p className="text-xs font-semibold text-brand-700 mb-2">{s.title}</p>
+                      <p className="text-[13px] text-slate-500 leading-relaxed mb-2">{s.desc}</p>
+                      <a href={s.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-700 hover:text-brand-700">
+                        <Linkedin className="w-4 h-4" aria-hidden="true" /> Profil LinkedIn
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* FAQ du parcours */}
+          {profile === 'apprendre' && (
+            <section className="border-t border-navy-700/10">
+              <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-2">FAQ</p>
+                <h2 className="text-2xl font-extrabold text-navy-700 mb-6">Vos questions — nos réponses directes</h2>
+                <div className="divide-y divide-navy-700/10 border-y border-navy-700/10">
+                  {FAQ.map((item, i) => (
+                    <FaqItem key={i} item={item} />
+                  ))}
+                </div>
+                <p className="mt-8 text-sm text-slate-500">
+                  La prochaine cohorte démarre le <strong className="text-navy-700">{cohortDate}</strong>. Les places sont limitées à 20 par pack.
+                </p>
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
-      {/* ── Section 2 — Le problème ──────────────────────────────────────── */}
-      <section className="bg-gray-50 px-4 py-16 sm:px-6">
-        <div className="max-w-2xl mx-auto text-center space-y-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-600 mb-4">Pourquoi ce programme existe</p>
-          <p className="text-gray-700 text-lg leading-relaxed">
-            La plupart des investisseurs africains perdent de l'argent non pas par manque d'ambition, mais par manque de méthode. Ils regardent les cours sans savoir pourquoi ils bougent.
-          </p>
-          <p className="text-gray-600 text-base leading-relaxed">
-            L'information sur la BRVM est fragmentée. Les données financières sont difficiles à interpréter. Et les rares formations disponibles sont soit trop génériques, soit trop coûteuses pour être accessibles.
-          </p>
-          <p className="text-gray-700 text-base leading-relaxed font-medium">
-            Résultat : vous hésitez, vous agissez sur des rumeurs, ou vous n'agissez pas du tout. Ce programme existe pour changer ça — concrètement, en 5 sessions.
-          </p>
-        </div>
-      </section>
-
-      {/* ── Section 3 — Outcomes ─────────────────────────────────────────── */}
-      <section className="bg-white px-4 py-16 sm:px-6">
-        <div className="max-w-3xl mx-auto">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-600 text-center mb-3">Ce que vous allez accomplir</p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 text-center mb-10" style={{ letterSpacing: '-0.01em' }}>
-            À la fin de ce parcours, vous aurez...
-          </h2>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {OUTCOMES.map((o) => (
-              <div key={o} className="flex items-start gap-3 bg-emerald-50 border border-emerald-100 rounded-xl p-4">
-                <CheckCircle className="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" />
-                <p className="text-gray-800 text-sm font-medium leading-snug">{o}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Section 7 — Speakers ─────────────────────────────────────────── */}
-      <section className="bg-gray-50 px-4 py-16 sm:px-6">
-        <div className="max-w-4xl mx-auto">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-600 text-center mb-3">Vos formateurs</p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 text-center mb-10" style={{ letterSpacing: '-0.01em' }}>
-            Qui anime le programme
-          </h2>
-          <div className="grid sm:grid-cols-3 gap-6">
-            {SPEAKERS.map((s) => (
-              <div key={s.name} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-center">
-                <div
-                  className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-xl font-extrabold"
-                  style={{ background: s.color }}
-                >
-                  {s.initials}
-                </div>
-                <p className="font-bold text-gray-900 text-base mb-0.5">{s.name}</p>
-                <p className="text-xs font-semibold text-blue-600 mb-3">{s.title}</p>
-                <p className="text-xs text-gray-500 leading-relaxed mb-4">{s.desc}</p>
-                <a
-                  href={s.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A66C2] hover:underline"
-                >
-                  <Linkedin className="w-4 h-4" /> Voir le profil LinkedIn
-                </a>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Section 8 — FAQ ──────────────────────────────────────────────── */}
-      <section className="bg-white px-4 py-16 sm:px-6">
-        <div className="max-w-2xl mx-auto">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-600 text-center mb-3">FAQ</p>
-          <h2 className="text-2xl font-extrabold text-gray-900 text-center mb-8">
-            Vos questions — nos réponses directes
-          </h2>
-          <div className="space-y-3">
-            {FAQ.map((item, i) => (
-              <FaqItem key={i} item={item} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA final ────────────────────────────────────────────────────── */}
-      <section
-        style={{ background: 'linear-gradient(135deg, #0D2B4E 0%, #1a3a6b 100%)' }}
-        className="px-4 py-16 sm:px-6 text-white text-center"
-      >
-        <div className="max-w-xl mx-auto">
-          <BarChart3 className="w-10 h-10 text-blue-400 mx-auto mb-4" />
-          <h2 className="text-2xl sm:text-3xl font-extrabold mb-3">Prêt à investir avec méthode ?</h2>
-          <p className="text-blue-200 mb-8 text-base leading-relaxed">
-            La prochaine cohorte démarre le {isBudget ? 'samedi 12 décembre' : '8 août'}. Les places sont limitées à 20 par pack.
-          </p>
+      {/* ── Bouton fixe mobile (après le choix du profil) ───────────────── */}
+      {current && (
+        <div className="sm:hidden fixed bottom-16 inset-x-0 z-40 bg-white border-t border-navy-700/10 px-4 py-3">
           <button
-            onClick={scrollToRegistration}
-            className="bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-base px-10 py-4 rounded-xl transition-all active:scale-95 shadow-lg"
+            onClick={() => document.getElementById(profile === 'apprendre' ? 'packs' : 'analyses')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl font-extrabold text-sm bg-brand-500 text-navy-900 active:bg-brand-600"
           >
-            🎟️ Je réserve ma place gratuitement →
+            {profile === 'apprendre' ? `Réserver ma place — cohorte du 12 déc.` : 'Choisir mon pack d\'analyses'}
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
-          <p className="mt-4 text-xs text-blue-400">Pré-inscription gratuite · Mobile Money & Wave · sans engagement</p>
         </div>
-      </section>
-
-      {/* ── Sticky CTA mobile ────────────────────────────────────────────── */}
-      <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 px-4 py-3" style={{ boxShadow: '0 -4px 12px rgba(0,0,0,0.08)' }}>
-        <button
-          onClick={scrollToRegistration}
-          className="w-full py-3 rounded-xl font-extrabold text-white text-sm bg-gradient-to-r from-blue-600 to-indigo-700 active:scale-95 transition-transform"
-        >
-          🎟️ Réserver ma place — Cohorte {isBudget ? '12 déc.' : '8 août'} →
-        </button>
-      </div>
-
+      )}
     </div>
   );
 }
@@ -429,24 +514,18 @@ export default function WebinarPage({ variant }: { variant?: 'budget' } = {}) {
 // ─── FAQ accordion ────────────────────────────────────────────────────────────
 
 function FaqItem({ item }: { item: { q: string; a: string; highlight?: boolean } }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!item.highlight);
   return (
-    <div className={`rounded-xl border overflow-hidden transition-colors ${item.highlight ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200 hover:border-gray-300'}`}>
+    <div>
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left"
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-3 py-4 text-left"
       >
-        <span className="font-semibold text-gray-800 text-sm flex items-center gap-2">
-          {item.highlight && <span className="text-emerald-500">✓</span>}
-          {item.q}
-        </span>
-        <ChevronDown className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <span className="font-bold text-navy-700 text-[15px]">{item.q}</span>
+        <ChevronDown className={`w-4 h-4 text-slate-400 flex-shrink-0 transition-transform ${open ? 'rotate-180 text-brand-600' : ''}`} aria-hidden="true" />
       </button>
-      {open && (
-        <div className="px-5 pb-4 text-sm text-gray-600 leading-relaxed border-t border-gray-200">
-          <p className="pt-3">{item.a}</p>
-        </div>
-      )}
+      {open && <p className="pb-4 text-sm text-slate-600 leading-relaxed">{item.a}</p>}
     </div>
   );
 }

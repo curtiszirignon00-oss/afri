@@ -71,6 +71,8 @@ export function getAIHealth() {
 }
 
 function maybeAlert(now: number) {
+  // Lu à l'appel (et non au chargement) : l'évaluation et les tests coupent les alertes ainsi
+  if (process.env.AI_ALERTS_DISABLED === 'true') return;
   if (now - lastAlertAt < COOLDOWN_MS) return;
 
   const failures = outcomes.filter((o) => !o.ok);

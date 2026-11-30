@@ -34,7 +34,7 @@ function pctFmt(v: number) { return `${v}%`; }
 function ChartTooltip({ active, payload, label, suffix = ' Md' }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-lg text-xs font-mono">
+    <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono">
       <p className="text-slate-500 mb-1">{label}</p>
       {payload.map((p: any, i: number) => (
         <p key={i} style={{ color: p.color ?? p.fill }}>{p.name} : <strong>{p.value !== null ? `${p.value}${suffix}` : '—'}</strong></p>
@@ -786,11 +786,9 @@ export function ChartNSBCFondDiv() {
 }
 
 // ── Palette Oragroup ─────────────────────────────────────────────────────────
-const OG_NAVY    = '#042C53';
 const OG_BLUE    = '#378ADD';
 const OG_BLUE_LT = '#B5D4F4';
 const OG_GREEN   = '#1D9E75';
-const OG_GREEN_LT= '#9FE1CB';
 const OG_RED     = '#E24B4A';
 const OG_AMBER   = '#BA7517';
 const OG_VIOLET  = '#7F77DD';

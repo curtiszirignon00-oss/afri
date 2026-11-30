@@ -20,14 +20,14 @@ export default function SurveyPopup() {
     const surveyDone = !!status?.survey_completed && !skippedLongAgo;
 
     // Don't show on the onboarding/survey/first-trade pages, or if already done
-    if (!isLoggedIn || isLoading || dismissed || surveyDone || pathname.startsWith('/onboarding') || pathname.startsWith('/survey') || pathname.startsWith('/premier-trade')) {
+    if (!isLoggedIn || isLoading || dismissed || surveyDone || pathname.startsWith('/onboarding') || pathname.startsWith('/survey') || pathname.startsWith('/premier-trade') || pathname.startsWith('/bienvenue')) {
         return null;
     }
 
     return (
-        <div className="fixed bottom-6 right-6 z-50 max-w-sm w-full animate-in slide-in-from-bottom-4">
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-indigo-600 p-4 flex items-start justify-between">
+        <div className="fixed bottom-20 lg:bottom-6 inset-x-4 sm:left-auto sm:right-6 z-50 sm:max-w-sm sm:w-full animate-in slide-in-from-bottom-4">
+            <div className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+                <div className="bg-navy-700 p-4 flex items-start justify-between">
                     <div className="flex items-center gap-2 text-white">
                         <Sparkles className="w-5 h-5" />
                         <span className="font-semibold text-sm">Personnalisez votre expérience</span>
@@ -40,19 +40,19 @@ export default function SurveyPopup() {
                     </button>
                 </div>
                 <div className="p-4">
-                    <p className="text-sm text-gray-600 mb-4">
+                    <p className="text-sm text-slate-600 mb-4">
                         Répondez à 3 questions rapides pour qu'AfriBourse adapte son contenu à votre profil d'investisseur.
                     </p>
                     <div className="flex gap-2">
                         <button
                             onClick={() => navigate('/onboarding')}
-                            className="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors"
+                            className="flex-1 py-2.5 bg-navy-700 text-white rounded-xl text-sm font-semibold hover:bg-navy-800 transition-colors"
                         >
                             Commencer — 1 min
                         </button>
                         <button
                             onClick={() => setDismissed(true)}
-                            className="px-3 py-2.5 text-gray-500 hover:text-gray-700 text-sm transition-colors"
+                            className="px-3 py-2.5 text-slate-500 hover:text-slate-700 text-sm transition-colors"
                         >
                             Plus tard
                         </button>

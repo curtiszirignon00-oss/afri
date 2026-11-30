@@ -14,7 +14,8 @@ export type StockHistoryData = {
 };
 
 /** Fractionnement d'action (1 ancienne = ratio nouvelles), ajusté côté backend. */
-export type StockSplit = { ex_date: string; ratio: number };
+/** Opération sur titres (fractionnement, attribution gratuite, DPS) — parity : libellé officiel */
+export type StockSplit = { ex_date: string; ratio: number; type?: string; parity?: string | null };
 
 export type StockHistoryResponse = {
   symbol: string;
@@ -169,6 +170,66 @@ export async function fetchIntradayHistory(
   return response.json();
 }
 
+/** Dividende daté (GET /stocks/:symbol/dividends) — montants nets après IRVM */
+export type DividendEvent = {
+  fiscalYear: number | null;
+  /** Publication de l'avis BRVM : repère « A » du graphique ; null si inconnue */
+  announceDate: string | null;
+  /** Première séance ex-dividende : repère « D » du graphique */
+  exDate: string;
+  paymentDate: string | null;
+  /** Net par action, ajusté des fractionnements si demandé */
+  amount: number | null;
+  grossAmount: number | null;
+  taxRate: number | null;
+  splitDivisor: number;
+  status: 'annonce' | 'detache' | 'verse';
+  verified: boolean;
+  avisUrl: string | null;
+};
+
+export type DividendsResponse = {
+  symbol: string;
+  adjusted: boolean;
+  splits: StockSplit[];
+  dividends: DividendEvent[];
+};
+
+/** Dividendes datés d'une action (annonce, détachement, paiement), du plus ancien au plus récent */
+export async function fetchStockDividends(symbol: string, adjusted: boolean = true): Promise<DividendsResponse> {
+  const response = await authFetch(
+    `${API_BASE_URL}/stocks/${symbol}/dividends${adjusted ? '' : '?adjusted=false'}`,
+    { credentials: 'include' }
+  );
+  if (!response.ok) {
+    throw new Error(`Erreur lors de la récupération des dividendes: ${response.statusText}`);
+  }
+  return response.json();
+}
+
+/** Publication de résultats (GET /stocks/:symbol/publications) : première publication d'une période */
+export type ResultPublication = {
+  fiscalYear: number;
+  /** ANNUEL | T1 | S1 | T3 | T4 | T2 | S2 */
+  period: string;
+  /** Texte du repère : « R » (résultats annuels) ou la période (« T1 », « S1 »…) */
+  label: string;
+  /** « 1er semestre 2026 », « Résultats annuels 2025 » */
+  periodLabel: string;
+  publishedAt: string;
+  docType: string;
+  title: string;
+  url: string;
+};
+
+export async function fetchStockPublications(symbol: string): Promise<{ symbol: string; publications: ResultPublication[] }> {
+  const response = await authFetch(`${API_BASE_URL}/stocks/${symbol}/publications`, { credentials: 'include' });
+  if (!response.ok) {
+    throw new Error(`Erreur lors de la récupération des publications: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 export type Stock52WeekData = {
   symbol: string;
   high52w: number | null;
@@ -263,6 +324,39 @@ export async function fetchShareholders(symbol: string): Promise<Shareholder[]> 
 /**
  * Récupère les données financières annuelles d'une action
  */
+/** Ligne d'états détaillés (millions FCFA). Banques : charges au signe publié (négatives). */
+export type DetailedStatement = {
+  stock_ticker: string;
+  year: number;
+  period: 'FY' | 'T1' | 'S1' | 'M9';
+  source?: string | null;
+} & Partial<Record<DetailedStatementField, number | null>>;
+
+export type DetailedStatementField =
+  | 'revenue' | 'value_added' | 'ebe' | 'depreciation' | 'operating_income' | 'financial_income'
+  | 'ordinary_income' | 'hao_income' | 'income_tax' | 'net_income'
+  | 'fixed_assets' | 'intangible_assets' | 'tangible_assets' | 'financial_assets' | 'current_assets'
+  | 'inventory' | 'receivables' | 'cash_assets' | 'total_assets'
+  | 'equity' | 'equity_group_share' | 'minority_interests' | 'financial_debt_total' | 'borrowings'
+  | 'current_liabilities' | 'trade_payables' | 'customer_advances' | 'tax_social_payables' | 'cash_liabilities'
+  | 'interest_income' | 'interest_charges' | 'commission_income' | 'commission_charges' | 'general_expenses'
+  | 'cost_of_risk' | 'pretax_income' | 'central_bank_cash' | 'government_securities' | 'interbank_assets'
+  | 'customer_loans' | 'interbank_liabilities' | 'customer_deposits' | 'subordinated_debt';
+
+export interface DetailedStatementsResponse {
+  symbol: string;
+  isBank: boolean;
+  statements: DetailedStatement[];
+}
+
+export async function fetchDetailedStatements(symbol: string): Promise<DetailedStatementsResponse> {
+  const response = await authFetch(`${API_BASE_URL}/stocks/${symbol}/statements`, { credentials: 'include' });
+  if (!response.ok) {
+    throw new Error(`Erreur lors de la récupération des états détaillés: ${response.statusText}`);
+  }
+  return response.json();
+}
+
 export async function fetchAnnualFinancials(
   symbol: string,
   years: number = 5

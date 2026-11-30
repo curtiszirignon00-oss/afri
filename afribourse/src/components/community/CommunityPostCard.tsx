@@ -16,7 +16,9 @@ import {
     FileText,
     Download,
     Lock,
+    Flame,
 } from 'lucide-react';
+import AchievementGlyph from '../common/AchievementGlyph';
 import DOMPurify from 'dompurify';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -42,18 +44,18 @@ interface Props {
 }
 
 const POST_TYPE_LABELS: Record<string, { label: string; color: string }> = {
-    ANALYSIS: { label: 'Analyse', color: 'bg-blue-100 text-blue-700' },
+    ANALYSIS: { label: 'Analyse', color: 'bg-navy-700/[0.06] text-navy-700' },
     TRANSACTION: { label: 'Transaction', color: 'bg-green-100 text-green-700' },
-    OPINION: { label: 'Opinion', color: 'bg-purple-100 text-purple-700' },
+    OPINION: { label: 'Opinion', color: 'bg-brand-50 text-brand-800' },
     QUESTION: { label: 'Question', color: 'bg-yellow-100 text-yellow-700' },
-    ACHIEVEMENT: { label: 'Succes', color: 'bg-orange-100 text-orange-700' },
-    ARTICLE: { label: 'Article', color: 'bg-gray-100 text-gray-700' },
+    ACHIEVEMENT: { label: 'Succes', color: 'bg-brand-100 text-brand-700' },
+    ARTICLE: { label: 'Article', color: 'bg-slate-100 text-slate-700' },
     TASK_LIST: { label: 'Tâches', color: 'bg-green-100 text-green-700' },
-    SURVEY: { label: 'Sondage', color: 'bg-purple-100 text-purple-700' },
+    SURVEY: { label: 'Sondage', color: 'bg-brand-50 text-brand-800' },
 };
 
 /** Sanitise du HTML admin avant rendu (anti-XSS). */
-function sanitizeHtml(html: string): string {
+export function sanitizeHtml(html: string): string {
     return DOMPurify.sanitize(html, {
         ALLOWED_TAGS: [
             'p', 'br', 'b', 'strong', 'i', 'em', 'u', 'a', 'ul', 'ol', 'li',
@@ -65,7 +67,7 @@ function sanitizeHtml(html: string): string {
 }
 
 /** Embarque une vidéo YouTube/Vimeo, sinon affiche un lien. */
-function renderVideoEmbed(url: string) {
+export function renderVideoEmbed(url: string) {
     const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{11})/);
     const vimeo = url.match(/vimeo\.com\/(\d+)/);
     let embedUrl: string | null = null;
@@ -90,9 +92,9 @@ function renderVideoEmbed(url: string) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-indigo-600 hover:underline text-sm"
+            className="inline-flex items-center gap-2 text-navy-700 hover:underline text-sm"
         >
-            ▶ Regarder la vidéo
+            Regarder la vidéo
         </a>
     );
 }
@@ -158,10 +160,10 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
     const typeConfig = POST_TYPE_LABELS[post.type] || POST_TYPE_LABELS.OPINION;
 
     return (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl border border-navy-700/10 overflow-hidden">
             {/* Pinned indicator */}
             {post.is_pinned && (
-                <div className="px-4 py-2 bg-indigo-50 border-b flex items-center gap-2 text-sm text-indigo-600">
+                <div className="px-4 py-2 bg-navy-700/[0.04] border-b flex items-center gap-2 text-sm text-navy-700">
                     <Pin className="w-4 h-4" />
                     Post epingle
                 </div>
@@ -171,7 +173,7 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
             <div className="p-4">
                 <div className="flex items-start justify-between">
                     <Link to={`/profile/${post.author.id}`} className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
+                        <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center overflow-hidden">
                             {post.author.profile?.avatar_url ? (
                                 <img
                                     src={post.author.profile.avatar_url}
@@ -179,30 +181,30 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                <span className="text-lg font-semibold text-gray-600">
+                                <span className="text-lg font-semibold text-slate-600">
                                     {post.author.name[0]}
                                 </span>
                             )}
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <span className="font-medium text-gray-900">
+                                <span className="font-medium text-navy-700">
                                     {post.author.name} {post.author.lastname}
                                 </span>
                                 {post.author.profile?.verified_investor && (
-                                    <CheckCircle className="w-4 h-4 text-blue-500" />
+                                    <CheckCircle className="w-4 h-4 text-brand-500" />
                                 )}
                                 <RareBadgeIcon badge={post.author.profile?.rare_badge as any} />
                                 {(post.author.profile?.current_streak ?? 0) >= 3 && (
                                     <span
-                                        className="text-xs font-semibold text-orange-500 flex items-center gap-0.5"
+                                        className="text-xs font-semibold text-brand-700 flex items-center gap-0.5"
                                         title={`${post.author.profile!.current_streak} jours consécutifs`}
                                     >
-                                        🔥 {post.author.profile!.current_streak}j
+                                        <Flame className="w-3.5 h-3.5 inline" aria-hidden="true" />{post.author.profile!.current_streak}j
                                     </span>
                                 )}
                             </div>
-                            <div className="flex items-center gap-2 text-sm text-gray-500">
+                            <div className="flex items-center gap-2 text-sm text-slate-500">
                                 {post.author.profile?.username && (
                                     <span>@{post.author.profile.username}</span>
                                 )}
@@ -227,9 +229,9 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                             <div className="relative">
                                 <button
                                     onClick={() => setShowMenu(!showMenu)}
-                                    className="p-1 hover:bg-gray-100 rounded-lg"
+                                    className="p-1 hover:bg-navy-700/[0.05] rounded-lg"
                                 >
-                                    <MoreHorizontal className="w-5 h-5 text-gray-500" />
+                                    <MoreHorizontal className="w-5 h-5 text-slate-500" />
                                 </button>
 
                                 {showMenu && (
@@ -245,7 +247,7 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                                                         handleTogglePin();
                                                         setShowMenu(false);
                                                     }}
-                                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
                                                 >
                                                     <Pin className="w-4 h-4" />
                                                     {post.is_pinned ? 'Desepingler' : 'Epingler'}
@@ -269,7 +271,7 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                                                         setShowReportModal(true);
                                                         setShowMenu(false);
                                                     }}
-                                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-orange-600 hover:bg-orange-50"
+                                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-brand-700 hover:bg-brand-50"
                                                 >
                                                     <Flag className="w-4 h-4" />
                                                     Signaler
@@ -285,17 +287,17 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
 
                 {/* Title */}
                 {post.title && (
-                    <h3 className="font-semibold text-gray-900 mt-3">{post.title}</h3>
+                    <h3 className="font-semibold text-navy-700 mt-3">{post.title}</h3>
                 )}
 
                 {/* Content */}
                 {post.metadata?.html_url ? (
                     // Contenu HTML riche : aperçu (description) + bouton vers la page dédiée
                     <>
-                        <p className="text-gray-800 mt-2 whitespace-pre-wrap">{post.content}</p>
+                        <p className="text-navy-900 mt-2 whitespace-pre-wrap">{post.content}</p>
                         <Link
                             to={`/communities/post/${post.id}`}
-                            className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
+                            className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-navy-700 text-white rounded-lg text-sm font-medium hover:bg-navy-800 transition-colors"
                         >
                             <FileText className="w-4 h-4" />
                             Lire le contenu
@@ -303,11 +305,11 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                     </>
                 ) : post.metadata?.is_html ? (
                     <div
-                        className="prose prose-sm max-w-none mt-2 text-gray-800"
+                        className="prose prose-sm max-w-none mt-2 text-navy-900"
                         dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }}
                     />
                 ) : (
-                    <p className="text-gray-800 mt-2 whitespace-pre-wrap">{post.content}</p>
+                    <p className="text-navy-900 mt-2 whitespace-pre-wrap">{post.content}</p>
                 )}
 
                 {/* Vidéo (Récaps) */}
@@ -326,16 +328,16 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                                 href={att.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 hover:bg-gray-100 transition-colors"
+                                className="flex items-center gap-3 bg-navy-700/[0.03] border border-navy-700/15 rounded-lg px-3 py-2.5 hover:bg-navy-700/[0.05] transition-colors"
                             >
                                 <FileText className="w-5 h-5 text-red-500 flex-shrink-0" />
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-gray-800 truncate">{att.name}</p>
+                                    <p className="text-sm font-medium text-navy-900 truncate">{att.name}</p>
                                     {att.size != null && (
-                                        <p className="text-xs text-gray-400">{(att.size / 1024 / 1024).toFixed(1)} Mo · PDF</p>
+                                        <p className="text-xs text-slate-400">{(att.size / 1024 / 1024).toFixed(1)} Mo · PDF</p>
                                     )}
                                 </div>
-                                <Download className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                                <Download className="w-4 h-4 text-slate-400 flex-shrink-0" />
                             </a>
                         ))}
                     </div>
@@ -387,25 +389,25 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                     >
                         <div className="flex items-center gap-4">
                             <div className="text-5xl flex-shrink-0">
-                                {(post as any).metadata.achievement.icon || '🏆'}
+                                <AchievementGlyph icon={(post as any).metadata.achievement.icon} className="w-10 h-10 text-brand-500" />
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 mb-1">
-                                    <h4 className="font-bold text-gray-900 truncate">
+                                    <h4 className="font-bold text-navy-700 truncate">
                                         {(post as any).metadata.achievement.name}
                                     </h4>
                                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                                         (post as any).metadata.achievement.rarity === 'legendary' ? 'bg-amber-100 text-amber-700' :
-                                        (post as any).metadata.achievement.rarity === 'epic' ? 'bg-purple-100 text-purple-700' :
-                                        (post as any).metadata.achievement.rarity === 'rare' ? 'bg-blue-100 text-blue-700' :
-                                        'bg-gray-100 text-gray-700'
+                                        (post as any).metadata.achievement.rarity === 'epic' ? 'bg-brand-50 text-brand-800' :
+                                        (post as any).metadata.achievement.rarity === 'rare' ? 'bg-navy-700/[0.06] text-navy-700' :
+                                        'bg-slate-100 text-slate-700'
                                     }`}>
                                         {(post as any).metadata.achievement.rarity === 'legendary' ? 'Legendaire' :
                                          (post as any).metadata.achievement.rarity === 'epic' ? 'Epique' :
                                          (post as any).metadata.achievement.rarity === 'rare' ? 'Rare' : 'Commun'}
                                     </span>
                                 </div>
-                                <p className="text-sm text-gray-600 mb-2">
+                                <p className="text-sm text-slate-600 mb-2">
                                     {(post as any).metadata.achievement.description}
                                 </p>
                                 {(post as any).metadata.achievement.xp_reward > 0 && (
@@ -421,8 +423,8 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
 
                 {/* Stock Info */}
                 {post.stock_symbol && (
-                    <div className="mt-3 p-3 bg-gray-50 rounded-lg flex items-center justify-between">
-                        <span className="font-medium text-gray-900">{post.stock_symbol}</span>
+                    <div className="mt-3 p-3 bg-slate-50 rounded-lg flex items-center justify-between">
+                        <span className="font-medium text-navy-700">{post.stock_symbol}</span>
                         <div className="flex items-center gap-2">
                             {post.stock_price && (
                                 <span className="font-semibold">
@@ -474,7 +476,7 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                         {post.tags.map((tag) => (
                             <span
                                 key={tag}
-                                className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-sm"
+                                className="px-2 py-1 bg-slate-100 text-slate-600 rounded-full text-sm"
                             >
                                 #{tag}
                             </span>
@@ -488,7 +490,7 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
                 <button
                     onClick={handleLike}
                     disabled={likePost.isPending || unlikePost.isPending}
-                    className={`flex items-center gap-2 ${isLiked ? 'text-red-500' : 'text-gray-500 hover:text-red-500'
+                    className={`flex items-center gap-2 ${isLiked ? 'text-red-500' : 'text-slate-500 hover:text-red-500'
                         } transition-colors`}
                 >
                     <Heart className={`w-5 h-5 ${isLiked ? 'fill-current' : ''}`} />
@@ -497,7 +499,7 @@ export default function CommunityPostCard({ post, communityId: _communityId, can
 
                 <button
                     onClick={() => setShowComments(!showComments)}
-                    className="flex items-center gap-2 text-gray-500 hover:text-indigo-500 transition-colors"
+                    className="flex items-center gap-2 text-slate-500 hover:text-brand-500 transition-colors"
                 >
                     <MessageCircle className="w-5 h-5" />
                     <span>{post.comments_count}</span>

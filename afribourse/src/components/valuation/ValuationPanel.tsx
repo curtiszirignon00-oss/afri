@@ -17,8 +17,7 @@ const SCENARIO_TABS: { id: ScenarioId; label: string }[] = [
   { id: 'optimistic', label: 'Optimiste' }
 ];
 
-/** Les paliers qui ouvrent la valorisation fondamentale. */
-const PREMIUM_TIERS = ['investisseur-plus', 'premium', 'pro', 'max'];
+import { PREMIUM_TIERS } from './access';
 
 /**
  * Onglet valorisation fondamentale. Réservé aux abonnés : accessible par lien
@@ -41,7 +40,7 @@ export default function ValuationPanel({ symbol }: { symbol: string }) {
         <h2 className="mt-4 text-2xl font-bold" style={{ color: NAVY }}>
           Valorisation fondamentale
         </h2>
-        <p className="mt-2 text-gray-600">
+        <p className="mt-2 text-slate-600">
           Cette analyse — DCF, DDM, actif net et synthèse pondérée sur trois scénarios —
           est réservée aux abonnés.
         </p>
@@ -113,11 +112,11 @@ export default function ValuationPanel({ symbol }: { symbol: string }) {
   return (
     <div className="space-y-5 px-4 py-6">
       {/* Cadre réglementaire — jamais un prix cible unique présenté comme une promesse. */}
-      <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
         <div className="flex gap-3">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
-          <p className="text-xs leading-relaxed text-gray-600">
-            <strong className="text-gray-800">Analyse pédagogique et méthodologique.</strong>{' '}
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <p className="text-xs leading-relaxed text-slate-600">
+            <strong className="text-navy-900">Analyse pédagogique et méthodologique.</strong>{' '}
             Les valeurs ci-dessous sont des fourchettes issues de trois scénarios explicites,
             et non un prix cible ni une recommandation d'investissement. Toutes les hypothèses
             sont visibles et modifiables : modifiez-les pour voir comment la valeur réagit.
@@ -128,7 +127,7 @@ export default function ValuationPanel({ symbol }: { symbol: string }) {
       {/* Sélecteur de scénario + chiffres clés. Épinglé en haut : en modifiant une
           hypothèse plus bas, on voit la valorisation réagir sans avoir à remonter. */}
       <div
-        className="sticky z-20 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
+        className="sticky z-20 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
         style={{ top: 'calc(var(--app-top-h, 4rem) + 0.5rem)' }}
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -140,14 +139,14 @@ export default function ValuationPanel({ symbol }: { symbol: string }) {
               className={`rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                 valuation.scenario === tab.id
                   ? 'border-transparent text-white'
-                  : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
               }`}
               style={valuation.scenario === tab.id ? { backgroundColor: NAVY } : undefined}
             >
               {tab.label}
             </button>
           ))}
-          <span className="ml-auto text-xs text-gray-400">
+          <span className="ml-auto text-xs text-slate-400">
             {inputs.stock.companyName} · {inputs.statements.filter((s) => s.period === 'FY').length} exercices ·
             dette nette {formatMillions(netDebt)} M
           </span>
@@ -159,7 +158,7 @@ export default function ValuationPanel({ symbol }: { symbol: string }) {
           <Stat label="DDM 2 phases" value={formatPerShare(result.values[valuation.scenario].ddmTwoStage)} />
           <Stat label="Actif net" value={formatPerShare(result.values[valuation.scenario].anc)} />
           <div>
-            <dt className="text-xs uppercase tracking-wide text-gray-500">Synthèse</dt>
+            <dt className="text-xs uppercase tracking-wide text-slate-500">Synthèse</dt>
             <dd className="text-xl font-bold" style={{ color: ORANGE }}>
               {formatPerShare(result.values[valuation.scenario].weighted)}
             </dd>
@@ -188,11 +187,11 @@ export default function ValuationPanel({ symbol }: { symbol: string }) {
 
       {/* DCF inversé : ce que le cours suppose */}
       {active.invertedDcf && (
-        <section className="rounded-xl border border-gray-200 bg-white p-6">
+        <section className="rounded-xl border border-slate-200 bg-white p-6">
           <h3 className="text-lg font-bold" style={{ color: NAVY }}>
             Ce que le cours suppose
           </h3>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-500">
             Lecture inverse : au lieu d'opposer un prix au marché, on mesure le flux
             normatif qu'il faudrait pour justifier le cours de {formatPerShare(result.price)}.
           </p>
@@ -261,7 +260,7 @@ export default function ValuationPanel({ symbol }: { symbol: string }) {
 function Stat({ label, value, negative }: { label: string; value: string; negative?: boolean }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-gray-500">{label}</dt>
+      <dt className="text-xs uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="text-xl font-bold" style={negative ? { color: '#DC2626' } : { color: NAVY }}>
         {value}
       </dd>

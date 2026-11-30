@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, Award } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiClient } from '../../lib/api-client';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface PendingCert {
   id: string;
@@ -49,10 +50,10 @@ export default function CertificatePopup() {
   const firstName = cert.participantName.split(' ')[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="relative w-full max-w-md bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-2xl border border-amber-500/30 overflow-hidden">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+      <div className="relative w-full max-w-md bg-navy-700 rounded-2xl shadow-2xl border border-amber-500/30 overflow-hidden">
         {/* Bordure dorée en haut */}
-        <div className="h-1 bg-gradient-to-r from-amber-500 to-yellow-400" />
+        <div className="h-1 bg-navy-700" />
 
         <div className="p-6">
           {/* Close */}
@@ -66,7 +67,7 @@ export default function CertificatePopup() {
           {/* Médaillon */}
           <div className="flex justify-center mb-4">
             <div className="w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-500/50 flex items-center justify-center">
-              <span className="text-3xl">🏅</span>
+              <span className="text-3xl"><AchievementGlyph icon="🏅" className="w-[1em] h-[1em] inline-block" /></span>
             </div>
           </div>
 
@@ -99,9 +100,9 @@ export default function CertificatePopup() {
           {/* Actions */}
           <button
             onClick={handleView}
-            className="w-full bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-900 font-bold py-3 rounded-xl hover:from-amber-400 hover:to-yellow-300 transition-colors mb-2"
+            className="w-full bg-navy-700 text-slate-900 font-bold py-3 rounded-xl transition-colors mb-2"
           >
-            🎓 Voir et télécharger mon certificat
+            Voir et télécharger mon certificat
           </button>
           <button
             onClick={dismiss}

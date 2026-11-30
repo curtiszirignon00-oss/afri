@@ -11,7 +11,7 @@
  *   Email 3 — Simulateur & Top 5 J+7
  */
 
-import cron from 'node-cron';
+import cron from './scheduler';
 import { sendReengagementEmails } from '../services/reengagement.service';
 import { log } from '../config/logger';
 

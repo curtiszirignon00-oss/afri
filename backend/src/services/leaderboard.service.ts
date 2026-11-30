@@ -1,3 +1,4 @@
+import { withSessionChange } from '../config/brvmMarket';
 import { log } from '../config/logger';
 // src/services/leaderboard.service.ts
 import { prisma } from '../config/database';
@@ -371,7 +372,7 @@ export async function getWeeklyStockPerformance() {
     });
 
     const stocksWithActivity = stocks.map((stock) => ({
-        ...stock,
+        ...withSessionChange(stock),
         tradingVolume: tickerCount[stock.symbol],
     }));
 

@@ -91,7 +91,7 @@ async function readDocument(mimeType: string, buffer: Buffer): Promise<Extracted
     response_format: { type: 'json_object' },
     messages: [{ role: 'user', content }],
     ...reasoningParams(MODEL),
-  } as ChatCompletionCreateParamsNonStreaming, 'real-portfolio-extract');
+  } as ChatCompletionCreateParamsNonStreaming, 'real-portfolio-extract', { privateData: true }); // relevé réel : Groq uniquement
 
   const raw = stripReasoning(completion.choices[0]?.message?.content ?? '').replace(/^```(?:json)?\s*|\s*```$/g, '');
   try {

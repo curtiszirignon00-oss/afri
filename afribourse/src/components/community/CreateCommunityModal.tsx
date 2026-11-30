@@ -111,19 +111,19 @@ export default function CreateCommunityModal({ onClose }: Props) {
     ];
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-navy-900/60 flex items-center justify-center z-[60] p-4">
             <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center">
-                            <Users className="w-5 h-5 text-indigo-600" />
+                        <div className="w-10 h-10 bg-navy-700 rounded-xl flex items-center justify-center">
+                            <Users className="w-5 h-5 text-white" />
                         </div>
-                        <h2 className="text-xl font-bold text-gray-900">Creer une communaute</h2>
+                        <h2 className="text-xl font-extrabold text-navy-700">Créer une communauté</h2>
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
                     >
                         <X className="w-5 h-5" />
                     </button>
@@ -134,7 +134,7 @@ export default function CreateCommunityModal({ onClose }: Props) {
                     <div className="p-6 space-y-6">
                         {/* Name */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Nom de la communaute *
                             </label>
                             <input
@@ -142,14 +142,14 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                 placeholder="Ex: Investisseurs BRVM"
-                                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 required
                             />
                         </div>
 
                         {/* Description */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Description
                             </label>
                             <textarea
@@ -157,13 +157,13 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                                 placeholder="Decrivez votre communaute..."
                                 rows={3}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                                className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                             />
                         </div>
 
                         {/* Visibility */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Visibilite
                             </label>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -174,15 +174,15 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                         onClick={() => setFormData({ ...formData, visibility: option.value })}
                                         className={`p-4 border rounded-xl text-left transition-colors ${
                                             formData.visibility === option.value
-                                                ? 'border-indigo-500 bg-indigo-50'
-                                                : 'border-gray-200 hover:border-gray-300'
+                                                ? 'border-brand-500 bg-brand-50'
+                                                : 'border-slate-200 hover:border-slate-300'
                                         }`}
                                     >
                                         <div className="flex items-center gap-2 mb-1">
                                             {option.icon}
-                                            <span className="font-medium text-gray-900">{option.label}</span>
+                                            <span className="font-semibold text-navy-700">{option.label}</span>
                                         </div>
-                                        <p className="text-xs text-gray-500">{option.description}</p>
+                                        <p className="text-xs text-slate-500">{option.description}</p>
                                     </button>
                                 ))}
                             </div>
@@ -190,13 +190,13 @@ export default function CreateCommunityModal({ onClose }: Props) {
 
                         {/* Category */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Categorie
                             </label>
                             <select
                                 value={formData.category}
                                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                             >
                                 <option value="">Selectionner une categorie</option>
                                 {COMMUNITY_CATEGORIES.map((cat) => (
@@ -209,7 +209,7 @@ export default function CreateCommunityModal({ onClose }: Props) {
 
                         {/* Tags */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Tags
                             </label>
                             <div className="flex gap-2 mb-2">
@@ -224,12 +224,12 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                         }
                                     }}
                                     placeholder="Ajouter un tag"
-                                    className="flex-1 px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                    className="flex-1 px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                                 <button
                                     type="button"
                                     onClick={addTag}
-                                    className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200"
+                                    className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200"
                                 >
                                     <Plus className="w-5 h-5" />
                                 </button>
@@ -239,13 +239,13 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                     {formData.tags.map((tag) => (
                                         <span
                                             key={tag}
-                                            className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full text-sm"
+                                            className="inline-flex items-center gap-1 px-3 py-1 bg-navy-700/[0.06] text-navy-700 rounded-full text-sm"
                                         >
                                             {tag}
                                             <button
                                                 type="button"
                                                 onClick={() => removeTag(tag)}
-                                                className="hover:text-indigo-800"
+                                                className="hover:text-brand-700"
                                             >
                                                 <X className="w-3 h-3" />
                                             </button>
@@ -257,7 +257,7 @@ export default function CreateCommunityModal({ onClose }: Props) {
 
                         {/* Rules */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Regles de la communaute
                             </label>
 
@@ -267,14 +267,14 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                     {formData.rules.map((rule, index) => (
                                         <div
                                             key={index}
-                                            className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl"
+                                            className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl"
                                         >
-                                            <span className="w-6 h-6 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-sm font-medium">
+                                            <span className="w-6 h-6 bg-navy-700/[0.06] text-navy-700 rounded-full flex items-center justify-center text-sm font-medium">
                                                 {index + 1}
                                             </span>
                                             <div className="flex-1">
-                                                <p className="font-medium text-gray-900">{rule.title}</p>
-                                                <p className="text-sm text-gray-600">{rule.description}</p>
+                                                <p className="font-semibold text-navy-700">{rule.title}</p>
+                                                <p className="text-sm text-slate-600">{rule.description}</p>
                                             </div>
                                             <button
                                                 type="button"
@@ -289,26 +289,26 @@ export default function CreateCommunityModal({ onClose }: Props) {
                             )}
 
                             {/* Add New Rule */}
-                            <div className="p-4 border border-dashed border-gray-300 rounded-xl">
+                            <div className="p-4 border border-dashed border-slate-300 rounded-xl">
                                 <input
                                     type="text"
                                     value={newRule.title}
                                     onChange={(e) => setNewRule({ ...newRule, title: e.target.value })}
                                     placeholder="Titre de la regle"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg mb-2 focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                 />
                                 <textarea
                                     value={newRule.description}
                                     onChange={(e) => setNewRule({ ...newRule, description: e.target.value })}
                                     placeholder="Description de la regle"
                                     rows={2}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg mb-2 focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                                 />
                                 <button
                                     type="button"
                                     onClick={addRule}
                                     disabled={!newRule.title.trim() || !newRule.description.trim()}
-                                    className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <Plus className="w-4 h-4" />
                                     Ajouter la regle
@@ -318,11 +318,11 @@ export default function CreateCommunityModal({ onClose }: Props) {
 
                         {/* Settings */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Parametres
                             </label>
                             <div className="space-y-3">
-                                <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl cursor-pointer">
+                                <label className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={formData.settings?.require_post_approval}
@@ -335,17 +335,17 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                                 },
                                             })
                                         }
-                                        className="w-5 h-5 text-indigo-600 rounded"
+                                        className="w-5 h-5 accent-brand-500 rounded"
                                     />
                                     <div>
-                                        <p className="font-medium text-gray-900">Moderation des posts</p>
-                                        <p className="text-sm text-gray-500">
+                                        <p className="font-semibold text-navy-700">Moderation des posts</p>
+                                        <p className="text-sm text-slate-500">
                                             Les posts doivent etre approuves par un admin
                                         </p>
                                     </div>
                                 </label>
 
-                                <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl cursor-pointer">
+                                <label className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={formData.settings?.allow_invitations}
@@ -358,11 +358,11 @@ export default function CreateCommunityModal({ onClose }: Props) {
                                                 },
                                             })
                                         }
-                                        className="w-5 h-5 text-indigo-600 rounded"
+                                        className="w-5 h-5 accent-brand-500 rounded"
                                     />
                                     <div>
-                                        <p className="font-medium text-gray-900">Autoriser les invitations</p>
-                                        <p className="text-sm text-gray-500">
+                                        <p className="font-semibold text-navy-700">Autoriser les invitations</p>
+                                        <p className="text-sm text-slate-500">
                                             Les membres peuvent inviter d'autres utilisateurs
                                         </p>
                                     </div>
@@ -372,18 +372,18 @@ export default function CreateCommunityModal({ onClose }: Props) {
                     </div>
 
                     {/* Footer */}
-                    <div className="flex items-center justify-end gap-3 p-6 border-t bg-gray-50">
+                    <div className="flex items-center justify-end gap-3 p-6 border-t bg-slate-50">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-6 py-3 text-gray-700 hover:bg-gray-100 rounded-xl transition-colors"
+                            className="px-6 py-3 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
                         >
                             Annuler
                         </button>
                         <button
                             type="submit"
                             disabled={createCommunity.isPending || !formData.name.trim()}
-                            className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            className="flex items-center gap-2 px-6 py-3 bg-brand-500 text-navy-900 font-bold rounded-xl hover:bg-brand-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                         >
                             {createCommunity.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                             Creer la communaute

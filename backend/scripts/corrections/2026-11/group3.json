@@ -1,0 +1,671 @@
+[
+ {
+  "ticker": "NSBC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 363.6,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/22-06-2023-nsia-banque-ci-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM n°123-2023 : 363,6 FCFA NET/action exercice 2022 (base 404 = brut)"
+ },
+ {
+  "ticker": "NSBC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 668.15,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/24-06-2025-nsia-banque-ci-paiement-de-dividendes-exercice-2024",
+  "note": "Avis BRVM n°141-2025 : 759,2612 FCFA brut, IRVM 12 % personnes physiques indiqué dans l'avis -> net 668,15 (base 759 = brut)"
+ },
+ {
+  "ticker": "NSBC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 675.98,
+  "source": "https://www.richbourse.com/common/dividende/afficher-fichier/NSBC_4660",
+  "note": "Avis BRVM n°212-2026 : 768,16 FCFA brut, IRVM 12 % (pers. physiques) -> net 675,98 ; net confirmé par richbourse.com/common/dividende/index/NSBC (base 370 erronée)"
+ },
+ {
+  "ticker": "NSBC",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 211371,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/NSBC/2025-4 Annuel - Etats financiers et Communiqué - Exercice 2025.pdf (p.1, bilan colonne 2024)",
+  "note": "capitaux propres 2024 retraités dans les états 2025 (« une correction a été apportée aux données 2024 ») : 211 371 vs 215 330 publié en 2025 ; total actif 2024 retraité 2 510 429 (écart <1 %, non modifié)"
+ },
+ {
+  "ticker": "NTLC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 856.8,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/2022-07-19-nestle-ci-paiement-de-dividendes-exercice-2021",
+  "note": "Avis BRVM : 856,8 FCFA NET/action exercice 2021 (base 952 = brut, cf. dividendes bruts 21 011 020 800 / 22 070 400 titres)"
+ },
+ {
+  "ticker": "NTLC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 728.1,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/17-07-2023-nestle-ci-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM n°148-2023 : 728,1 FCFA NET/action (base 809 = brut)"
+ },
+ {
+  "ticker": "NTLC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 675,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/12-07-2024-nestle-ci-paiement-de-dividendes-exercice-2023",
+  "note": "Avis BRVM n°159-2024 : 675 FCFA NET/action (base 750,01 = brut)"
+ },
+ {
+  "ticker": "NTLC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 721.6,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/04-07-2025-nestle-ci-paiement-de-dividendes-exercice-2024",
+  "note": "Avis BRVM n°152-2025 : 820 FCFA brut, IRVM 12 % pers. physiques indiqué dans l'avis -> net 721,6"
+ },
+ {
+  "ticker": "NTLC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 369.6,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/30-07-2026-nestle-ci-paiement-de-dividendes-exercice-2025",
+  "note": "Avis BRVM n°228-2026 : 420 FCFA brut, IRVM 12 % pers. physiques indiqué dans l'avis -> net 369,6 ; brut confirmé par états 2025 (dividendes bruts 9 269 568 000)"
+ },
+ {
+  "ticker": "ONTBF",
+  "year": 2021,
+  "field": "dividend",
+  "value": 416.58,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/2022-05-27-onatel-bf-paiement-de-dividendes-exercice-2021",
+  "note": "Avis BRVM : 416,5791 FCFA NET/action exercice 2021 (base 476,09 = brut)"
+ },
+ {
+  "ticker": "ONTBF",
+  "year": 2022,
+  "field": "dividend",
+  "value": 287.88,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/12-06-2023-onatel-bf-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM n°110-2023 : 287,8799 FCFA NET/action (base 329 = brut)"
+ },
+ {
+  "ticker": "ONTBF",
+  "year": 2023,
+  "field": "dividend",
+  "value": 266.45,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/05-07-2024-onatel-bf-paiement-de-dividendes-exercice-2023",
+  "note": "Avis BRVM : 266,44625 FCFA NET/action (base 304,51 = brut)"
+ },
+ {
+  "ticker": "ONTBF",
+  "year": 2024,
+  "field": "dividend",
+  "value": 189.53,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/25-06-2025-onatel-bf-paiement-de-dividendes-exercice-2024",
+  "note": "Avis BRVM n°143-2025 : 189,5299 FCFA NET/action (base 216,89 = brut)"
+ },
+ {
+  "ticker": "ONTBF",
+  "year": 2025,
+  "field": "dividend",
+  "value": 145.32,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/19-05-2026-onatel-bf-paiement-de-dividendes-exercice-2025",
+  "note": "Avis BRVM n°137-2026 : 145,3214 FCFA NET/action (base 163,68)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2025,
+  "field": "net_income",
+  "value": 129100,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.4 compte de résultat)",
+  "note": "base = RN de l'ensemble consolidé ; convention : part du groupe (propriétaires de la société mère) : 129,1 Md (ensemble 167,8 Md)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 616700,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.6 passif)",
+  "note": "base = total capitaux propres (incl. minoritaires) ; convention : part du groupe : 616,7 Md (total 707,8 Md)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2025,
+  "field": "eps",
+  "value": 857.2,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.4 compte de résultat)",
+  "note": "BNPA publié attribuable aux propriétaires de la mère (129,1 Md / 150 655 350 titres = 856,9)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 335900,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.6 passif)",
+  "note": "base incohérente (> total des passifs) ; = passifs financiers non courants + courants, hors dettes locatives IFRS 16 : 224,0 + 111,9 Md ; dettes locatives 53,8 + 22,9 Md non incluses"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2024,
+  "field": "net_income",
+  "value": 112800,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.4, colonne 2024) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2024-4 Annuel - Etats financiers - Exercice 2024.pdf",
+  "note": "base = RN de l'ensemble consolidé ; convention : part du groupe (propriétaires de la société mère) : 112,8 Md (ensemble 158,2 Md)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 616300,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.6, colonne 2024)",
+  "note": "base = total capitaux propres (incl. minoritaires) ; convention : part du groupe : 616,3 Md (total 713,8 Md)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2024,
+  "field": "eps",
+  "value": 748.73,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.4)",
+  "note": "calculé 112,8 Md / 150 655 350 titres ; le BNPA 2024 affiché en comparatif dans les états 2025 (721,6) est incohérent avec 112,8 Md et 150,66 M titres"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2024,
+  "field": "total_dettes_financieres",
+  "value": 335800,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2025-4 Annuel - Etats financiers approuvés - Exercice 2025.pdf (p.6, colonne 2024)",
+  "note": "base incohérente (> total des passifs) ; = passifs financiers non courants + courants, hors dettes locatives IFRS 16 : 159,8 + 176,0 Md ; dettes locatives 72,9 + 17,7 Md non incluses"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2023,
+  "field": "net_income",
+  "value": 110452,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (compte de résultat)",
+  "note": "base = RN de l'ensemble consolidé ; convention : part du groupe (propriétaires de la société mère) : 110 452 M (ensemble 154 890 M)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2023,
+  "field": "total_capitaux_propres",
+  "value": 627178,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (passif)",
+  "note": "base = total capitaux propres (incl. minoritaires) ; convention : part du groupe : 627 178 M (total 723 960 M)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2023,
+  "field": "eps",
+  "value": 733.14,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2023-4 Annuel - Etats financiers - Exercice 2023.pdf",
+  "note": "calculé RN part du groupe / 150 655 350 titres"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2023,
+  "field": "total_dettes_financieres",
+  "value": 221512,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (passif)",
+  "note": "base incohérente (> total des passifs) ; = passifs financiers non courants + courants, hors dettes locatives IFRS 16 : 911 + 220 601 M"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2022,
+  "field": "net_income",
+  "value": 118320,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2022-4 Annuel - Etats financiers Consolidés exercice 2022.pdf (compte de résultat, « RN - QP Groupe ») ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2023-4 Annuel - Etats financiers - Exercice 2023.pdf",
+  "note": "base = RN de l'ensemble consolidé ; convention : part du groupe (propriétaires de la société mère) : 118 320 M (ensemble 153 485 M)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2022,
+  "field": "total_capitaux_propres",
+  "value": 642547,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2022-4 Annuel - Etats financiers Consolidés exercice 2022.pdf (passif) ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2023-4 Annuel - Etats financiers - Exercice 2023.pdf",
+  "note": "base = total capitaux propres (incl. minoritaires) ; convention : part du groupe : 642 547 M (total 725 454 M)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2022,
+  "field": "eps",
+  "value": 785.37,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2022-4 Annuel - Etats financiers Consolidés exercice 2022.pdf",
+  "note": "calculé RN part du groupe / 150 655 350 titres"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2022,
+  "field": "total_dettes_financieres",
+  "value": 190737,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (passif, colonne 2022 retraitée)",
+  "note": "base incohérente (> total des passifs) ; = passifs financiers non courants + courants, hors dettes locatives IFRS 16 : 59 866 + 130 871 M (comparatif 2022 retraité ; publication 2022 d'origine : 59 866 + 229 952 = 289 818)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2021,
+  "field": "net_income",
+  "value": 125421,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2022-4 Annuel - Etats financiers Consolidés exercice 2022.pdf (compte de résultat, colonne 2021, « RN - QP Groupe »)",
+  "note": "base = RN de l'ensemble consolidé ; convention : part du groupe (propriétaires de la société mère) : 125 421 M (ensemble 155 835 M)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2021,
+  "field": "total_capitaux_propres",
+  "value": 651859,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2022-4 Annuel - Etats financiers Consolidés exercice 2022.pdf (passif, colonne 2021)",
+  "note": "base = total capitaux propres (incl. minoritaires) ; convention : part du groupe : 651 859 M (total 727 100 M)"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2021,
+  "field": "eps",
+  "value": 832.5,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2022-4 Annuel - Etats financiers Consolidés exercice 2022.pdf",
+  "note": "calculé RN part du groupe / 150 655 350 titres"
+ },
+ {
+  "ticker": "ORAC",
+  "year": 2021,
+  "field": "total_dettes_financieres",
+  "value": 144350,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORANGE CI/2022-4 Annuel - Etats financiers Consolidés exercice 2022.pdf (passif, colonne 2021)",
+  "note": "base incohérente (> total des passifs) ; = passifs financiers non courants + courants, hors dettes locatives IFRS 16 : 89 286 + 55 064 M"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2025,
+  "field": "net_income",
+  "value": 18355,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1-2 compte de résultat)",
+  "note": "part du groupe (actionnaires de la holding) ; base 21 643 = RN ensemble consolidé"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 69479,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (bilan)",
+  "note": "sous-total capitaux propres part du groupe ; base 113 165 = total incl. minoritaires 43 686"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2025,
+  "field": "eps",
+  "value": 264,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (compte de résultat)",
+  "note": "résultat de base par action publié (base 311,79 = RN ensemble / titres)"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2025,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (projet d'affectation Oragroup SA)",
+  "note": "« pas de distribution de dividendes »"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2024,
+  "field": "net_income",
+  "value": -37865,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (colonne 2024) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.1, scan)",
+  "note": "part du groupe ; base -44 363 = RN ensemble consolidé"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2024,
+  "field": "total_capitaux_propres",
+  "value": 54806,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.1, scan) ; C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2025-4 Annuel - Etats financiers - Exercice 2025.pdf",
+  "note": "part du groupe ; base 96 720 = total incl. minoritaires"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2024,
+  "field": "eps",
+  "value": -545,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.1, résultat de base par action)",
+  "note": "BNPA publié (base 0 à tort)"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2024,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.2 projet d'affectation)",
+  "note": "« pas de distribution de dividendes »"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2023,
+  "field": "net_income",
+  "value": -19460,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.1) ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2024-4 Annuel - Etats financiers - Exercice 2024.pdf",
+  "note": "part du groupe ; base -18 186 = RN ensemble consolidé"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2023,
+  "field": "total_capitaux_propres",
+  "value": 94386,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.1) ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2024-4 Annuel - Etats financiers - Exercice 2024.pdf",
+  "note": "part du groupe ; base 143 822 = total incl. minoritaires"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2023,
+  "field": "eps",
+  "value": -280,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.1, résultat net par action)",
+  "note": "BNPA publié (base 0 à tort)"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2023,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.2 projet d'affectation)",
+  "note": "« pas de distribution de dividendes »"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2022,
+  "field": "net_income",
+  "value": 8749,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2022-4 Annuel - Etats financiers Exercice 2022.pdf (compte de résultat) ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2023-4 Annuel - Etats financiers - Exercice 2023.pdf",
+  "note": "part du groupe ; base 19 199 = RN ensemble consolidé"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2022,
+  "field": "total_capitaux_propres",
+  "value": 115056,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2022-4 Annuel - Etats financiers Exercice 2022.pdf ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2023-4 Annuel - Etats financiers - Exercice 2023.pdf",
+  "note": "part du groupe ; base 165 995 = total incl. minoritaires"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2022,
+  "field": "eps",
+  "value": 126,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2023-4 Annuel - Etats financiers - Exercice 2023.pdf (p.1, colonne 2022)",
+  "note": "BNPA publié (base 277 = RN ensemble / titres)"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2022,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2022-4 Annuel - Etats financiers Exercice 2022.pdf (projet d'affectation)",
+  "note": "« pas de distribution de dividendes »"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2021,
+  "field": "net_income",
+  "value": 10764,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2021-4 Annuel - Etats financiers exercice 2021.pdf (compte de résultat) ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2022-4 Annuel - Etats financiers Exercice 2022.pdf",
+  "note": "part du groupe ; base 19 798 = RN ensemble consolidé"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2021,
+  "field": "total_capitaux_propres",
+  "value": 118895,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2021-4 Annuel - Etats financiers exercice 2021.pdf ; confirmé par C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2022-4 Annuel - Etats financiers Exercice 2022.pdf",
+  "note": "part du groupe ; base 164 752 = total incl. minoritaires"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2021,
+  "field": "eps",
+  "value": 155.07,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2021-4 Annuel - Etats financiers exercice 2021.pdf",
+  "note": "calculé RN part du groupe 10 764 M / 69 415 031 titres (pas de BNPA publié)"
+ },
+ {
+  "ticker": "ORGT",
+  "year": 2021,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/ORAGROUP/2021-4 Annuel - Etats financiers exercice 2021.pdf (projet d'affectation)",
+  "note": "« pas de distribution de dividendes »"
+ },
+ {
+  "ticker": "PALC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 1236.34,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/2022-07-18-palm-ci-paiement-de-dividendes-exercice-2021",
+  "note": "Avis BRVM : 1 236,34 FCFA NET/action (base 1 373,71 = brut)"
+ },
+ {
+  "ticker": "PALC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 1213.63,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/22-06-2023-palm-ci-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM n°124-2023 : 1 213,632 FCFA NET/action (base 1 348,48 = brut)"
+ },
+ {
+  "ticker": "PALC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 563.31,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/02-07-2024-palm-ci-paiement-de-dividendes-exercice-2023",
+  "note": "Avis BRVM n°152-2024 : 563,306 FCFA NET/action (base 625,9 = brut)"
+ },
+ {
+  "ticker": "PALC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 451.45,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/25-08-2025-palm-ci-paiement-de-dividendes-exercice-2024",
+  "note": "Avis BRVM n°209-2025 : 513,012 FCFA brut, IRVM 12 % pers. physiques indiqué dans l'avis -> net 451,45 (base 528,72)"
+ },
+ {
+  "ticker": "PALC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 441.4,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/10-06-2026-palm-ci-paiement-de-dividendes-exercice-2025",
+  "note": "Avis BRVM n°162-2026 : 501,596 FCFA brut, IRVM 12 % pers. physiques indiqué dans l'avis -> net 441,40 (base 501,12 = brut)"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "revenue",
+  "value": 81126.96,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TRACTAFRIC CI/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.3 compte de résultat SYSCOHADA, ligne XB)",
+  "note": "exercice 2025 absent en base ; CA 81 126 957 415 FCFA"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "net_income",
+  "value": 2367.38,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TRACTAFRIC CI/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.2 bilan passif, ligne CJ)",
+  "note": "résultat net 2 367 384 402 FCFA"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 47836.08,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TRACTAFRIC CI/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.1 bilan actif, ligne BZ / p.2 ligne DZ)",
+  "note": "total général 47 836 082 683 FCFA"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 11530.74,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TRACTAFRIC CI/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.2 bilan passif, ligne CP)",
+  "note": "11 530 737 895 FCFA"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "total_dettes_financieres",
+  "value": 1927.24,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TRACTAFRIC CI/2025-4 Annuel - Etats financiers - Exercice 2025.pdf (p.2 bilan passif, ligne DD)",
+  "note": "total dettes financières et ressources assimilées 1 927 244 558 FCFA (même définition que 2024 en base : 1 886,8)"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "eps",
+  "value": 231.19,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TRACTAFRIC CI/2025-4 Annuel - Etats financiers - Exercice 2025.pdf",
+  "note": "calculé RN / 10 240 000 titres (capital 1 280 000 000 FCFA)"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 183.92,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/06-10-2026-tractafric-motors-ci-paiement-de-dividendes-exercice-2025",
+  "note": "Avis BRVM n°294-2026 : 209 FCFA brut, IRVM 12 % pers. physiques indiqué dans l'avis -> net 183,92"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2025,
+  "field": "revenue",
+  "value": 5735,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2025-4 Annuel - Etats financiers - Exercice 2025 - (Annule et remplace le précédent).pdf (p.1 compte de résultat, poste 10 PNB)",
+  "note": "exercice 2025 absent en base ; PNB"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2025,
+  "field": "net_income",
+  "value": 701,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2025-4 Annuel - Etats financiers - Exercice 2025 - (Annule et remplace le précédent).pdf (p.1 compte de résultat, poste 20)"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 79555,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2025-4 Annuel - Etats financiers - Exercice 2025 - (Annule et remplace le précédent).pdf (p.1 bilan)"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 5916,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2025-4 Annuel - Etats financiers - Exercice 2025 - (Annule et remplace le précédent).pdf (p.1 bilan, poste 9 capitaux propres et ressources assimilées)"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2025,
+  "field": "eps",
+  "value": 86.33,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2025-4 Annuel - Etats financiers - Exercice 2025 - (Annule et remplace le précédent).pdf",
+  "note": "calculé RN / 8 119 750 titres"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2025-4 Annuel - Etats financiers - Exercice 2025 - (Annule et remplace le précédent).pdf (affectation du résultat 2025)",
+  "note": "« Le résultat 2025 a été entièrement affecté en Report à nouveau »"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2024,
+  "field": "eps",
+  "value": -20.32,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.4 compte de résultat, scan)",
+  "note": "base 0 à tort ; calculé RN -165 M / 8 119 750 titres"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2023,
+  "field": "eps",
+  "value": -71.31,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.4 colonne 2023, scan)",
+  "note": "base 0 à tort ; calculé RN -579 M / 8 119 750 titres"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2022,
+  "field": "eps",
+  "value": -28.94,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (report à nouveau 2023 -3 379 = RAN 2021 -2 540 - 603 - 235)",
+  "note": "base 0 à tort ; calculé RN -235 M / 8 119 750 titres"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2021,
+  "field": "eps",
+  "value": -74.26,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2021-4 Annuel - Etats financiers exercice 2021.pdf (compte de résultat)",
+  "note": "base 0 à tort ; calculé RN -603 M / 8 119 750 titres"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2021-4 Annuel - Etats financiers exercice 2021.pdf (affectation du résultat 2021)",
+  "note": "« Le résultat 2021 sera entièrement affecté en report à nouveau »"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2021-4 Annuel - Etats financiers exercice 2021.pdf + C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.2 passif)",
+  "note": "perte 2022 ; RAN 2021 -2 540 -> RAN 2023 -3 379 = cumul des pertes 2021-2022, aucune distribution (réserves inchangées 2 854)"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2023,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2024-4 Annuel - Etats financiers - Exercice 2024.pdf (p.2 passif)",
+  "note": "perte 2023 reportée : RAN 2024 -3 958 = -3 379 - 579 ; aucune distribution"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 0,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/2025-4 Annuel - Etats financiers - Exercice 2025 - (Annule et remplace le précédent).pdf (p.1 bilan)",
+  "note": "perte 2024 reportée : RAN 2025 -4 123 = -3 958 - 165 ; aucune distribution"
+ },
+ {
+  "ticker": "SDCC",
+  "year": 2021,
+  "field": "dividend",
+  "value": 432,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/2022-10-08-sode-ci-paiement-de-dividendes-exercice-2021",
+  "note": "Avis BRVM n°203-2022 : 432 FCFA NET/action (base 479,98 = brut)"
+ },
+ {
+  "ticker": "SDCC",
+  "year": 2022,
+  "field": "dividend",
+  "value": 450,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/21-08-2023-sodeci-paiement-de-dividendes-exercice-2022",
+  "note": "Avis BRVM n°174-2023 : 450 FCFA NET/action (base 499,99 = brut)"
+ },
+ {
+  "ticker": "SDCC",
+  "year": 2024,
+  "field": "dividend",
+  "value": 352,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/21-08-2025-sode-ci-paiement-de-dividendes-exercice-2024",
+  "note": "Avis BRVM n°206-2025 : 400 FCFA brut, IRVM 12 % pers. physiques indiqué dans l'avis -> net 352 (base 400 = brut)"
+ },
+ {
+  "ticker": "SDCC",
+  "year": 2025,
+  "field": "dividend",
+  "value": 462,
+  "source": "https://www.richbourse.com/common/actualite/afficher-fichier/02-09-2026-sode-ci-paiement-de-dividendes-exercice-2025",
+  "note": "Avis BRVM n°259-2026 : 525 FCFA brut, IRVM 12 % pers. physiques indiqué dans l'avis -> net 462 (base 525,02 = brut) ; brut confirmé par affectation 2025 (4 725 000 000 / 9 000 000)"
+ }
+]

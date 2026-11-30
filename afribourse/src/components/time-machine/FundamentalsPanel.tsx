@@ -40,12 +40,6 @@ const TICKER_NAMES: Record<string, { name: string; sector: string }> = {
   FTSC:  { name: 'Filtisac',              sector: 'Emballage' },
 };
 
-function fmtNum(v: number | string | undefined): string {
-  if (v === undefined || v === null || v === '') return '—';
-  if (typeof v === 'number') return v.toLocaleString('fr-FR', { maximumFractionDigits: 0 });
-  return String(v);
-}
-
 function delta(prev: number | string | undefined, curr: number | string | undefined): number | null {
   if (typeof prev !== 'number' || typeof curr !== 'number' || prev === 0) return null;
   return ((curr - prev) / Math.abs(prev)) * 100;
@@ -55,7 +49,7 @@ function DeltaBadge({ pct }: { pct: number }) {
   const pos = pct >= 0;
   return (
     <span className={`inline-flex items-center gap-0.5 text-[9px] font-bold px-1 py-0.5 rounded-full ${
-      pos ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'
+      pos ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
     }`}>
       {pos ? <TrendingUp className="w-2 h-2" /> : <TrendingDown className="w-2 h-2" />}
       {pos ? '+' : ''}{pct.toFixed(1)}%
@@ -88,24 +82,24 @@ function CoursTimeline({ ticker, years, historicalFundamentals, currentFundament
               {/* Delta from previous year */}
               {pct !== null && (
                 <div className="flex flex-col items-center gap-0.5">
-                  <div className="w-6 h-px bg-gray-300" />
+                  <div className="w-6 h-px bg-slate-300" />
                   <DeltaBadge pct={pct} />
-                  <div className="w-6 h-px bg-gray-300" />
+                  <div className="w-6 h-px bg-slate-300" />
                 </div>
               )}
               {/* Year box */}
               <div className={`flex flex-col items-center px-2.5 py-1.5 rounded-xl border text-center min-w-[72px] ${
                 isCurr
                   ? 'bg-amber-50 border-amber-300'
-                  : 'bg-gray-50 border-gray-200'
+                  : 'bg-slate-50 border-slate-200'
               }`}>
-                <span className={`text-[9px] font-bold uppercase tracking-widest ${isCurr ? 'text-amber-600' : 'text-gray-400'}`}>
+                <span className={`text-[9px] font-bold uppercase tracking-widest ${isCurr ? 'text-amber-600' : 'text-slate-400'}`}>
                   {yr}{isCurr ? ' ★' : ''}
                 </span>
-                <span className={`text-xs font-bold tabular-nums mt-0.5 ${isCurr ? 'text-amber-700' : 'text-gray-700'}`}>
+                <span className={`text-xs font-bold tabular-nums mt-0.5 ${isCurr ? 'text-amber-700' : 'text-slate-700'}`}>
                   {cours !== undefined ? cours.toLocaleString('fr-FR') : '—'}
                 </span>
-                <span className="text-[8px] text-gray-400">FCFA</span>
+                <span className="text-[8px] text-slate-400">FCFA</span>
               </div>
             </div>
           );
@@ -154,7 +148,7 @@ function MetricEvolutionRow({ metricKey, label, fullName, explanation, numeric, 
   if (!hasAny) return null;
 
   return (
-    <div className="flex items-center gap-2 py-1.5 border-b border-gray-100 last:border-0">
+    <div className="flex items-center gap-2 py-1.5 border-b border-slate-100 last:border-0">
       {/* Metric label with tooltip */}
       <div className="relative shrink-0 w-20">
         <button
@@ -162,14 +156,14 @@ function MetricEvolutionRow({ metricKey, label, fullName, explanation, numeric, 
           onMouseEnter={() => setShowTooltip(true)}
           onMouseLeave={() => setShowTooltip(false)}
         >
-          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">{label}</span>
-          <Info className="w-2.5 h-2.5 text-gray-300 group-hover:text-amber-500 transition-colors shrink-0" />
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">{label}</span>
+          <Info className="w-2.5 h-2.5 text-slate-300 group-hover:text-amber-500 transition-colors shrink-0" />
         </button>
         {showTooltip && (
-          <div className="absolute z-50 bottom-full left-0 mb-2 w-56 bg-gray-900 border border-gray-700 text-white text-xs rounded-xl p-3 shadow-2xl text-left leading-relaxed">
+          <div className="absolute z-50 bottom-full left-0 mb-2 w-56 bg-navy-900 border border-slate-700 text-white text-xs rounded-xl p-3 shadow-2xl text-left leading-relaxed">
             <p className="font-bold text-amber-400 mb-1">{label} — {fullName}</p>
-            <p className="text-gray-300">{explanation}</p>
-            <div className="absolute top-full left-4 border-4 border-transparent border-t-gray-900" />
+            <p className="text-slate-300">{explanation}</p>
+            <div className="absolute top-full left-4 border-4 border-transparent border-t-slate-900" />
           </div>
         )}
       </div>
@@ -198,7 +192,7 @@ function MetricEvolutionRow({ metricKey, label, fullName, explanation, numeric, 
               <span className={`text-xs tabular-nums font-semibold px-1.5 py-0.5 rounded-lg ${
                 isCurr
                   ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                  : 'bg-gray-100 text-gray-600'
+                  : 'bg-slate-100 text-slate-600'
               }`}>
                 {display}
               </span>
@@ -223,41 +217,41 @@ function TickerRow({ ticker, currentFundamentals, historicalFundamentals, years,
   const showHistory = years.length > 1;
 
   return (
-    <div className="border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-visible">
+    <div className="border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-visible">
       <button
-        className={`w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-gray-50 transition-colors text-left ${
-          open ? 'rounded-t-xl border-b border-gray-100' : 'rounded-xl'
+        className={`w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-slate-50 transition-colors text-left ${
+          open ? 'rounded-t-xl border-b border-slate-100' : 'rounded-xl'
         }`}
         onClick={() => setOpen(v => !v)}
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-sm text-gray-900">{ticker}</span>
+              <span className="font-bold text-sm text-navy-900">{ticker}</span>
               {meta && (
                 <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-semibold shrink-0">
                   {meta.sector}
                 </span>
               )}
             </div>
-            {meta && <p className="text-xs text-gray-400 mt-0.5">{meta.name}</p>}
+            {meta && <p className="text-xs text-slate-400 mt-0.5">{meta.name}</p>}
           </div>
           {cours !== undefined && (
-            <span className="text-xs text-gray-500 shrink-0 tabular-nums font-medium">
+            <span className="text-xs text-slate-500 shrink-0 tabular-nums font-medium">
               {cours.toLocaleString('fr-FR')} FCFA
             </span>
           )}
         </div>
-        {open ? <ChevronUp className="w-4 h-4 text-gray-400 shrink-0 ml-2" /> : <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 ml-2" />}
+        {open ? <ChevronUp className="w-4 h-4 text-slate-400 shrink-0 ml-2" /> : <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 ml-2" />}
       </button>
 
       {open && (
-        <div className="px-4 pb-4 pt-3 bg-gray-50 space-y-4 rounded-b-xl">
+        <div className="px-4 pb-4 pt-3 bg-slate-50 space-y-4 rounded-b-xl">
 
           {/* Cours timeline — only if multiple years */}
           {showHistory && (
             <div>
-              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2">Évolution du cours</p>
+              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-2">Évolution du cours</p>
               <CoursTimeline
                 ticker={ticker}
                 years={years}
@@ -272,17 +266,17 @@ function TickerRow({ ticker, currentFundamentals, historicalFundamentals, years,
           <div>
             {showHistory && (
               <div className="flex items-center gap-2 mb-2">
-                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Fondamentaux</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Fondamentaux</p>
                 <div className="flex gap-1">
                   {years.map(yr => (
                     <span key={yr} className={`text-[8px] font-bold px-1 py-0.5 rounded ${
-                      yr === currentYear ? 'bg-amber-100 text-amber-700' : 'bg-gray-200 text-gray-500'
+                      yr === currentYear ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-500'
                     }`}>{yr}</span>
                   ))}
                 </div>
               </div>
             )}
-            <div className="bg-white rounded-xl border border-gray-100 px-3 py-1">
+            <div className="bg-white rounded-xl border border-slate-100 px-3 py-1">
               {METRICS.map(m => (
                 <MetricEvolutionRow
                   key={m.key}
@@ -304,16 +298,16 @@ function TickerRow({ ticker, currentFundamentals, historicalFundamentals, years,
 
           {/* Note */}
           {currentFundamentals.note && (
-            <p className="text-xs text-gray-500 leading-relaxed">{currentFundamentals.note}</p>
+            <p className="text-xs text-slate-500 leading-relaxed">{currentFundamentals.note}</p>
           )}
 
           {/* Simba analysis */}
           {currentFundamentals.kofiAnalysis && (
-            <div className="flex gap-2 bg-violet-50 border border-violet-200 rounded-xl p-3">
-              <Brain className="w-4 h-4 text-violet-500 shrink-0 mt-0.5" />
+            <div className="flex gap-2 bg-navy-50 border border-navy-700/15 rounded-xl p-3">
+              <Brain className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
               <div>
-                <p className="text-[10px] font-bold text-violet-600 uppercase tracking-wider mb-0.5">Analyse Simba</p>
-                <p className="text-xs text-violet-800 leading-relaxed">{currentFundamentals.kofiAnalysis}</p>
+                <p className="text-[10px] font-bold text-navy-700 uppercase tracking-wider mb-0.5">Analyse Simba</p>
+                <p className="text-xs text-navy-700 leading-relaxed">{currentFundamentals.kofiAnalysis}</p>
               </div>
             </div>
           )}

@@ -44,8 +44,8 @@ export default function MobileBottomNav() {
       aria-label="Navigation principale"
       className={`fixed bottom-0 inset-x-0 z-50 lg:hidden border-t ${
         glass
-          ? 'bg-stone-900/60 border-white/10 backdrop-blur-xl shadow-[0_-8px_24px_rgba(0,0,0,0.35)]'
-          : 'bg-white border-slate-100 shadow-[0_-1px_8px_rgba(0,0,0,0.06)]'
+          ? 'bg-navy-900/60 border-white/10 backdrop-blur-xl shadow-[0_-8px_24px_rgba(0,0,0,0.35)]'
+          : 'bg-white border-navy-700/10 shadow-[0_-1px_8px_rgba(6,31,54,0.06)]'
       }`}
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -63,14 +63,14 @@ export default function MobileBottomNav() {
               aria-current={isActive ? 'page' : undefined}
               className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-2 relative cursor-pointer transition-colors duration-150 ${
                 glass
-                  ? (isActive ? 'text-orange-300' : 'text-white/55 hover:text-white/80')
-                  : (isActive ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-600')
+                  ? (isActive ? 'text-brand-400' : 'text-white/55 hover:text-white/80')
+                  : (isActive ? 'text-navy-700' : 'text-slate-500 hover:text-navy-700')
               }`}
               aria-label={badge > 0 ? `${tab.label}, ${badge} nouveauté${badge > 1 ? 's' : ''}` : tab.label}
             >
               {/* Indicateur actif */}
               {isActive && (
-                <span className={`absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full ${glass ? 'bg-orange-300' : 'bg-indigo-600'}`} />
+                <span className={`absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full ${glass ? 'bg-orange-300' : 'bg-brand-500'}`} />
               )}
 
               {/* Icône centrale surélevée */}
@@ -79,12 +79,12 @@ export default function MobileBottomNav() {
                   glass
                     ? 'bg-white shadow-black/40'
                     : isActive
-                      ? 'bg-indigo-600 shadow-indigo-200'
-                      : 'bg-slate-800 shadow-slate-300'
+                      ? 'bg-brand-500 shadow-brand-200'
+                      : 'bg-navy-700 shadow-navy-200'
                 }`}>
-                  <Icon className={`w-5 h-5 ${glass ? 'text-stone-900' : 'text-white'}`} strokeWidth={1.8} aria-hidden="true" />
+                  <Icon className={`w-5 h-5 ${glass ? 'text-navy-900' : isActive ? 'text-navy-900' : 'text-white'}`} strokeWidth={1.8} aria-hidden="true" />
                   {realPortfolioIsNew && !onRealPortfolio && (
-                    <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white" aria-label="Nouveau : portefeuille réel" />
+                    <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-brand-500 ring-2 ring-white" aria-label="Nouveau : portefeuille réel" />
                   )}
                 </span>
               ) : (
@@ -98,7 +98,7 @@ export default function MobileBottomNav() {
                 </div>
               )}
 
-              <span className={`text-[10px] font-medium leading-none ${isCenter ? 'mt-1' : ''} ${isActive ? (glass ? 'text-orange-300' : 'text-indigo-600') : ''}`}>
+              <span className={`text-[10px] font-medium leading-none ${isCenter ? 'mt-1' : ''} ${isActive ? (glass ? 'text-brand-400' : 'text-navy-700 font-bold') : ''}`}>
                 {tab.label}
               </span>
             </Link>

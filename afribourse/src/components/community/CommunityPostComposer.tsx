@@ -120,7 +120,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
         setSurveyOptions((prev) => prev.filter((_, idx) => idx !== i));
 
     return (
-        <div className="bg-white rounded-xl shadow-sm p-4">
+        <div className="pb-6 border-b border-navy-700/10">
             <form onSubmit={handleSubmit}>
                 {/* Type selector — types standard */}
                 <div className="flex flex-wrap gap-2 mb-3">
@@ -131,8 +131,8 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                             onClick={() => setType(postType.value)}
                             className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                                 type === postType.value
-                                    ? 'bg-indigo-100 text-indigo-700'
-                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                    ? 'bg-navy-700 text-white'
+                                    : 'border border-navy-700/15 text-navy-700 hover:border-brand-500'
                             }`}
                         >
                             {postType.label}
@@ -148,7 +148,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                                 className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                                     type === 'TASK_LIST'
                                         ? 'bg-green-100 text-green-700'
-                                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        : 'border border-navy-700/15 text-navy-700 hover:border-brand-500'
                                 }`}
                             >
                                 <CheckSquare className="w-3 h-3" /> Tâches
@@ -158,8 +158,8 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                                 onClick={() => setType('SURVEY')}
                                 className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                                     type === 'SURVEY'
-                                        ? 'bg-purple-100 text-purple-700'
-                                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                        ? 'bg-brand-50 text-brand-800'
+                                        : 'border border-navy-700/15 text-navy-700 hover:border-brand-500'
                                 }`}
                             >
                                 <BarChart2 className="w-3 h-3" /> Sondage
@@ -175,7 +175,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder="Titre (optionnel)"
-                        className="w-full px-4 py-2 border border-gray-200 rounded-lg mb-3 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-4 py-2 border border-navy-700/15 rounded-lg mb-3 focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     />
                 )}
 
@@ -191,7 +191,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                             : 'Partagez quelque chose avec la communauté…'
                     }
                     rows={type === 'TASK_LIST' || type === 'SURVEY' ? 2 : 3}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+                    className="w-full px-4 py-3 border border-navy-700/15 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                 />
 
                 {/* === TASK LIST BUILDER === */}
@@ -201,10 +201,10 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                             <CheckSquare className="w-4 h-4 text-green-600" />
                             <span className="text-sm font-medium text-green-800">Tâches</span>
                         </div>
-                        <div className="divide-y divide-gray-50">
+                        <div className="divide-y divide-slate-50">
                             {taskItems.map((task, idx) => (
                                 <div key={task.id} className="flex items-center gap-2 px-3 py-2">
-                                    <span className="text-xs text-gray-400 w-5 flex-shrink-0">{idx + 1}.</span>
+                                    <span className="text-xs text-slate-400 w-5 flex-shrink-0">{idx + 1}.</span>
                                     <input
                                         type="text"
                                         value={task.text}
@@ -214,7 +214,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                                     />
                                     {taskItems.length > 1 && (
                                         <button type="button" onClick={() => removeTask(task.id)}>
-                                            <Trash2 className="w-3.5 h-3.5 text-gray-300 hover:text-red-400" />
+                                            <Trash2 className="w-3.5 h-3.5 text-slate-300 hover:text-red-400" />
                                         </button>
                                     )}
                                 </div>
@@ -232,17 +232,17 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
 
                 {/* === SURVEY BUILDER === */}
                 {type === 'SURVEY' && (
-                    <div className="mt-3 border border-purple-100 rounded-xl overflow-hidden">
-                        <div className="bg-purple-50 px-3 py-2 flex items-center gap-3 border-b border-purple-100">
-                            <BarChart2 className="w-4 h-4 text-purple-600" />
+                    <div className="mt-3 border border-navy-700/10 rounded-xl overflow-hidden">
+                        <div className="bg-navy-700/[0.03] px-3 py-2 flex items-center gap-3 border-b border-navy-700/10">
+                            <BarChart2 className="w-4 h-4 text-brand-600" />
                             <div className="flex gap-2">
                                 <button
                                     type="button"
                                     onClick={() => setSurveyType('multiple_choice')}
                                     className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
                                         surveyType === 'multiple_choice'
-                                            ? 'bg-purple-200 text-purple-800'
-                                            : 'text-purple-500 hover:bg-purple-100'
+                                            ? 'bg-navy-700 text-white'
+                                            : 'text-navy-700 hover:bg-navy-700/[0.06]'
                                     }`}
                                 >
                                     <BarChart2 className="w-3 h-3" /> Choix multiple
@@ -252,8 +252,8 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                                     onClick={() => setSurveyType('open')}
                                     className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
                                         surveyType === 'open'
-                                            ? 'bg-purple-200 text-purple-800'
-                                            : 'text-purple-500 hover:bg-purple-100'
+                                            ? 'bg-navy-700 text-white'
+                                            : 'text-navy-700 hover:bg-navy-700/[0.06]'
                                     }`}
                                 >
                                     <MessageSquare className="w-3 h-3" /> Réponse libre
@@ -267,14 +267,14 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                                 value={surveyQuestion}
                                 onChange={(e) => setSurveyQuestion(e.target.value)}
                                 placeholder="Votre question…"
-                                className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent mb-2"
+                                className="w-full px-3 py-2 text-sm border border-navy-700/15 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent mb-2"
                             />
 
                             {surveyType === 'multiple_choice' && (
                                 <div className="space-y-2">
                                     {surveyOptions.map((opt, i) => (
                                         <div key={i} className="flex items-center gap-2">
-                                            <span className="w-5 h-5 flex-shrink-0 rounded-full border border-gray-300 flex items-center justify-center text-xs text-gray-400">
+                                            <span className="w-5 h-5 flex-shrink-0 rounded-full border border-slate-300 flex items-center justify-center text-xs text-slate-400">
                                                 {String.fromCharCode(65 + i)}
                                             </span>
                                             <input
@@ -282,11 +282,11 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                                                 value={opt}
                                                 onChange={(e) => updateOption(i, e.target.value)}
                                                 placeholder={`Option ${i + 1}…`}
-                                                className="flex-1 text-sm border border-gray-200 rounded-lg px-2 py-1 focus:ring-2 focus:ring-purple-400 focus:border-transparent"
+                                                className="flex-1 text-sm border border-navy-700/15 rounded-lg px-2 py-1 focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                                             />
                                             {surveyOptions.length > 2 && (
                                                 <button type="button" onClick={() => removeOption(i)}>
-                                                    <Trash2 className="w-3.5 h-3.5 text-gray-300 hover:text-red-400" />
+                                                    <Trash2 className="w-3.5 h-3.5 text-slate-300 hover:text-red-400" />
                                                 </button>
                                             )}
                                         </div>
@@ -295,7 +295,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                                         <button
                                             type="button"
                                             onClick={addOption}
-                                            className="flex items-center gap-1 text-xs text-purple-500 hover:text-purple-700 transition-colors mt-1"
+                                            className="flex items-center gap-1 text-xs text-navy-700 hover:text-brand-700 transition-colors mt-1"
                                         >
                                             <Plus className="w-3 h-3" /> Ajouter une option
                                         </button>
@@ -304,7 +304,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                             )}
 
                             {surveyType === 'open' && (
-                                <p className="text-xs text-gray-400 italic">
+                                <p className="text-xs text-slate-400 italic">
                                     Les membres pourront écrire une réponse libre. Vous verrez toutes les réponses en tant qu'admin, et pourrez les rendre publiques quand vous le souhaitez.
                                 </p>
                             )}
@@ -318,7 +318,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                         <button
                             type="button"
                             onClick={() => setShowAdvanced(!showAdvanced)}
-                            className="text-sm text-gray-500 hover:text-gray-700"
+                            className="text-sm text-slate-500 hover:text-slate-700"
                         >
                             {showAdvanced ? "Moins d'options" : "Plus d'options"}
                         </button>
@@ -329,7 +329,7 @@ export default function CommunityPostComposer({ communityId, canModerate }: Prop
                     <button
                         type="submit"
                         disabled={createPost.isPending}
-                        className="flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        className="flex items-center gap-2 px-6 py-2 bg-brand-500 text-navy-900 font-bold rounded-xl hover:bg-brand-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                         {createPost.isPending ? (
                             <Loader2 className="w-4 h-4 animate-spin" />

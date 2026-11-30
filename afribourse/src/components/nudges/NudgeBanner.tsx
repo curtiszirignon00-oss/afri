@@ -12,7 +12,7 @@ import type { NudgeConfig } from '../../data/nudges';
 import { pulseElement } from '../../utils/nudgeUtils';
 
 const AUTH_PATHS = [
-  '/login', '/signup', '/survey', '/premier-trade', '/confirmer-inscription',
+  '/login', '/signup', '/survey', '/bienvenue', '/premier-trade', '/confirmer-inscription',
   '/renvoyer-confirmation', '/verifier-email',
   '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe',
 ];
@@ -114,25 +114,25 @@ function BannerVariant({
     <div
       role="status"
       aria-live="polite"
-      className={`w-full border-l-4 border-blue-500 bg-blue-50 px-4 py-3 flex items-center gap-3 shadow-sm ${animClass}`}
+      className={`w-full border-l-4 border-navy-700 bg-navy-50 px-4 py-3 flex items-center gap-3 shadow-sm ${animClass}`}
     >
-      <span className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+      <span className="flex-shrink-0 w-8 h-8 rounded-full bg-navy-50 flex items-center justify-center text-navy-700">
         <NudgeIcon name={nudge.icon} className="w-4 h-4" />
       </span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-blue-900 leading-tight">{nudge.title}</p>
-        <p className="text-xs text-blue-700 leading-snug mt-0.5 sm:inline hidden">{nudge.message}</p>
+        <p className="text-sm font-semibold text-navy-700 leading-tight">{nudge.title}</p>
+        <p className="text-xs text-navy-700 leading-snug mt-0.5 sm:inline hidden">{nudge.message}</p>
       </div>
       <button
         onClick={() => onExecute(nudge.cta_action)}
-        className="flex-shrink-0 text-xs font-medium bg-blue-600 text-white rounded-lg px-3 py-1.5 hover:bg-blue-700 transition-colors whitespace-nowrap"
+        className="flex-shrink-0 text-xs font-medium bg-navy-700 text-white rounded-lg px-3 py-1.5 hover:bg-navy-800 transition-colors whitespace-nowrap"
       >
         {nudge.cta_label}
       </button>
       <button
         onClick={() => dismissNudge(nudge.id)}
         aria-label="Fermer"
-        className="flex-shrink-0 text-blue-400 hover:text-blue-700 transition-colors"
+        className="flex-shrink-0 text-brand-500 hover:text-brand-700 transition-colors"
       >
         <X className="w-4 h-4" />
       </button>
@@ -199,33 +199,33 @@ function ToastVariant({
       onMouseLeave={() => { pausedRef.current = false; startRef.current = Date.now(); }}
       onFocus={() => { pausedRef.current = true; }}
       onBlur={() => { pausedRef.current = false; startRef.current = Date.now(); }}
-      className={`fixed bottom-4 right-4 z-50 w-80 max-sm:w-[calc(100vw-2rem)] max-sm:right-4 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden ${animClass}`}
+      className={`fixed bottom-20 lg:bottom-4 right-4 z-50 w-80 max-sm:w-[calc(100vw-2rem)] max-sm:right-4 bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden ${animClass}`}
     >
       <div className="p-4">
         <div className="flex items-start gap-3">
-          <span className="flex-shrink-0 w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
+          <span className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700">
             <NudgeIcon name={nudge.icon} className="w-4 h-4" />
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-gray-900 leading-tight">{nudge.title}</p>
-            <p className="text-xs text-gray-600 mt-0.5 leading-snug">{nudge.message}</p>
+            <p className="text-sm font-semibold text-navy-900 leading-tight">{nudge.title}</p>
+            <p className="text-xs text-slate-600 mt-0.5 leading-snug">{nudge.message}</p>
           </div>
           <button
             onClick={() => dismissNudge(nudge.id)}
             aria-label="Fermer"
-            className="flex-shrink-0 text-gray-400 hover:text-gray-700 transition-colors mt-0.5"
+            className="flex-shrink-0 text-slate-400 hover:text-slate-700 transition-colors mt-0.5"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <button
           onClick={() => onExecute(nudge.cta_action)}
-          className="mt-3 w-full text-xs font-medium bg-orange-600 text-white rounded-lg px-3 py-2 hover:bg-orange-700 transition-colors"
+          className="mt-3 w-full text-xs font-medium bg-brand-500 text-navy-900 rounded-lg px-3 py-2 hover:bg-brand-600 transition-colors"
         >
           {nudge.cta_label}
         </button>
       </div>
-      <div className="h-1 bg-gray-100">
+      <div className="h-1 bg-slate-100">
         <div
           className="h-full bg-orange-400 transition-none"
           style={{ width: `${progress}%` }}
@@ -273,23 +273,23 @@ function TooltipVariant({
     <div
       ref={ref}
       role="tooltip"
-      className={`fixed bottom-20 right-4 z-50 w-60 bg-white rounded-xl shadow-xl border border-gray-200 p-4 ${animClass}`}
+      className={`fixed bottom-20 right-4 z-50 w-60 bg-white rounded-xl shadow-xl border border-slate-200 p-4 ${animClass}`}
     >
       {/* Arrow */}
-      <div className="absolute -bottom-2 right-8 w-4 h-4 bg-white border-r border-b border-gray-200 rotate-45" />
+      <div className="absolute -bottom-2 right-8 w-4 h-4 bg-white border-r border-b border-slate-200 rotate-45" />
       <div className="flex items-center justify-between mb-2">
-        <span className="flex items-center gap-1.5 text-purple-600">
+        <span className="flex items-center gap-1.5 text-navy-700">
           <NudgeIcon name={nudge.icon} className="w-4 h-4" />
-          <span className="text-xs font-semibold text-gray-900">{nudge.title}</span>
+          <span className="text-xs font-semibold text-navy-900">{nudge.title}</span>
         </span>
-        <button onClick={() => dismissNudge(nudge.id)} aria-label="Fermer" className="text-gray-400 hover:text-gray-700">
+        <button onClick={() => dismissNudge(nudge.id)} aria-label="Fermer" className="text-slate-400 hover:text-slate-700">
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
-      <p className="text-xs text-gray-600 leading-snug mb-3">{nudge.message}</p>
+      <p className="text-xs text-slate-600 leading-snug mb-3">{nudge.message}</p>
       <button
         onClick={() => onExecute(nudge.cta_action)}
-        className="w-full text-xs font-medium bg-purple-600 text-white rounded-lg px-3 py-2 hover:bg-purple-700 transition-colors"
+        className="w-full text-xs font-medium bg-navy-700 text-white rounded-lg px-3 py-2 hover:bg-navy-800 transition-colors"
       >
         {nudge.cta_label}
       </button>
@@ -333,7 +333,7 @@ function ModalVariant({
     : `transition-all duration-300 ${visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`;
 
   const content = (
-    <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${overlayClass}`}>
+    <div className={`fixed inset-0 z-[60] flex items-center justify-center p-4 ${overlayClass}`}>
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => dismissNudge(nudge.id)} />
       <div
         role="dialog"
@@ -343,17 +343,17 @@ function ModalVariant({
         <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
           <NudgeIcon name={nudge.icon} className="w-8 h-8 text-red-600" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2">{nudge.title}</h2>
-        <p className="text-sm text-gray-600 leading-relaxed mb-6">{nudge.message}</p>
+        <h2 className="text-xl font-bold text-navy-900 mb-2">{nudge.title}</h2>
+        <p className="text-sm text-slate-600 leading-relaxed mb-6">{nudge.message}</p>
         <button
           onClick={() => onExecute(nudge.cta_action)}
-          className="w-full bg-blue-600 text-white font-semibold rounded-xl py-3 hover:bg-blue-700 transition-colors mb-3"
+          className="w-full bg-navy-700 text-white font-semibold rounded-xl py-3 hover:bg-navy-800 transition-colors mb-3"
         >
           {nudge.cta_label}
         </button>
         <button
           onClick={() => dismissNudge(nudge.id)}
-          className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+          className="text-sm text-slate-500 hover:text-slate-700 transition-colors"
         >
           Pas maintenant
         </button>

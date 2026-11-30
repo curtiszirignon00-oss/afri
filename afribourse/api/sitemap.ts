@@ -62,8 +62,22 @@ async function fetchNewsEntries(): Promise<Array<{ path: string; lastmod: string
   return entries.filter(e => (seen.has(e.path) ? false : (seen.add(e.path), true)));
 }
 
+// Modules de l'Académie : une page par module (/learn/:slug). Les pages quiz ne sont pas indexées.
+async function fetchLearnModules(): Promise<string[]> {
+  try {
+    const res = await fetch(`${API_URL}/learning-modules`, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return [];
+    const data = await res.json() as Array<{ slug?: string | null; is_published?: boolean }>;
+    return Array.isArray(data)
+      ? data.filter(m => m.slug && m.is_published !== false).map(m => m.slug as string)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export default async function handler(_req: VercelRequest, res: VercelResponse) {
-  const [symbols, news] = await Promise.all([fetchSymbols(), fetchNewsEntries()]);
+  const [symbols, news, modules] = await Promise.all([fetchSymbols(), fetchNewsEntries(), fetchLearnModules()]);
 
   const staticEntries = STATIC_ROUTES.map(r => `
   <url>
@@ -89,11 +103,20 @@ export default async function handler(_req: VercelRequest, res: VercelResponse) 
     <priority>0.6</priority>
   </url>`).join('');
 
+  const moduleEntries = modules.map(slug => `
+  <url>
+    <loc>${SITE_URL}/learn/${encodeURIComponent(slug)}</loc>
+    <lastmod>${TODAY}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>`).join('');
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${staticEntries}
 ${stockEntries}
 ${newsEntries}
+${moduleEntries}
 </urlset>`;
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');

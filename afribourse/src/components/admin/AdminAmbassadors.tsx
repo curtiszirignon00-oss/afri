@@ -79,7 +79,7 @@ export default function AdminAmbassadors() {
             </h2>
             <p className="text-blue-100 text-sm">
               Créez et gérez les codes de parrainage pour les participants du pack.
-              Le parrainé obtient -30% (24 500 XOF), le parrain gagne +1 mois d'accompagnement par vente.
+              Le parrainé paie le pack au prix normal (pas de réduction) ; le parrain gagne +1 mois d'accompagnement par vente.
             </p>
           </div>
           <button onClick={fetchCodes} className="text-blue-200 hover:text-white transition-colors ml-4 flex-shrink-0">

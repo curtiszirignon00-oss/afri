@@ -4,6 +4,7 @@
 import { Target, Clock, Gift, Zap } from 'lucide-react';
 import { WeeklyChallengeCard } from './WeeklyChallengeCard';
 import type { ChallengeProgress } from '../../types';
+import AchievementGlyph from '../common/AchievementGlyph';
 
 interface WeeklyChallengeListProps {
   challenges: ChallengeProgress[];
@@ -50,12 +51,12 @@ export function WeeklyChallengeList({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-xl text-white">
+          <div className="p-3 bg-navy-700 rounded-xl text-white">
             <Target className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gray-800">Défis de la semaine</h2>
-            <div className="flex items-center gap-2 text-sm text-gray-500">
+            <h2 className="text-xl font-bold text-navy-900">Défis de la semaine</h2>
+            <div className="flex items-center gap-2 text-sm text-slate-500">
               <span>{completedChallenges}/{totalChallenges} complétés</span>
               {challenges.length > 0 && (
                 <>
@@ -87,16 +88,16 @@ export function WeeklyChallengeList({
       </div>
 
       {/* Progress bar global */}
-      <div className="mb-6 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border border-indigo-100">
+      <div className="mb-6 p-4 bg-slate-50 rounded-xl border border-navy-700/15">
         <div className="flex justify-between text-sm mb-2">
-          <span className="text-gray-600">Progression globale</span>
-          <span className="font-medium text-indigo-600">
+          <span className="text-slate-600">Progression globale</span>
+          <span className="font-medium text-navy-700">
             {Math.round((completedChallenges / totalChallenges) * 100)}%
           </span>
         </div>
         <div className="h-3 bg-white rounded-full overflow-hidden shadow-inner">
           <div
-            className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500"
+            className="h-full bg-navy-700 rounded-full transition-all duration-500"
             style={{ width: `${(completedChallenges / totalChallenges) * 100}%` }}
           />
         </div>
@@ -117,7 +118,7 @@ export function WeeklyChallengeList({
       {/* Message si tous complétés */}
       {completedChallenges === totalChallenges && totalChallenges > 0 && (
         <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-xl text-center">
-          <span className="text-4xl">🎉</span>
+          <span className="text-4xl"><AchievementGlyph icon="🎉" className="w-[1em] h-[1em] inline-block" /></span>
           <p className="mt-2 text-green-700 font-medium">
             Félicitations ! Vous avez complété tous les défis de la semaine !
           </p>
@@ -126,8 +127,8 @@ export function WeeklyChallengeList({
 
       {/* Message si aucun défi */}
       {totalChallenges === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          <Target className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+        <div className="text-center py-12 text-slate-500">
+          <Target className="w-12 h-12 mx-auto mb-3 text-slate-300" />
           <p>Aucun défi disponible cette semaine</p>
           <p className="text-sm mt-1">Les nouveaux défis arrivent chaque lundi</p>
         </div>

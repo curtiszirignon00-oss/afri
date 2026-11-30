@@ -69,6 +69,7 @@
     "seed": "ts-node src/seed-learning.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "eval:simba": "tsx src/scripts/eval-simba.ts",
     "test:coverage": "vitest run --coverage",
     "add-bbgc": "tsx scripts/addBBGC.ts",
     "import-sodeci-statements": "tsx scripts/importSodeciStatements.ts",

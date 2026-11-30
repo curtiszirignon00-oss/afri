@@ -47,13 +47,13 @@ export function RewardCard({
       case 'virtual_cash':
         return { bg: 'bg-green-50', icon: 'text-green-600', border: 'border-green-200' };
       case 'freeze':
-        return { bg: 'bg-blue-50', icon: 'text-blue-600', border: 'border-blue-200' };
+        return { bg: 'bg-navy-50', icon: 'text-navy-700', border: 'border-navy-700/15' };
       case 'consultation':
-        return { bg: 'bg-purple-50', icon: 'text-purple-600', border: 'border-purple-200' };
+        return { bg: 'bg-navy-50', icon: 'text-navy-700', border: 'border-navy-700/15' };
       case 'cosmetic':
-        return { bg: 'bg-pink-50', icon: 'text-pink-600', border: 'border-pink-200' };
+        return { bg: 'bg-navy-50', icon: 'text-navy-700', border: 'border-navy-700/15' };
       default:
-        return { bg: 'bg-gray-50', icon: 'text-gray-600', border: 'border-gray-200' };
+        return { bg: 'bg-slate-50', icon: 'text-slate-600', border: 'border-slate-200' };
     }
   };
 
@@ -78,14 +78,14 @@ export function RewardCard({
     <div
       className={`
         relative rounded-xl border-2 overflow-hidden transition-all duration-300
-        ${canClaim ? `${colors.bg} ${colors.border} hover:shadow-lg` : 'bg-gray-50 border-gray-200'}
+        ${canClaim ? `${colors.bg} ${colors.border} hover:shadow-lg` : 'bg-slate-50 border-slate-200'}
         ${alreadyClaimed ? 'opacity-60' : ''}
         ${className}
       `}
     >
       {/* Badge épuisé ou déjà réclamé */}
       {(!isAvailable || alreadyClaimed) && (
-        <div className="absolute top-2 right-2 px-2 py-1 bg-gray-200 text-gray-600 text-xs font-medium rounded-full">
+        <div className="absolute top-2 right-2 px-2 py-1 bg-slate-200 text-slate-600 text-xs font-medium rounded-full">
           {alreadyClaimed ? 'Réclamé' : 'Épuisé'}
         </div>
       )}
@@ -97,21 +97,21 @@ export function RewardCard({
             {icon}
           </div>
           <div>
-            <h3 className="font-bold text-gray-800">{reward.title}</h3>
-            <p className="text-lg font-semibold text-gray-700">
+            <h3 className="font-bold text-navy-900">{reward.title}</h3>
+            <p className="text-lg font-semibold text-slate-700">
               {formatRewardValue(reward.reward_data, reward.reward_type)}
             </p>
           </div>
         </div>
 
         {/* Description */}
-        <p className="text-sm text-gray-600 mb-4">
+        <p className="text-sm text-slate-600 mb-4">
           {reward.description}
         </p>
 
         {/* Tier */}
         {reward.tier && (
-          <p className="text-xs text-gray-500 mb-3">
+          <p className="text-xs text-slate-500 mb-3">
             Tier {reward.tier}
           </p>
         )}
@@ -119,7 +119,7 @@ export function RewardCard({
         {/* Coût et bouton */}
         <div className="flex items-center justify-between">
           {/* Coût XP */}
-          <div className={`flex items-center gap-1.5 ${canAfford ? 'text-amber-600' : 'text-gray-400'}`}>
+          <div className={`flex items-center gap-1.5 ${canAfford ? 'text-amber-600' : 'text-slate-400'}`}>
             <Zap className="w-5 h-5" />
             <span className="font-bold text-lg">{reward.xp_required.toLocaleString()}</span>
             <span className="text-sm">XP</span>
@@ -132,14 +132,14 @@ export function RewardCard({
               <span className="font-medium">Réclamé</span>
             </div>
           ) : !canAfford ? (
-            <div className="flex items-center gap-1 text-gray-400">
+            <div className="flex items-center gap-1 text-slate-400">
               <Lock className="w-4 h-4" />
               <span className="text-sm">
                 {(reward.xp_required - userXP).toLocaleString()} XP manquants
               </span>
             </div>
           ) : !isAvailable ? (
-            <span className="text-gray-400 text-sm">Indisponible</span>
+            <span className="text-slate-400 text-sm">Indisponible</span>
           ) : (
             <button
               onClick={onClaim}

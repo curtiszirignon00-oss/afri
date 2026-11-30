@@ -59,10 +59,10 @@ export default function HorizonStep({ value, onNext, onBack }: HorizonStepProps)
     return (
         <div className="space-y-6">
             <div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                <h2 className="text-2xl font-bold text-navy-900 mb-2">
                     Quel est votre horizon d'investissement ?
                 </h2>
-                <p className="text-gray-600">
+                <p className="text-slate-600">
                     Sur quelle durée envisagez-vous d'investir ?
                 </p>
             </div>
@@ -78,7 +78,7 @@ export default function HorizonStep({ value, onNext, onBack }: HorizonStepProps)
                             onClick={() => setSelected(horizon.value)}
                             className={`text-left p-6 rounded-xl border-2 transition-all ${isSelected
                                     ? `border-${horizon.color}-500 bg-${horizon.color}-50 shadow-lg`
-                                    : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
+                                    : 'border-slate-200 hover:border-slate-300 hover:shadow-md'
                                 }`}
                         >
                             <div className="flex items-start gap-4">
@@ -87,20 +87,20 @@ export default function HorizonStep({ value, onNext, onBack }: HorizonStepProps)
                                 </div>
                                 <div className="flex-1">
                                     <div className="flex items-center justify-between mb-1">
-                                        <h3 className="font-semibold text-gray-900">
+                                        <h3 className="font-semibold text-navy-900">
                                             {horizon.label}
                                         </h3>
-                                        <span className="text-sm font-medium text-gray-500">
+                                        <span className="text-sm font-medium text-slate-500">
                                             {horizon.duration}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-gray-600 mb-3">
+                                    <p className="text-sm text-slate-600 mb-3">
                                         {horizon.description}
                                     </p>
                                     <div className="space-y-1">
                                         {horizon.examples.map((example, idx) => (
-                                            <div key={idx} className="flex items-center gap-2 text-xs text-gray-500">
-                                                <div className="w-1 h-1 rounded-full bg-gray-400" />
+                                            <div key={idx} className="flex items-center gap-2 text-xs text-slate-500">
+                                                <div className="w-1 h-1 rounded-full bg-slate-400" />
                                                 {example}
                                             </div>
                                         ))}
@@ -115,14 +115,14 @@ export default function HorizonStep({ value, onNext, onBack }: HorizonStepProps)
             <div className="flex justify-between pt-6">
                 <button
                     onClick={onBack}
-                    className="px-6 py-3 text-gray-700 hover:text-gray-900 font-medium"
+                    className="px-6 py-3 text-slate-700 hover:text-navy-900 font-medium"
                 >
                     ← Retour
                 </button>
                 <button
                     onClick={handleSubmit}
                     disabled={!selected}
-                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+                    className="px-6 py-3 bg-navy-700 text-white rounded-lg hover:bg-navy-800 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
                 >
                     Continuer →
                 </button>

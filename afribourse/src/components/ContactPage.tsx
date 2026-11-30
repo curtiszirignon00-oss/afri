@@ -64,7 +64,7 @@ const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-white">
       <Helmet>
         <title>Contactez AfriBourse — Support et Questions | AfriBourse</title>
         <meta name="description" content="Contactez l'équipe AfriBourse pour toute question sur la plateforme, votre compte, les marchés BRVM ou un partenariat. Réponse sous 24h." />
@@ -85,10 +85,10 @@ const ContactPage: React.FC = () => {
         <meta name="twitter:image" content={OG_IMAGE} />
       </Helmet>
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-20">
+      <div className="bg-navy-900 text-white py-10 md:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-5xl font-bold mb-6">Contactez-nous</h1>
-          <p className="text-xl text-blue-100 max-w-3xl">
+          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-6">Contactez-nous</h1>
+          <p className="text-base md:text-lg text-white/80 max-w-3xl">
             Une question, une suggestion ou besoin d'aide ? Notre équipe est là pour vous répondre.
           </p>
         </div>
@@ -98,8 +98,8 @@ const ContactPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid md:grid-cols-2 gap-12">
           {/* Formulaire de contact */}
-          <div className="bg-white rounded-lg shadow-lg p-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-6">Envoyez-nous un message</h2>
+          <div className="rounded-2xl border border-navy-700/10 p-6 md:p-8">
+            <h2 className="text-3xl font-bold text-navy-900 mb-6">Envoyez-nous un message</h2>
 
             {isSubmitted && (
               <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-4 flex items-start">
@@ -125,7 +125,7 @@ const ContactPage: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-2">
                   Nom complet <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -135,13 +135,13 @@ const ContactPage: React.FC = () => {
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                   placeholder="Votre nom"
                 />
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
                   Email <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -151,13 +151,13 @@ const ContactPage: React.FC = () => {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                   placeholder="votre.email@example.com"
                 />
               </div>
 
               <div>
-                <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="subject" className="block text-sm font-medium text-slate-700 mb-2">
                   Sujet <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -166,7 +166,7 @@ const ContactPage: React.FC = () => {
                   required
                   value={formData.subject}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 >
                   <option value="">Sélectionnez un sujet</option>
                   <option value="general">Question générale</option>
@@ -179,7 +179,7 @@ const ContactPage: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="message" className="block text-sm font-medium text-slate-700 mb-2">
                   Message <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -189,7 +189,7 @@ const ContactPage: React.FC = () => {
                   rows={6}
                   value={formData.message}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                   placeholder="Décrivez votre demande en détail..."
                 />
               </div>
@@ -197,7 +197,7 @@ const ContactPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center disabled:bg-blue-400 disabled:cursor-not-allowed"
+                className="w-full bg-navy-700 text-white py-3 rounded-lg font-semibold hover:bg-navy-800 transition-colors flex items-center justify-center disabled:bg-navy-100 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <>
@@ -216,20 +216,20 @@ const ContactPage: React.FC = () => {
 
           {/* Informations de contact */}
           <div className="space-y-8">
-            <div className="bg-white rounded-lg shadow-lg p-8">
-              <h2 className="text-3xl font-bold text-gray-900 mb-6">Informations de contact</h2>
+            <div className="rounded-2xl border border-navy-700/10 p-6 md:p-8">
+              <h2 className="text-3xl font-bold text-navy-900 mb-6">Informations de contact</h2>
 
               <div className="space-y-6">
                 <div className="flex items-start">
                   <div className="flex-shrink-0">
-                    <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-blue-100 text-blue-600">
+                    <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-navy-50 text-navy-700">
                       <Mail className="h-6 w-6" />
                     </div>
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Email</h3>
-                    <p className="text-gray-600 mt-1">contact@africbourse.com</p>
-                    <p className="text-gray-600">support@africbourse.com</p>
+                    <h3 className="text-lg font-semibold text-navy-900">Email</h3>
+                    <p className="text-slate-600 mt-1">contact@africbourse.com</p>
+                    <p className="text-slate-600">support@africbourse.com</p>
                   </div>
                 </div>
 
@@ -240,22 +240,22 @@ const ContactPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Téléphone</h3>
-                    <p className="text-gray-600 mt-1">+225 07 03 12 45 06</p>
-                    <p className="text-sm text-gray-500">Lundi - Vendredi, 8h00 - 18h00 GMT</p>
+                    <h3 className="text-lg font-semibold text-navy-900">Téléphone</h3>
+                    <p className="text-slate-600 mt-1">+225 07 03 12 45 06</p>
+                    <p className="text-sm text-slate-500">Lundi - Vendredi, 8h00 - 18h00 GMT</p>
                   </div>
                 </div>
 
                 <div className="flex items-start">
                   <div className="flex-shrink-0">
-                    <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-purple-100 text-purple-600">
+                    <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-navy-50 text-navy-700">
                       <MapPin className="h-6 w-6" />
                     </div>
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Adresse</h3>
-                    <p className="text-gray-600 mt-1">Abidjan, Côte d'Ivoire</p>
-                    <p className="text-gray-600">Cocody, Angré</p>
+                    <h3 className="text-lg font-semibold text-navy-900">Adresse</h3>
+                    <p className="text-slate-600 mt-1">Abidjan, Côte d'Ivoire</p>
+                    <p className="text-slate-600">Cocody, Angré</p>
                   </div>
                 </div>
 
@@ -266,22 +266,22 @@ const ContactPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-semibold text-gray-900">Réseaux sociaux</h3>
+                    <h3 className="text-lg font-semibold text-navy-900">Réseaux sociaux</h3>
                     <div className="mt-3 flex flex-col space-y-2">
                       <a
                         href="https://x.com/AfriBourseStart"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors"
+                        className="flex items-center gap-2 text-slate-700 hover:text-brand-700 transition-colors"
                       >
                         <Twitter className="h-4 w-4" />
                         <span>Twitter (X)</span>
                       </a>
                       <a
-                        href="https://www.linkedin.com/company/108049903/admin/dashboard/"
+                        href="https://www.linkedin.com/company/108049903/"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors"
+                        className="flex items-center gap-2 text-slate-700 hover:text-brand-700 transition-colors"
                       >
                         <Linkedin className="h-4 w-4" />
                         <span>LinkedIn</span>
@@ -290,7 +290,7 @@ const ContactPage: React.FC = () => {
                         href="https://www.instagram.com/afribourse_startup/"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-gray-700 hover:text-pink-600 transition-colors"
+                        className="flex items-center gap-2 text-slate-700 hover:text-brand-700 transition-colors"
                       >
                         <Instagram className="h-4 w-4" />
                         <span>Instagram</span>
@@ -302,26 +302,26 @@ const ContactPage: React.FC = () => {
             </div>
 
             {/* FAQ rapide */}
-            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">Questions fréquentes</h3>
+            <div className="bg-slate-50 rounded-2xl p-6 md:p-8">
+              <h3 className="text-2xl font-bold text-navy-900 mb-4">Questions fréquentes</h3>
               <div className="space-y-4">
                 <div>
-                  <h4 className="font-semibold text-gray-900">Combien de temps pour une réponse ?</h4>
-                  <p className="text-gray-600 text-sm mt-1">
+                  <h4 className="font-semibold text-navy-900">Combien de temps pour une réponse ?</h4>
+                  <p className="text-slate-600 text-sm mt-1">
                     Nous nous efforçons de répondre à tous les messages dans les 24-48 heures ouvrables.
                   </p>
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900">Support technique disponible ?</h4>
-                  <p className="text-gray-600 text-sm mt-1">
+                  <h4 className="font-semibold text-navy-900">Support technique disponible ?</h4>
+                  <p className="text-slate-600 text-sm mt-1">
                     Oui, notre équipe de support est disponible du lundi au vendredi de 8h à 18h GMT.
                   </p>
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900">Besoin d'aide immédiate ?</h4>
-                  <p className="text-gray-600 text-sm mt-1">
-                    Consultez notre <a href="/glossary" className="text-blue-600 hover:underline">glossaire</a> ou
-                    nos <a href="/learn" className="text-blue-600 hover:underline">modules d'apprentissage</a> pour
+                  <h4 className="font-semibold text-navy-900">Besoin d'aide immédiate ?</h4>
+                  <p className="text-slate-600 text-sm mt-1">
+                    Consultez notre <a href="/glossary" className="text-navy-700 hover:underline">glossaire</a> ou
+                    nos <a href="/learn" className="text-navy-700 hover:underline">modules d'apprentissage</a> pour
                     des réponses rapides.
                   </p>
                 </div>

@@ -369,3 +369,105 @@ export function buildHistoricalSeries(statements: Statement[], taxRate: number):
     };
   });
 }
+
+export type CurrentYearMethod = 'M9_PLUS_T4' | 'S1_COEFFICIENT' | 'T1_COEFFICIENT';
+
+export type CurrentYearEstimate = {
+  aggregate: SeasonalAggregate;
+  year: number;
+  /** Regle appliquee, ou null quand aucune publication intermediaire n'est exploitable. */
+  method: CurrentYearMethod | null;
+  /** Derniere publication intermediaire de l'exercice, exploitable ou non. */
+  lastPeriod: InterimPeriod | null;
+  lastValue: number | null;
+  /**
+   * Coefficient median retenu : part de la periode dans l'exercice (S1, T1), ou
+   * poids du 4e trimestre rapporte aux neuf premiers mois (9M).
+   */
+  coefficient: number | null;
+  /** Exercices ayant servi au coefficient. */
+  sampleYears: number[];
+  /** Exercice complet estime. */
+  value: number | null;
+  /** Lecture en clair de la regle, pour la feuille de calcul. */
+  explanation: string;
+};
+
+/**
+ * Estimation de l'exercice en cours a partir de la derniere publication
+ * intermediaire, toujours sur la mediane de l'historique :
+ *
+ *   - neuf mois connus  : exercice = 9M + T4 median, le T4 etant exprime en
+ *     proportion des neuf premiers mois (T4 / 9M) pour suivre le niveau d'activite ;
+ *   - semestre connu    : exercice = S1 / part mediane du S1 dans l'exercice ;
+ *   - 1er trimestre seul: exercice = T1 / part mediane du T1 dans l'exercice.
+ *
+ * Seuls les exercices ou la periode et l'exercice complet sont tous deux positifs
+ * servent au coefficient : un agregat qui change de signe (resultat net d'une
+ * annee de perte) n'a pas de saisonnalite exploitable. Sans coefficient, `method`
+ * vaut null et l'appelant retombe sur la projection par tendance.
+ */
+export function estimateCurrentYear(
+  statements: Statement[],
+  aggregate: SeasonalAggregate,
+  year: number
+): CurrentYearEstimate {
+  const byKey = indexStatements(statements);
+  const pastYears = [...new Set(statements.map((s) => s.year))].filter((y) => y < year).sort((a, b) => a - b);
+  const label: Record<InterimPeriod, string> = { M9: '9M', S1: 'S1', T1: 'T1' };
+
+  let firstSeen: { period: InterimPeriod; value: number } | null = null;
+
+  for (const period of ['M9', 'S1', 'T1'] as InterimPeriod[]) {
+    const current = n(byKey.get(`${year}-${period}`)?.[aggregate]);
+    if (current === null) continue;
+    if (!firstSeen) firstSeen = { period, value: current };
+    if (current <= 0) continue;
+
+    const sample: { year: number; ratio: number }[] = [];
+    for (const y of pastYears) {
+      const part = n(byKey.get(`${y}-${period}`)?.[aggregate]);
+      const fy = n(byKey.get(`${y}-FY`)?.[aggregate]);
+      if (part === null || fy === null || part <= 0 || fy <= 0) continue;
+      sample.push({ year: y, ratio: period === 'M9' ? (fy - part) / part : part / fy });
+    }
+    const coefficient = median(sample.map((s) => s.ratio));
+    if (coefficient === null) continue;
+    if (period !== 'M9' && coefficient <= 0) continue;
+    if (period === 'M9' && coefficient <= -1) continue;
+
+    const value = period === 'M9' ? current * (1 + coefficient) : current / coefficient;
+    const sampleYears = sample.map((s) => s.year);
+    const span = sampleYears.length === 1 ? `${sampleYears[0]}` : `${sampleYears[0]}-${sampleYears[sampleYears.length - 1]}`;
+    const explanation =
+      period === 'M9'
+        ? `9M ${year} + T4 médian (${(coefficient * 100).toFixed(1)} % des neuf mois, ${sampleYears.length} exercice(s) ${span})`
+        : `${label[period]} ${year} ÷ part médiane du ${label[period]} dans l'exercice (${(coefficient * 100).toFixed(1)} %, ${sampleYears.length} exercice(s) ${span})`;
+
+    return {
+      aggregate,
+      year,
+      method: period === 'M9' ? 'M9_PLUS_T4' : period === 'S1' ? 'S1_COEFFICIENT' : 'T1_COEFFICIENT',
+      lastPeriod: period,
+      lastValue: current,
+      coefficient,
+      sampleYears,
+      value,
+      explanation
+    };
+  }
+
+  return {
+    aggregate,
+    year,
+    method: null,
+    lastPeriod: firstSeen?.period ?? null,
+    lastValue: firstSeen?.value ?? null,
+    coefficient: null,
+    sampleYears: [],
+    value: null,
+    explanation: firstSeen
+      ? `${label[firstSeen.period]} ${year} publié mais sans historique comparable : projection par tendance`
+      : `Aucune publication intermédiaire ${year} : projection par tendance`
+  };
+}

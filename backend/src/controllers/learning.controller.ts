@@ -38,7 +38,8 @@ export class LearningController {
 
             const modules = await learningService.getPublishedModules(difficulty);
             const access = await getFormationAccess((req as any).user?.id);
-            const visible = modules.map((m) => (canReadModule(m, access) ? m : lockModule(m)));
+            // `locked` toujours explicite : c'est la source de vérité du paywall côté front
+            const visible = modules.map((m) => (canReadModule(m, access) ? { ...m, locked: false } : lockModule(m)));
             // Réponse personnalisée selon l'utilisateur : jamais en cache partagé
             res.setHeader('Cache-Control', 'private, no-store');
             return res.status(200).json(visible);

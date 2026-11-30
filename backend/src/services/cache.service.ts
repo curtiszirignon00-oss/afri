@@ -26,10 +26,76 @@ export const CACHE_KEYS = {
   news: (page: number) => `news:page:${page}`,
 } as const;
 
+// ─── Cache en mémoire du processus (données de marché publiques) ────────────
+// Le serveur tourne sur une seule instance : garder ici les réponses lourdes et identiques
+// pour tous (liste du screener, carte de marché, séries) évite de les recalculer à chaque
+// visite, même quand Redis est désactivé, et évite l'aller-retour réseau vers Upstash.
+// Limité aux clés `stocks:` : elles sont vidées à chaque relevé de cours
+// (cacheInvalidatePattern('stocks:*')), donc la fraîcheur affichée ne change pas.
+// Stocké en JSON pour rendre une copie neuve à chaque lecture (comme Redis) : un appelant
+// qui modifie le résultat ne peut pas altérer le cache.
+const MEMORY_PREFIXES = ['stocks:'];
+const MEMORY_MAX_ENTRIES = 200;
+const memory = new Map<string, { json: string; expiresAt: number }>();
+
+const memoryEligible = (key: string) => MEMORY_PREFIXES.some((p) => key.startsWith(p));
+
+function memoryGet<T>(key: string): T | null {
+  const hit = memory.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    memory.delete(key);
+    return null;
+  }
+  return JSON.parse(hit.json) as T;
+}
+
+function memorySet(key: string, value: unknown, ttlSeconds: number): void {
+  if (!memoryEligible(key) || ttlSeconds <= 0) return;
+  let json: string | undefined;
+  try {
+    json = JSON.stringify(value);
+  } catch {
+    return;
+  }
+  if (json === undefined) return;
+  memory.delete(key); // réinsertion en fin d'ordre (éviction de la plus ancienne)
+  memory.set(key, { json, expiresAt: Date.now() + ttlSeconds * 1000 });
+  while (memory.size > MEMORY_MAX_ENTRIES) {
+    const oldest = memory.keys().next().value;
+    if (oldest === undefined) break;
+    memory.delete(oldest);
+  }
+}
+
+/** Motif façon Redis (`*` et `?`) appliqué aux clés en mémoire. */
+function memoryInvalidatePattern(pattern: string): void {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('^' + escaped.replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+  for (const key of [...memory.keys()]) if (re.test(key)) memory.delete(key);
+}
+
+/**
+ * Un seul calcul à la fois par clé : les requêtes qui arrivent pendant qu'un calcul lourd
+ * est en cours (cache froid, juste après un relevé de cours) attendent son résultat au lieu
+ * de relancer chacune les mêmes requêtes en base.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+export function singleFlight<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const running = inFlight.get(key) as Promise<T> | undefined;
+  if (running) return running;
+  const p = fn().finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
+}
+
 /**
  * Recuperer une valeur du cache. Retourne null si miss ou cache desactive.
  */
 export async function cacheGet<T>(key: string): Promise<T | null> {
+  const local = memoryGet<T>(key);
+  if (local !== null) return local;
+
   const redis = getRedisClient();
   if (!redis) return null;
 
@@ -49,6 +115,8 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
  * Stocker une valeur dans le cache avec TTL.
  */
 export async function cacheSet<T>(key: string, value: T, ttlSeconds: number): Promise<void> {
+  memorySet(key, value, ttlSeconds);
+
   const redis = getRedisClient();
   if (!redis) return;
 
@@ -63,6 +131,8 @@ export async function cacheSet<T>(key: string, value: T, ttlSeconds: number): Pr
  * Supprimer une cle du cache.
  */
 export async function cacheDelete(key: string): Promise<void> {
+  memory.delete(key);
+
   const redis = getRedisClient();
   if (!redis) return;
 
@@ -73,11 +143,28 @@ export async function cacheDelete(key: string): Promise<void> {
   }
 }
 
+/** Courbe de valeur du portefeuille (GET /api/portfolios/my/history), par portefeuille. */
+export const portfolioHistoryCacheKey = (userId: string, walletType?: string) =>
+  `portfolio:history:${userId}:${walletType === 'CONCOURS' ? 'CONCOURS' : 'SANDBOX'}`;
+
+/**
+ * Vide la courbe en cache des deux portefeuilles de l'utilisateur. À appeler par tout ce qui
+ * change le cash, le capital de départ, les positions ou l'existence d'un portefeuille.
+ */
+export async function invalidatePortfolioHistory(userId: string): Promise<void> {
+  await Promise.all([
+    cacheDelete(portfolioHistoryCacheKey(userId, 'SANDBOX')),
+    cacheDelete(portfolioHistoryCacheKey(userId, 'CONCOURS')),
+  ]);
+}
+
 /**
  * Invalider toutes les cles correspondant a un pattern.
  * Utilise SCAN pour eviter le blocage.
  */
 export async function cacheInvalidatePattern(pattern: string): Promise<void> {
+  memoryInvalidatePattern(pattern);
+
   const redis = getRedisClient();
   if (!redis) return;
 

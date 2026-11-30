@@ -1,0 +1,7 @@
+[
+  {"ticker":"BICB","year":2021,"field":"cost_ratio","value":null,"source":"audit interne 2026-11-03 : coefficient d'exploitation negatif (-21,57 %), impossible","note":"valeur non retrouvee dans les etats, effacee"},
+  {"ticker":"BICB","year":2022,"field":"cost_ratio","value":null,"source":"audit interne 2026-11-03 : coefficient d'exploitation negatif (-20,55 %), impossible","note":"valeur non retrouvee dans les etats, effacee"},
+  {"ticker":"BICB","year":2023,"field":"cost_ratio","value":null,"source":"audit interne 2026-11-03 : coefficient d'exploitation negatif (-16,74 %), impossible","note":"valeur non retrouvee dans les etats, effacee"},
+  {"ticker":"NEIC","year":2021,"field":"cost_ratio","value":null,"source":"audit interne 2026-11-03 : coefficient d'exploitation negatif (-83,8 %), impossible","note":"valeur non retrouvee dans les etats, effacee"},
+  {"ticker":"SEMC","year":2023,"field":"cost_ratio","value":null,"source":"audit interne 2026-11-03 : coefficient d'exploitation de 556,65 % pour un resultat net positif, incoherent","note":"valeur non retrouvee dans les etats, effacee"}
+]

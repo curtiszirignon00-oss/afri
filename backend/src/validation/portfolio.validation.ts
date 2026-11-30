@@ -11,7 +11,8 @@ const tickerSchema = zod.string()
 export const buyStockSchema = zod.object({
     stockTicker: zod.string().min(2).max(6),
     quantity: zod.number().int('La quantité doit être un entier').positive('La quantité doit être positive'),
-    pricePerShare: zod.number().positive('Le prix doit être positif'),
+    // Accepté pour compatibilité avec les anciens clients, mais ignoré : le serveur exécute à son propre cours
+    pricePerShare: zod.number().positive('Le prix doit être positif').optional(),
     walletType: zod.enum(['SANDBOX', 'CONCOURS']).optional(),
     wallet_type: zod.enum(['SANDBOX', 'CONCOURS']).optional(),
 });

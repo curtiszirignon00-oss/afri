@@ -10,9 +10,10 @@ import * as newsService from "../services/news.service.prisma";
 export async function getHomepageData(req: Request, res: Response, next: NextFunction) {
   try {
     // Lance tous les appels en parallèle
-    const [indices, topStocks, featuredNews ] = await Promise.all([ // <-- AJOUTER featuredNews
+    const [indices, topStocks, flopStocks, featuredNews] = await Promise.all([
       indexService.getAllIndices(),
       stockService.getTopStocks(6),
+      stockService.getFlopStocks(3),
       newsService.getFeaturedNews(3), // <-- AJOUTER Appel service news (3 articles)
     ]);
 
@@ -20,6 +21,7 @@ export async function getHomepageData(req: Request, res: Response, next: NextFun
     return res.status(200).json({
       indices: indices || [],
       topStocks: topStocks || [],
+      flopStocks: flopStocks || [],
       featuredNews: featuredNews || [] // <-- AJOUTER News à la réponse
     });
 

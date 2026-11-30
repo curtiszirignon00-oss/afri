@@ -1,0 +1,122 @@
+[
+ {
+  "ticker": "STBC",
+  "year": 2025,
+  "field": "net_income",
+  "value": 36463.616,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SITAB/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (bilan et compte de resultat, version definitive)",
+  "note": "version definitive ; la base portait la version provisoire du 30/04/2026 (36 157,8)"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2025,
+  "field": "total_actif",
+  "value": 75047.178,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SITAB/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (bilan et compte de resultat, version definitive)",
+  "note": "total general bilan 75 047 177 792"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2025,
+  "field": "total_capitaux_propres",
+  "value": 45642.448,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SITAB/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (bilan et compte de resultat, version definitive)",
+  "note": "total capitaux propres 45 642 447 915 (2024 : 51 824 900 452)"
+ },
+ {
+  "ticker": "STBC",
+  "year": 2025,
+  "field": "eps",
+  "value": 2030.83,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SITAB/2025-4 Annuel - Rapport annuel - Exercice 2025.pdf (bilan et compte de resultat, version definitive)",
+  "note": "36 463 616 375 / 17 955 000 titres"
+ },
+ {
+  "ticker": "ETIT",
+  "year": 2025,
+  "field": "operating_income",
+  "value": null,
+  "source": "contre-verification 2026-11-03 : operating_margin 2025 (57,11 %) residu de la ligne ECOC recopiee",
+  "note": "marge effacee, definition non homogene avec 2021-2024"
+ },
+ {
+  "ticker": "PRSC",
+  "year": 2025,
+  "field": "operating_income",
+  "value": 4240.88,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/TRACTAFRIC CI/ etats financiers SYSCOHADA 2025 (scan, lu en image lors de la contre-verification)",
+  "note": "resultat d exploitation 2025"
+ },
+ {
+  "ticker": "SAFC",
+  "year": 2025,
+  "field": "operating_income",
+  "value": 906,
+  "source": "C:/Users/HP/Downloads/nsia/etat fin 2021- 2026S1 brvm/SAFCA CI/ etats financiers 2025 (lu lors de la contre-verification)",
+  "note": "resultat brut d exploitation 2025"
+ },
+ {
+  "ticker": "BOAN",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ },
+ {
+  "ticker": "ONTBF",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ },
+ {
+  "ticker": "PALC",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ },
+ {
+  "ticker": "SPHC",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ },
+ {
+  "ticker": "SGBC",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ },
+ {
+  "ticker": "SOGC",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ },
+ {
+  "ticker": "SCRC",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ },
+ {
+  "ticker": "TTLC",
+  "year": 2025,
+  "field": "cost_ratio",
+  "value": null,
+  "source": "audit interne 2026-11-03 : cost_ratio 2025 identique au centieme a celui de 2024 (recopie)",
+  "note": "valeur effacee"
+ }
+]

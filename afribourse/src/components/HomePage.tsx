@@ -1,5 +1,5 @@
 // src/components/HomePage.tsx - VERSION REFONTE COMPLÈTE
-import { useRef, useEffect, useLayoutEffect, useState } from 'react';
+import { useRef, useEffect, useLayoutEffect, useState, lazy, Suspense, type ReactNode } from 'react';
 import { Helmet } from 'react-helmet-async';
 
 const SITE_URL = 'https://www.africbourse.com';
@@ -13,34 +13,95 @@ import {
   ArrowRight,
   BookOpen,
   BarChart3,
-  FileText,
   ChevronLeft,
   ChevronRight,
   Clock,
   Star,
   Quote,
-  CheckCircle,
   Award,
   Heart,
   MessageCircle,
-  Flame
 } from 'lucide-react';
-import { useHomePageData } from '../hooks/useApi';
-import { Button, Card, LoadingSpinner, ErrorMessage } from './ui';
+import { useHomePageData, useRecentNews, type Stock } from '../hooks/useApi';
+import { Button, LoadingSpinner, ErrorMessage } from './ui';
 import { apiClient } from '../lib/api-client';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL, authFetch } from '../config/api';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { InstallInstructions } from './pwa/InstallPrompt';
-import { BRVM_NEWS } from '../data/brvm2026News';
+import { BRVM_NEWS_META as BRVM_NEWS } from 'virtual:brvm-news-meta';
 import SimulatorCarousel from './SimulatorCarousel';
-import SparklineChart from './SparklineChart';
+
+// Graphique interactif chargé à la demande : la bibliothèque de graphiques
+// n'est téléchargée que lorsque la section « Top & Flop » approche de l'écran.
+const HomeStockChart = lazy(() => import('./home/HomeStockChart'));
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 /** Scroll-reveal wrapper – respects prefers-reduced-motion */
+/** Ne monte ses enfants que lorsque le bloc approche de l'écran (≈ 300 px avant). */
+function WhenVisible({ children, height }: { children: ReactNode; height: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+    if (typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { setVisible(true); io.disconnect(); }
+    }, { rootMargin: '300px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+  return <div ref={ref} style={{ minHeight: height }}>{visible ? children : null}</div>;
+}
+
+// ── Habillage éditorial : les sections se posent sur la page, sans cartes ──
+function Eyebrow({ children, center = false, live = false }: { children: ReactNode; center?: boolean; live?: boolean }) {
+  return (
+    <p className={`flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-brand-700 mb-4 ${center ? 'justify-center' : ''}`}>
+      {live ? (
+        <span className="relative flex h-2 w-2" aria-hidden="true">
+          <span className="absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-60 animate-ping" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
+        </span>
+      ) : (
+        <span className="h-0.5 w-8 bg-brand-500" aria-hidden="true" />
+      )}
+      {children}
+    </p>
+  );
+}
+
+function TextLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="group inline-flex items-center gap-1.5 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors whitespace-nowrap"
+    >
+      {children}
+      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+    </Link>
+  );
+}
+
+function SectionHeader({ eyebrow, title, subtitle, action, live = false }: {
+  eyebrow: string; title: string; subtitle?: string; action?: ReactNode; live?: boolean;
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 md:mb-12">
+      <div>
+        <Eyebrow live={live}>{eyebrow}</Eyebrow>
+        <h2 className="text-3xl md:text-4xl font-extrabold text-navy-700 leading-tight tracking-tight">{title}</h2>
+        {subtitle && <p className="text-slate-600 mt-2 max-w-2xl">{subtitle}</p>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
 function AnimatedSection({
   children,
   className = '',
@@ -93,12 +154,12 @@ function CountryBadge({ code, name }: { code: string; name: string }) {
   const palette: Record<string, string> = {
     SN: 'bg-green-50 text-green-700 border-green-200',
     GH: 'bg-amber-50  text-amber-700  border-amber-200',
-    CI: 'bg-orange-50 text-orange-700 border-orange-200',
+    CI: 'bg-brand-50 text-brand-700 border-brand-200',
     BF: 'bg-red-50    text-red-700    border-red-200',
     ML: 'bg-yellow-50 text-yellow-700 border-yellow-200',
     TG: 'bg-lime-50   text-lime-700   border-lime-200',
-    BJ: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    NE: 'bg-orange-50 text-orange-700 border-orange-200',
+    BJ: 'bg-green-50 text-green-700 border-green-200',
+    NE: 'bg-brand-50 text-brand-700 border-brand-200',
   };
   const cls = palette[code] ?? 'bg-slate-50 text-slate-600 border-slate-200';
   return (
@@ -127,26 +188,46 @@ export default function HomePage() {
   ];
 
   const { data, isLoading, error, refetch } = useHomePageData();
-  const topStocks = (data?.topStocks || []).slice(0, 2);
-  const [sparklines, setSparklines] = useState<Record<string, { time: string; value: number }[]>>({});
+  // Top & Flop du jour : plus forte hausse et plus forte baisse
+  const topOfDay = data?.topStocks?.[0];
+  const flopOfDay = (data?.flopStocks ?? []).find(st => st.symbol !== topOfDay?.symbol);
+  const movers: { kind: 'top' | 'flop'; stock: Stock }[] = [
+    ...(topOfDay ? [{ kind: 'top' as const, stock: topOfDay }] : []),
+    ...(flopOfDay ? [{ kind: 'flop' as const, stock: flopOfDay }] : []),
+  ];
 
-  useEffect(() => {
-    if (topStocks.length === 0) return;
-    topStocks.forEach(stock => {
-      fetch(`${API_BASE_URL}/stocks/${encodeURIComponent(stock.symbol)}/history?period=3M`, { credentials: 'include' })
-        .then(r => r.ok ? r.json() : null)
-        .then(res => {
-          if (!res?.data?.length) return;
-          const pts = res.data.map((d: { date: string; close: number }) => ({ time: d.date, value: d.close }));
-          setSparklines(prev => ({ ...prev, [stock.symbol]: pts }));
-        })
-        .catch(() => {});
-    });
-  }, [topStocks.map(s => s.symbol).join(',')]);  // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Actualités — BRVM_NEWS triées par date décroissante (les 8 plus récentes)
-  const recentNewsItems = [...BRVM_NEWS]
-    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+  // Actualités : articles publiés en base (API /news) + dossiers éditoriaux BRVM,
+  // fusionnés puis triés du plus récent au plus ancien (les 8 premiers).
+  const { data: dbNews } = useRecentNews(12);
+  const NEWS_CATEGORY_LABELS: Record<string, string> = {
+    marches: 'Marchés', analyse: 'Analyse', economie: 'Économie', interview: 'Interview',
+    resultats: 'Résultats', dividendes: 'Dividendes', startup: 'Startup',
+  };
+  const recentNewsItems = [
+    ...(Array.isArray(dbNews) ? dbNews : [])
+      .filter(a => a.published_at && a.title)
+      .map(a => ({
+        key: `db-${a.id}`,
+        to: a.slug ? `/news/${a.slug}` : '/news',
+        title: a.title,
+        summary: a.summary ?? '',
+        category: a.category ? (NEWS_CATEGORY_LABELS[a.category.toLowerCase()] ?? a.category) : 'Actualité',
+        image_url: a.image_url ?? undefined,
+        publishedAt: a.published_at as string,
+        isFeatured: !!a.is_featured,
+      })),
+    ...BRVM_NEWS.map(a => ({
+      key: `brvm-${a.id}`,
+      to: `/news/${a.id}`,
+      title: a.title,
+      summary: a.summary,
+      category: a.category,
+      image_url: a.image_url,
+      publishedAt: a.publishedAt,
+      isFeatured: a.isFeatured,
+    })),
+  ]
+    .sort((x, y) => new Date(y.publishedAt).getTime() - new Date(x.publishedAt).getTime())
     .slice(0, 8);
 
   const { data: communityData } = useQuery({
@@ -160,7 +241,6 @@ export default function HomePage() {
   const topCommunityPosts = ((communityData?.data || communityData?.posts || []) as any[])
     .sort((a: any, b: any) => (b.likes_count + b.comments_count) - (a.likes_count + a.comments_count))
     .slice(0, 3);
-  const featuredNews = data?.featuredNews || [];
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -253,14 +333,6 @@ export default function HomePage() {
       maximumFractionDigits: 0,
       ...options,
     }).format(num);
-  }
-
-  function formatCurrency(value: number | null | undefined): string {
-    if (value == null) return 'N/A';
-    if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}Md`;
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(0)}M`;
-    if (value >= 1_000) return `${(value / 1_000).toFixed(0)}k`;
-    return value.toString();
   }
 
   const scrollNews = (direction: 'left' | 'right') => {
@@ -388,26 +460,27 @@ export default function HomePage() {
       <div className="pb-16 md:pb-24">
 
         {/* === Hero === */}
-        <section className="relative bg-gradient-to-tr from-blue-700 via-indigo-900 to-gray-900 text-white pt-32 pb-20 md:pt-48 md:pb-32 overflow-hidden">
+        <section className="relative bg-navy-900 text-white pt-10 pb-10 md:pt-16 md:pb-14 overflow-hidden">
           {/* Rotating background images */}
           {backgroundImages.map((img, index) => (
             <img
               key={index}
               src={img}
-              alt={`Marché financier africain ${index + 1}`}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${index === currentBgIndex ? 'opacity-20' : 'opacity-0'}`}
+              alt=""
+              aria-hidden="true"
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${index === currentBgIndex ? 'opacity-40' : 'opacity-0'}`}
             />
           ))}
 
           {/* Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/70 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-navy-900 via-navy-900/60 to-navy-900/20" />
 
           {/* Animated gradient orbs */}
           <div
             data-orb
             className="absolute -top-32 -right-32 w-[640px] h-[640px] rounded-full pointer-events-none"
             style={{
-              background: 'radial-gradient(circle, rgba(96,165,250,0.22) 0%, rgba(129,140,248,0.12) 50%, transparent 70%)',
+              background: 'radial-gradient(circle, rgba(244,132,24,0.18) 0%, rgba(244,132,24,0.06) 50%, transparent 70%)',
               animation: 'floatOrb 9s ease-in-out infinite alternate',
             }}
           />
@@ -415,26 +488,26 @@ export default function HomePage() {
             data-orb
             className="absolute bottom-0 -left-24 w-[480px] h-[480px] rounded-full pointer-events-none"
             style={{
-              background: 'radial-gradient(circle, rgba(52,211,153,0.14) 0%, transparent 70%)',
+              background: 'radial-gradient(circle, rgba(58,124,165,0.22) 0%, transparent 70%)',
               animation: 'floatOrb2 13s ease-in-out infinite alternate',
             }}
           />
 
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10">
             <div className="max-w-4xl text-center mx-auto">
-              <div className="inline-flex items-center space-x-2 bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-200 px-6 py-2 rounded-full text-sm font-semibold mb-6 animate-pulse">
-                <Award className="w-4 h-4" />
+              <div className="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-sm border border-white/20 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold mb-4">
+                <Award className="w-4 h-4 text-brand-400" aria-hidden="true" />
                 <span>Plateforme #1 pour maîtriser la Bourse en Afrique de l'Ouest.</span>
               </div>
 
-              <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold leading-tight mb-6 tracking-tight">
+              <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-4 tracking-tight">
                 Prenez des décisions éclairées pour votre{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-teal-400">
+                <span className="text-brand-400">
                   avenir financier
                 </span>
               </h1>
 
-              <p className="text-lg md:text-2xl text-indigo-100 mb-10 max-w-3xl mx-auto leading-relaxed">
+              <p className="text-base md:text-lg text-white/85 mb-7 max-w-2xl mx-auto leading-relaxed">
                 9 modules de formation gratuits, 1M de cash virtuel pour créer votre premier portefeuille, données en temps réel et analyses d'experts pour vous aider à investir intelligemment sur la BRVM
               </p>
 
@@ -457,15 +530,15 @@ export default function HomePage() {
               </div>
 
               {/* Stats — ancrées dans le hero */}
-              <div className="mt-14 pt-8 border-t border-white/10 flex justify-center gap-10 sm:gap-20">
+              <div className="mt-8 pt-6 border-t border-white/15 flex justify-center gap-10 sm:gap-20">
                 <div className="text-center">
-                  <p className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">47</p>
-                  <p className="text-xs text-blue-200 mt-1 uppercase tracking-widest font-medium">actions BRVM</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">47</p>
+                  <p className="text-xs text-white/75 mt-1 uppercase tracking-widest font-medium">actions BRVM</p>
                 </div>
                 <div className="w-px bg-white/15" />
                 <div className="text-center">
-                  <p className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">3 000+</p>
-                  <p className="text-xs text-blue-200 mt-1 uppercase tracking-widest font-medium">investisseurs</p>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">3 000+</p>
+                  <p className="text-xs text-white/75 mt-1 uppercase tracking-widest font-medium">investisseurs</p>
                 </div>
               </div>
 
@@ -476,17 +549,17 @@ export default function HomePage() {
         {/* === Bannière annonce === */}
         <Link
           to={'/webinaires-eco'}
-          className="block bg-indigo-50 border-b border-indigo-100 cursor-pointer hover:bg-indigo-100 transition-colors duration-150"
+          className="block bg-navy-50 border-b border-navy-700/15 cursor-pointer hover:bg-navy-700/[0.06] transition-colors duration-150"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-center gap-3 text-sm">
-            <span className="inline-flex items-center gap-1.5 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide shrink-0">
+            <span className="inline-flex items-center gap-1.5 bg-navy-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide shrink-0">
               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
               Nouveau
             </span>
-            <p className="text-indigo-800 font-medium text-center">
+            <p className="text-navy-700 font-medium text-center">
               Parcours certifiant BRVM — obtenez votre badge d'investisseur confirmé
             </p>
-            <span className="hidden sm:flex items-center gap-1 text-indigo-500 font-semibold shrink-0 text-xs">
+            <span className="hidden sm:flex items-center gap-1 text-brand-500 font-semibold shrink-0 text-xs">
               Découvrir
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
             </span>
@@ -496,171 +569,106 @@ export default function HomePage() {
         {/* === Simulateur === */}
         <SimulatorCarousel />
 
-        {/* === Time Machine === */}
-        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-          <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-xl shadow-slate-200/60 px-8 py-12 md:px-14 md:py-16">
-            {/* Orbs décoratifs */}
-            <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-indigo-100/60 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-16 right-0 w-64 h-64 rounded-full bg-amber-100/60 blur-3xl" />
-
-            <div className="relative z-10 flex flex-col md:flex-row items-center gap-10 md:gap-16">
-              {/* Icône horloge + timeline */}
-              <div className="shrink-0 flex flex-col items-center gap-3">
-                <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center">
-                  <svg className="w-8 h-8 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                    <circle cx="12" cy="12" r="9" />
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 3" />
-                  </svg>
-                </div>
-                <div className="flex flex-col items-center gap-1 text-center">
-                  <span className="text-amber-600 font-bold text-lg font-mono tracking-wider">2010</span>
-                  <div className="w-px h-6 bg-amber-300" />
-                  <span className="text-amber-600 font-bold text-lg font-mono tracking-wider">2025</span>
-                </div>
-              </div>
-
-              {/* Texte */}
-              <div className="flex-1 text-center md:text-left">
-                <span className="inline-flex items-center gap-2 bg-amber-50 text-amber-600 text-xs font-bold px-3 py-1.5 rounded-full border border-amber-200 mb-5">
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2" /><circle cx="12" cy="12" r="10" /></svg>
-                  Machine à remonter le temps
-                </span>
-                <h2 className="text-2xl md:text-4xl font-extrabold text-slate-900 leading-tight mb-4">
-                  Investis en 2010.<br />
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 to-orange-400">
-                    Vois ce que ça vaut en 2025.
-                  </span>
-                </h2>
-                <p className="text-slate-500 text-sm md:text-base leading-relaxed mb-8 max-w-xl">
-                  Rejoue les grands moments de la BRVM avec de l'argent virtuel.
-                  Comprends tes erreurs avant de les faire pour de vrai.
-                </p>
-                <Link
-                  to={'/time-machine'}
-                  className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white font-bold px-6 py-3 rounded-xl transition-colors duration-150 cursor-pointer text-sm shadow-sm"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2" /><circle cx="12" cy="12" r="10" /></svg>
-                  Remonter le temps
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </AnimatedSection>
-
         {/* === Académie === */}
-        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-          <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-8 p-8">
-              <div className="flex-1 text-center md:text-left">
-                <div className="inline-flex items-center space-x-2 bg-green-100 text-green-700 px-4 py-2 rounded-full text-sm font-semibold mb-4">
-                  <BookOpen className="w-4 h-4" />
-                  <span>Académie AfriBourse</span>
-                </div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-3">
-                  Apprenez à investir intelligemment
-                </h2>
-                <p className="text-gray-700 mb-6 max-w-xl">
-                  Des guides complets, des tutoriels vidéo et des analyses pour maîtriser l'investissement boursier.
-                  Apprenez à votre rythme.
-                </p>
-                <Button
-                  variant="success"
-                  size="lg"
-                  to={isLoggedIn ? '/learn' : '/signup'}
-                >
-                  <FileText className="w-5 h-5 mr-2" />
-                  {isLoggedIn ? "Accéder à l'Académie" : 'Créer un Compte Gratuit'}
-                  <ArrowRight className="w-5 h-5 ml-2" />
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap gap-2.5 justify-center md:justify-end w-full md:w-auto md:max-w-xs">
-                {[
-                  { label: 'Psychologie', color: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' },
-                  { label: 'Analyse fondamentale', color: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100' },
-                  { label: 'Analyse technique', color: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
-                  { label: 'Connaissance BRVM', color: 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100' },
-                  { label: 'Portefeuille', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
-                ].map(item => (
-                  <Link
-                    key={item.label}
-                    to={'/learn'}
-                    className={`text-sm font-semibold px-4 py-2 rounded-full border transition-colors duration-150 cursor-pointer ${item.color}`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </Card>
-        </AnimatedSection>
-
-        {/* === Top Performances === */}
-        {topStocks.length > 0 && (
-          <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <h2 className="text-3xl font-bold text-gray-900">Top Performances</h2>
-                <p className="text-gray-600 mt-1">Les actions qui se démarquent aujourd'hui</p>
-              </div>
-              <Button variant="ghost" to={'/markets'}>
-                Voir le marché
-                <ArrowRight className="w-4 h-4 ml-2" />
+        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 md:mt-36">
+          <div className="grid md:grid-cols-2 gap-12 md:gap-20 items-center">
+            <div className="text-center md:text-left">
+              <Eyebrow>Académie AfriBourse</Eyebrow>
+              <h2 className="text-3xl md:text-5xl font-extrabold text-navy-700 leading-[1.1] tracking-tight mb-5">
+                Apprenez à investir <span className="text-brand-600">intelligemment</span>
+              </h2>
+              <p className="text-slate-600 text-base md:text-lg leading-relaxed mb-8 max-w-xl mx-auto md:mx-0">
+                Des guides complets, des tutoriels vidéo et des analyses pour maîtriser
+                l'investissement boursier. Apprenez à votre rythme.
+              </p>
+              <Button variant="navy" size="lg" to={isLoggedIn ? '/learn' : '/signup'}>
+                <BookOpen className="w-5 h-5 mr-2" aria-hidden="true" />
+                {isLoggedIn ? "Accéder à l'Académie" : 'Créer un compte gratuit'}
+                <ArrowRight className="w-5 h-5 ml-2" aria-hidden="true" />
               </Button>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
-              {topStocks.map((stock, idx) => {
-                const isUp = stock.daily_change_percent >= 0;
-                const pts = sparklines[stock.symbol] ?? [];
+            {/* Thèmes : une liste filée, sans pastilles colorées */}
+            <ul className="border-t border-navy-700/10">
+              {['Connaissance BRVM', 'Analyse fondamentale', 'Analyse technique', 'Portefeuille', 'Psychologie'].map((label, i) => (
+                <li key={label}>
+                  <Link
+                    to="/learn"
+                    className="group flex items-center justify-between gap-4 py-4 border-b border-navy-700/10 text-navy-700 hover:text-brand-700 transition-colors"
+                  >
+                    <span className="flex items-center gap-5">
+                      <span className="font-mono text-xs text-brand-700 tabular-nums">0{i + 1}</span>
+                      <span className="text-lg font-semibold">{label}</span>
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-navy-700/30 group-hover:text-brand-600 group-hover:translate-x-1 transition" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </AnimatedSection>
+
+        {/* === Top & Flop du jour === */}
+        {movers.length > 0 && (
+          <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 md:mt-36">
+            <SectionHeader
+              eyebrow="Marché du jour"
+              title="Top & Flop du jour"
+              subtitle="La plus forte hausse et la plus forte baisse de la séance BRVM"
+              action={<TextLink to="/markets">Voir le marché</TextLink>}
+            />
+
+            <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-navy-700/10">
+              {movers.map(({ kind, stock }, idx) => {
+                const change = stock.daily_change_percent ?? 0;
+                const isUp = change >= 0;
+                const label = kind === 'top' ? 'Top du jour' : isUp ? 'Plus faible hausse' : 'Flop du jour';
 
                 return (
                   <AnimatedSection key={stock.id} delay={idx * 60}>
-                    <Link
-                      to={`/stock/${stock.symbol}`}
-                      state={stock}
-                      className="bg-white rounded-2xl border border-slate-100 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer overflow-hidden flex flex-col"
-                    >
-                      {/* Infos stock */}
-                      <div className="p-6 pb-4">
-                        <div className="flex justify-between items-start mb-5">
-                          <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center font-bold text-gray-700 text-sm overflow-hidden shadow-sm shrink-0 border border-slate-100">
+                    <div className={idx === 0 ? 'pb-10 md:pb-0 md:pr-12' : 'pt-10 md:pt-0 md:pl-12'}>
+                      <p className={`flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] mb-4 ${kind === 'top' ? 'text-green-700' : 'text-red-600'}`}>
+                        {kind === 'top'
+                          ? <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                          : <TrendingDown className="w-4 h-4" aria-hidden="true" />}
+                        {label}
+                      </p>
+
+                      <Link to={`/stock/${stock.symbol}`} state={stock} className="group block">
+                        <div className="flex justify-between items-start gap-4 mb-4">
+                          <div className="flex items-center gap-4 min-w-0">
+                            <div className="w-12 h-12 rounded-xl bg-navy-50 flex items-center justify-center font-bold text-navy-700 text-sm overflow-hidden shrink-0">
                               {stock.logo_url
-                                ? <OptimizedImage src={stock.logo_url} alt={stock.symbol} className="w-full h-full object-cover" />
+                                ? <OptimizedImage src={stock.logo_url} alt="" className="w-full h-full object-cover" />
                                 : stock.symbol.substring(0, 2)
                               }
                             </div>
-                            <div>
-                              <p className="font-extrabold text-slate-900 text-lg leading-none">{stock.symbol}</p>
-                              <p className="text-sm text-slate-400 mt-1 truncate max-w-[200px]">{stock.company_name}</p>
-                              {stock.sector && <p className="text-xs text-blue-500 mt-0.5 font-medium">{stock.sector}</p>}
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-navy-700 text-lg leading-none group-hover:text-brand-700 transition-colors">{stock.symbol}</p>
+                              <p className="text-sm text-slate-500 mt-1 truncate">{stock.company_name}</p>
+                              {stock.sector && <p className="text-xs text-brand-700 mt-0.5 font-semibold">{stock.sector}</p>}
                             </div>
                           </div>
-                          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold ${isUp ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
-                            {isUp ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                            {isUp ? '+' : ''}{stock.daily_change_percent?.toFixed(2) ?? '0.00'}%
-                          </div>
+                          {/* Vert / rouge conservés : convention de lecture hausse / baisse */}
+                          <span className={`text-sm font-bold tabular-nums shrink-0 ${isUp ? 'text-green-700' : 'text-red-600'}`}>
+                            {isUp ? '+' : ''}{change.toFixed(2)} %
+                          </span>
                         </div>
 
-                        <p className="text-4xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+                        <p className="text-4xl md:text-5xl font-extrabold text-navy-700 tabular-nums tracking-tight">
                           {formatNumber(stock.current_price)}
                           <span className="text-base font-semibold text-slate-400 ml-2">FCFA</span>
                         </p>
-                      </div>
+                      </Link>
 
-                      {/* Graphique */}
-                      <div className="border-t border-slate-50">
-                        {pts.length >= 2 ? (
-                          <SparklineChart data={pts} isUp={isUp} height={200} />
-                        ) : (
-                          <div className="h-[200px] flex items-center justify-center">
-                            <div className="w-5 h-5 rounded-full border-2 border-slate-200 border-t-slate-400 animate-spin" />
-                          </div>
-                        )}
+                      <div className="mt-5">
+                        <WhenVisible height={216}>
+                          <Suspense fallback={<div className="h-[216px]" />}>
+                            <HomeStockChart symbol={stock.symbol} height={180} />
+                          </Suspense>
+                        </WhenVisible>
                       </div>
-                    </Link>
+                    </div>
                   </AnimatedSection>
                 );
               })}
@@ -670,35 +678,20 @@ export default function HomePage() {
 
         {/* === Communauté === */}
         {topCommunityPosts.length > 0 && (
-          <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <Flame className="w-5 h-5 text-orange-500" />
-                  <h2 className="text-3xl font-bold text-gray-900">La Communauté en effervescence</h2>
-                </div>
-                <p className="text-gray-600">Les posts qui font le plus réagir en ce moment</p>
-              </div>
-              <Button variant="ghost" to={'/community'}>
-                Voir la communauté
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </div>
+          <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 md:mt-36">
+            <SectionHeader
+              eyebrow="Communauté"
+              title="La Communauté en effervescence"
+              subtitle="Les posts qui font le plus réagir en ce moment"
+              action={<TextLink to="/community">Voir la communauté</TextLink>}
+            />
 
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-navy-700/10">
               {topCommunityPosts.map((post: any, idx: number) => {
                 const authorName =
                   post.author?.profile?.username ||
                   `${post.author?.name ?? ''} ${post.author?.lastname ?? ''}`.trim();
                 const avatar = post.author?.profile?.avatar_url;
-                const typeColors: Record<string, string> = {
-                  ANALYSIS: 'bg-blue-100 text-blue-700',
-                  TRANSACTION: 'bg-green-100 text-green-700',
-                  OPINION: 'bg-purple-100 text-purple-700',
-                  QUESTION: 'bg-yellow-100 text-yellow-700',
-                  ACHIEVEMENT: 'bg-orange-100 text-orange-700',
-                  ARTICLE: 'bg-gray-100 text-gray-700',
-                };
                 const typeLabels: Record<string, string> = {
                   ANALYSIS: 'Analyse',
                   TRANSACTION: 'Transaction',
@@ -707,48 +700,45 @@ export default function HomePage() {
                   ACHIEVEMENT: 'Succès',
                   ARTICLE: 'Article',
                 };
+                const pad = idx === 0 ? 'pb-8 md:pb-0 md:pr-8' : idx === topCommunityPosts.length - 1 ? 'pt-8 md:pt-0 md:pl-8' : 'py-8 md:py-0 md:px-8';
                 return (
                   <AnimatedSection key={post.id} delay={idx * 80}>
-                    <Link to="/community" className="block h-full rounded-2xl">
-                    <Card
-                      hoverable
-                      className="cursor-pointer transform hover:-translate-y-1 transition-all duration-300 hover:shadow-xl flex flex-col"
-                    >
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-100 to-blue-100 flex items-center justify-center font-bold text-gray-700 text-xs overflow-hidden shrink-0">
+                    <Link to="/community" className={`group flex flex-col h-full ${pad}`}>
+                      {post.type && (
+                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700 mb-3">
+                          {typeLabels[post.type] ?? post.type}
+                        </span>
+                      )}
+                      {post.title && (
+                        <p className="text-lg font-bold text-navy-700 leading-snug mb-2 line-clamp-2 group-hover:text-brand-700 transition-colors">{post.title}</p>
+                      )}
+                      <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 flex-1">{post.content}</p>
+
+                      <div className="flex items-center gap-3 mt-5">
+                        <div className="w-8 h-8 rounded-full bg-navy-50 flex items-center justify-center font-bold text-navy-700 text-xs overflow-hidden shrink-0">
                           {avatar
-                            ? <OptimizedImage src={avatar} alt={authorName} className="w-full h-full object-cover" />
+                            ? <OptimizedImage src={avatar} alt="" className="w-full h-full object-cover" />
                             : authorName.charAt(0).toUpperCase()}
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-gray-900 truncate">{authorName}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-navy-700 truncate">{authorName}</p>
                           {post.author?.profile?.verified_investor && (
-                            <span className="text-xs text-blue-500 font-medium">Investisseur vérifié</span>
+                            <p className="text-xs text-brand-700 font-medium">Investisseur vérifié</p>
                           )}
                         </div>
-                        {post.type && (
-                          <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${typeColors[post.type] ?? 'bg-gray-100 text-gray-700'}`}>
-                            {typeLabels[post.type] ?? post.type}
+                        <span className="flex items-center gap-3 text-xs text-slate-500 tabular-nums shrink-0">
+                          <span className="flex items-center gap-1">
+                            <Heart className="w-3.5 h-3.5" aria-hidden="true" />
+                            {post.likes_count ?? 0}
+                            <span className="sr-only">j'aime</span>
                           </span>
-                        )}
-                      </div>
-
-                      {post.title && (
-                        <p className="text-sm font-bold text-gray-900 mb-1 line-clamp-1">{post.title}</p>
-                      )}
-                      <p className="text-sm text-gray-600 line-clamp-3 flex-1">{post.content}</p>
-
-                      <div className="flex items-center gap-4 mt-4 pt-3 border-t border-gray-100 text-sm text-gray-500">
-                        <span className="flex items-center gap-1">
-                          <Heart className="w-4 h-4 text-red-400" />
-                          {post.likes_count ?? 0}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <MessageCircle className="w-4 h-4 text-blue-400" />
-                          {post.comments_count ?? 0}
+                          <span className="flex items-center gap-1">
+                            <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                            {post.comments_count ?? 0}
+                            <span className="sr-only">commentaires</span>
+                          </span>
                         </span>
                       </div>
-                    </Card>
                     </Link>
                   </AnimatedSection>
                 );
@@ -758,49 +748,41 @@ export default function HomePage() {
         )}
 
         {/* === Actualités du Jour — BRVM_NEWS triées par date === */}
-        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="w-2 h-2 rounded-full bg-[#00D4A8] animate-pulse" />
-                <span className="text-xs font-semibold text-[#00D4A8] uppercase tracking-widest">En direct</span>
+        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 md:mt-36">
+          <SectionHeader
+            eyebrow="En direct"
+            live
+            title="Actualités du Jour"
+            subtitle="Les dernières actualités des marchés financiers africains"
+            action={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Actualités précédentes"
+                  onClick={() => scrollNews('left')}
+                  className="p-2 rounded-full text-navy-700 hover:text-brand-700 hover:bg-navy-700/5 transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Actualités suivantes"
+                  onClick={() => scrollNews('right')}
+                  className="p-2 rounded-full text-navy-700 hover:text-brand-700 hover:bg-navy-700/5 transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+                <span className="ml-3"><TextLink to="/news">Voir tout</TextLink></span>
               </div>
-              <h2 className="text-3xl font-bold text-gray-900">Actualités du Jour</h2>
-              <p className="text-gray-600 mt-1">Les dernières actualités des marchés financiers africains</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => scrollNews('left')}>
-                <ChevronLeft className="w-5 h-5" />
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => scrollNews('right')}>
-                <ChevronRight className="w-5 h-5" />
-              </Button>
-              <Button variant="ghost" to={'/news'} className="ml-2">
-                Voir tout <ArrowRight className="w-4 h-4 ml-1" />
-              </Button>
-            </div>
-          </div>
+            }
+          />
 
           <div
             ref={newsContainerRef}
-            className="flex gap-5 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-4"
+            className="flex gap-8 overflow-x-auto snap-x snap-mandatory scrollbar-hide pb-4"
             style={{ scrollPadding: '1rem' }}
           >
             {recentNewsItems.map((article) => {
-              const catKey = article.category.toUpperCase();
-              const catStyles: Record<string, { bar: string; badge: string; text: string }> = {
-                'MARCHÉ':         { bar: '#3b82f6', badge: 'bg-blue-50 border-blue-200',       text: 'text-blue-700'    },
-                'MACROÉCONOMIE':  { bar: '#f59e0b', badge: 'bg-amber-50 border-amber-200',     text: 'text-amber-700'   },
-                'DIVIDENDES':     { bar: '#00D4A8', badge: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-700' },
-                'TÉLÉCOMS':       { bar: '#8b5cf6', badge: 'bg-purple-50 border-purple-200',   text: 'text-purple-700'  },
-                'SECTEUR BANCAIRE': { bar: '#6366f1', badge: 'bg-indigo-50 border-indigo-200', text: 'text-indigo-700'  },
-                'ANALYSE':        { bar: '#6366f1', badge: 'bg-indigo-50 border-indigo-200',   text: 'text-indigo-700'  },
-                'RÉGLEMENTATION': { bar: '#0ea5e9', badge: 'bg-sky-50 border-sky-200',         text: 'text-sky-700'     },
-                'AGRO-INDUSTRIE': { bar: '#22c55e', badge: 'bg-green-50 border-green-200',     text: 'text-green-700'   },
-                'MATIÈRES PREMIÈRES': { bar: '#f97316', badge: 'bg-orange-50 border-orange-200', text: 'text-orange-700' },
-              };
-              const style = catStyles[catKey] ?? { bar: '#94a3b8', badge: 'bg-slate-50 border-slate-200', text: 'text-slate-600' };
-
               const timeAgo = (dateStr: string) => {
                 const diffH = Math.floor((Date.now() - new Date(dateStr).getTime()) / 3_600_000);
                 if (diffH < 1)  return "moins d'1h";
@@ -811,81 +793,44 @@ export default function HomePage() {
               };
 
               return (
-                <div key={article.id} className="snap-start flex-shrink-0 w-[85%] sm:w-[46%] md:w-[31%] lg:w-[23%] relative group/card">
-
-                  {/* Aperçu étendu au survol */}
-                  <div className="absolute bottom-full left-0 right-0 mb-2 z-50 pointer-events-none opacity-0 translate-y-1 group-hover/card:opacity-100 group-hover/card:translate-y-0 transition-all duration-200">
-                    <div className="bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden">
-                      {article.image_url && (
-                        <div className="h-40 overflow-hidden">
-                          <img src={article.image_url} alt={article.title} className="w-full h-full object-cover" />
-                        </div>
-                      )}
-                      <div className="p-4">
-                        <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${style.badge} ${style.text} mb-2 inline-block`}>
-                          {article.category}
-                        </span>
-                        <h3 className="text-sm font-bold text-slate-900 leading-snug mb-2">
-                          {article.title}
-                        </h3>
-                        <p className="text-xs text-slate-500 leading-relaxed">
-                          {article.summary}
-                        </p>
-                        <div className="flex items-center gap-1 mt-3 text-[10px] text-slate-400">
-                          <Clock size={10} />
-                          {timeAgo(article.publishedAt)}
-                        </div>
-                      </div>
-                    </div>
-                    {/* Flèche */}
-                    <div className="w-3 h-3 bg-white border-r border-b border-slate-100 rotate-45 mx-auto -mt-1.5 shadow-sm" />
+                <Link
+                  key={article.key}
+                  to={article.to}
+                  className="group snap-start flex-shrink-0 w-[80%] sm:w-[46%] md:w-[31%] lg:w-[23%] flex flex-col"
+                >
+                  <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-navy-800">
+                    {article.image_url ? (
+                      <img
+                        src={article.image_url}
+                        alt=""
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 70% 40%, rgba(244,132,24,0.35), transparent 60%)' }} />
+                    )}
+                    {article.isFeatured && (
+                      <span className="absolute top-2.5 left-2.5 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-brand-500 text-navy-900">
+                        À la une
+                      </span>
+                    )}
                   </div>
 
-                  <Link to="/news" className="block h-full rounded-xl">
-                  <article
-                    className="group h-full bg-white border border-slate-200 rounded-xl hover:border-[#00D4A8] hover:shadow-lg transition-all duration-200 cursor-pointer overflow-hidden flex flex-col"
-                  >
-                    <div className="h-1 rounded-t-xl" style={{ background: style.bar }} />
-
-                    {/* Visual header */}
-                    <div className="relative h-28 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
-                      {article.image_url ? (
-                        <img src={article.image_url} alt={article.title} className="w-full h-full object-cover opacity-70" loading="lazy" />
-                      ) : (
-                        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 70% 50%, #00D4A8 0%, transparent 60%)' }} />
-                      )}
-                      {article.isFeatured && (
-                        <span className="absolute top-2 left-2 text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#00D4A8]/20 border border-[#00D4A8]/40 text-[#00D4A8]">
-                          À la une
-                        </span>
-                      )}
-                      <span className={`absolute bottom-2 left-2 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${style.badge} ${style.text}`}>
-                        {article.category}
-                      </span>
-                    </div>
-
-                    <div className="p-4 flex-1 flex flex-col">
-                      <h3 className="text-sm font-semibold text-slate-900 leading-snug line-clamp-3 mb-2 group-hover:text-[#00D4A8] transition-colors duration-200 flex-1">
-                        {article.title}
-                      </h3>
-
-                      <p className="text-xs text-slate-500 line-clamp-2 mb-3 leading-relaxed">
-                        {article.summary}
-                      </p>
-
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                        <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                          <Clock size={10} />
-                          {timeAgo(article.publishedAt)}
-                        </span>
-                        <span className="text-[10px] text-[#00D4A8] font-medium flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          Lire <ChevronRight size={11} />
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-                  </Link>
-                </div>
+                  <p className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em]">
+                    <span className="text-brand-700">{article.category}</span>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                    <span className="flex items-center gap-1 font-medium normal-case tracking-normal text-slate-500">
+                      <Clock size={11} aria-hidden="true" />
+                      {timeAgo(article.publishedAt)}
+                    </span>
+                  </p>
+                  <h3 className="mt-2 text-base font-bold text-navy-700 leading-snug line-clamp-3 group-hover:text-brand-700 transition-colors">
+                    {article.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-500 line-clamp-2 leading-relaxed">
+                    {article.summary}
+                  </p>
+                </Link>
               );
             })}
           </div>
@@ -894,143 +839,138 @@ export default function HomePage() {
         </AnimatedSection>
 
         {/* === Témoignages === */}
-        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-3">
-              Ce que disent nos utilisateurs
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto mb-6">
-              Rejoignez des milliers d'investisseurs qui ont transformé leur avenir financier avec AfriBourse
-            </p>
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => setIsReviewModalOpen(true)}
-              className="inline-flex items-center space-x-2 cursor-pointer"
-            >
-              <Star className="w-5 h-5 text-yellow-500" />
-              <span>Laisser un avis</span>
-            </Button>
-          </div>
+        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 md:mt-36">
+          <SectionHeader
+            eyebrow="Ils nous font confiance"
+            title="Ce que disent nos utilisateurs"
+            subtitle="Rejoignez des milliers d'investisseurs qui ont transformé leur avenir financier avec AfriBourse"
+            action={
+              <button
+                type="button"
+                onClick={() => setIsReviewModalOpen(true)}
+                className="inline-flex items-center gap-2 text-sm font-bold text-navy-700 border-b-2 border-brand-500 pb-0.5 hover:text-brand-700 transition-colors cursor-pointer"
+              >
+                <Star className="w-4 h-4 text-brand-500" aria-hidden="true" />
+                Laisser un avis
+              </button>
+            }
+          />
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, idx) => (
-              <AnimatedSection key={testimonial.id} delay={idx * 100}>
-                <Card hoverable className="transform hover:-translate-y-1 transition-all duration-300 cursor-pointer">
-                  <div className="relative">
-                    <div className="absolute -top-4 -left-4 bg-blue-500 text-white rounded-full p-3 shadow-lg">
-                      <Quote className="w-6 h-6" />
+          <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-navy-700/10">
+            {testimonials.map((testimonial, idx) => {
+              const pad = idx === 0 ? 'pb-10 md:pb-0 md:pr-10' : idx === testimonials.length - 1 ? 'pt-10 md:pt-0 md:pl-10' : 'py-10 md:py-0 md:px-10';
+              return (
+                <AnimatedSection key={testimonial.id} delay={idx * 100}>
+                  <figure className={`flex flex-col h-full ${pad}`}>
+                    <div className="flex items-center justify-between mb-5">
+                      <Quote className="w-8 h-8 text-brand-500" aria-hidden="true" />
+                      <div className="flex" aria-label={`${testimonial.rating} étoiles sur 5`} role="img">
+                        {[...Array(testimonial.rating)].map((_, i) => (
+                          <Star key={i} className="w-4 h-4 text-brand-500 fill-current" aria-hidden="true" />
+                        ))}
+                      </div>
                     </div>
 
-                    <div className="flex justify-end mb-4">
-                      {[...Array(testimonial.rating)].map((_, i) => (
-                        <Star key={i} className="w-5 h-5 text-yellow-400 fill-current" />
-                      ))}
-                    </div>
+                    <blockquote className="text-navy-700 text-lg leading-relaxed flex-1">
+                      « {testimonial.comment} »
+                    </blockquote>
 
-                    <p className="text-gray-700 mb-6 italic leading-relaxed">
-                      "{testimonial.comment}"
-                    </p>
-
-                    <div className="flex items-center space-x-4 pt-4 border-t border-gray-100">
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-md overflow-hidden shrink-0">
+                    <figcaption className="flex items-center gap-4 mt-8">
+                      <div className="w-11 h-11 rounded-full bg-navy-700 flex items-center justify-center text-white font-bold overflow-hidden shrink-0">
                         {testimonial.avatar ? (
-                          <OptimizedImage src={testimonial.avatar} alt={testimonial.name} className="w-full h-full object-cover" />
+                          <OptimizedImage src={testimonial.avatar} alt="" className="w-full h-full object-cover" />
                         ) : (
                           testimonial.name.charAt(0)
                         )}
                       </div>
                       <div>
-                        <p className="font-bold text-gray-900">{testimonial.name}</p>
-                        <p className="text-sm text-gray-600">{testimonial.role}</p>
+                        <p className="font-bold text-navy-700">{testimonial.name}</p>
+                        <p className="text-sm text-slate-500">{testimonial.role}</p>
                         <div className="mt-1.5">
                           <CountryBadge code={testimonial.countryCode} name={testimonial.countryName} />
                         </div>
                       </div>
-                    </div>
-                  </div>
-                </Card>
-              </AnimatedSection>
-            ))}
+                    </figcaption>
+                  </figure>
+                </AnimatedSection>
+              );
+            })}
           </div>
         </AnimatedSection>
 
         {/* === FAQ === */}
-        <AnimatedSection className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-3">Questions Fréquentes</h2>
-            <p className="text-gray-600">
-              Tout ce que vous devez savoir pour commencer à investir sur la BRVM
-            </p>
-          </div>
+        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 md:mt-36">
+          <div className="grid md:grid-cols-[1fr_1.6fr] gap-10 md:gap-20">
+            <div>
+              <Eyebrow>FAQ</Eyebrow>
+              <h2 className="text-3xl md:text-4xl font-extrabold text-navy-700 leading-tight tracking-tight mb-4">
+                Questions fréquentes
+              </h2>
+              <p className="text-slate-600 leading-relaxed mb-6">
+                Tout ce que vous devez savoir pour commencer à investir sur la BRVM.
+              </p>
+              <TextLink to="/help">Consulter notre centre d'aide</TextLink>
+            </div>
 
-          <div className="space-y-3">
-            {faqData.map((faq) => {
-              const isOpen = openFaqId === faq.id;
-              return (
-                <div
-                  key={faq.id}
-                  className={`bg-white border rounded-xl overflow-hidden transition-all duration-300 cursor-pointer ${isOpen ? 'border-blue-200 shadow-md' : 'border-gray-200 hover:border-gray-300 hover:shadow-sm'}`}
-                  onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                >
-                  <div className="flex justify-between items-center px-5 py-4">
-                    <h3 className="font-bold text-gray-900 flex items-center gap-2 pr-4">
-                      <CheckCircle className={`w-5 h-5 flex-shrink-0 transition-colors duration-200 ${isOpen ? 'text-blue-500' : 'text-green-500'}`} />
-                      {faq.question}
+            <div className="border-t border-navy-700/10">
+              {faqData.map((faq) => {
+                const isOpen = openFaqId === faq.id;
+                return (
+                  <div key={faq.id} className="border-b border-navy-700/10">
+                    <h3>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={`faq-${faq.id}`}
+                        onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                        className="group w-full flex justify-between items-center gap-6 py-5 text-left cursor-pointer"
+                      >
+                        <span className={`text-base md:text-lg font-semibold transition-colors ${isOpen ? 'text-brand-700' : 'text-navy-700 group-hover:text-brand-700'}`}>
+                          {faq.question}
+                        </span>
+                        <span
+                          className={`relative w-4 h-4 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-45' : ''}`}
+                          aria-hidden="true"
+                        >
+                          <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-brand-500" />
+                          <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-brand-500" />
+                        </span>
+                      </button>
                     </h3>
-                    <ChevronRight
-                      className={`w-5 h-5 text-gray-400 flex-shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-90' : ''}`}
-                    />
+                    <div
+                      id={`faq-${faq.id}`}
+                      className="overflow-hidden transition-all duration-300 ease-in-out"
+                      style={{ maxHeight: isOpen ? '240px' : '0px' }}
+                    >
+                      <p className="text-slate-600 leading-relaxed pb-5 pr-10">
+                        {faq.answer}
+                      </p>
+                    </div>
                   </div>
-
-                  {/* Smooth height accordion */}
-                  <div
-                    className="overflow-hidden transition-all duration-300 ease-in-out"
-                    style={{ maxHeight: isOpen ? '240px' : '0px' }}
-                  >
-                    <p className="text-gray-600 leading-relaxed px-5 pb-4 ml-7">
-                      {faq.answer}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="text-center mt-8">
-            <p className="text-gray-600 mb-4">Vous avez d'autres questions ?</p>
-            <Button variant="outline" to={'/help'}>
-              Consulter notre centre d'aide
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
+                );
+              })}
+            </div>
           </div>
         </AnimatedSection>
 
         {/* === CTA Final === */}
-        <AnimatedSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-          <Card className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white text-center">
-            <div className="py-12 px-6">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                Prêt à commencer votre voyage d'investissement ?
-              </h2>
-              <p className="text-lg text-blue-100 mb-8 max-w-2xl mx-auto">
-                Rejoignez des milliers d'investisseurs qui font confiance à AfriBourse pour développer leur patrimoine.
-              </p>
-              <Button
-                variant="secondary"
-                size="lg"
-                to={isLoggedIn ? '/markets' : '/signup'}
-              >
-                {isLoggedIn ? 'Commencer à investir' : 'Créer un compte gratuit'}
-                <ArrowRight className="w-5 h-5 ml-2" />
-              </Button>
-            </div>
-          </Card>
+        <AnimatedSection className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 mt-24 md:mt-36 text-center">
+          <img src="/logo-512.png" alt="" className="w-14 h-14 mx-auto mb-6" loading="lazy" />
+          <h2 className="text-3xl md:text-5xl font-extrabold text-navy-700 leading-[1.1] tracking-tight mb-5">
+            Prêt à commencer votre <span className="text-brand-600">voyage d'investissement</span> ?
+          </h2>
+          <p className="text-lg text-slate-600 mb-9 max-w-2xl mx-auto">
+            Rejoignez des milliers d'investisseurs qui font confiance à AfriBourse pour développer leur patrimoine.
+          </p>
+          <Button variant="brand" size="lg" to={isLoggedIn ? '/markets' : '/signup'}>
+            {isLoggedIn ? 'Commencer à investir' : 'Créer un compte gratuit'}
+            <ArrowRight className="w-5 h-5 ml-2" aria-hidden="true" />
+          </Button>
         </AnimatedSection>
 
         {/* === Modal Avis === */}
         {isReviewModalOpen && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4 backdrop-blur-sm">
             <div
               className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-8 relative"
               style={{ animation: 'fadeUp 0.25s ease-out both' }}
@@ -1039,7 +979,7 @@ export default function HomePage() {
 
               <button
                 onClick={closeReviewModal}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors duration-200 cursor-pointer"
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors duration-200 cursor-pointer"
                 aria-label="Fermer"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1048,15 +988,15 @@ export default function HomePage() {
               </button>
 
               <div className="text-center mb-6">
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full mb-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-navy-700 rounded-full mb-4">
                   <Star className="w-8 h-8 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-2">Partagez votre expérience</h3>
-                <p className="text-gray-600">Votre avis nous aide à améliorer nos services</p>
+                <h3 className="text-2xl font-bold text-navy-900 mb-2">Partagez votre expérience</h3>
+                <p className="text-slate-600">Votre avis nous aide à améliorer nos services</p>
               </div>
 
               <div className="mb-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-3 text-center">Votre note</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-3 text-center">Votre note</label>
                 <div className="flex justify-center space-x-2">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -1068,32 +1008,32 @@ export default function HomePage() {
                       className="transition-transform hover:scale-110 focus:outline-none cursor-pointer"
                     >
                       <Star
-                        className={`w-10 h-10 transition-colors duration-150 ${star <= (hoveredStar || reviewRating) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
+                        className={`w-10 h-10 transition-colors duration-150 ${star <= (hoveredStar || reviewRating) ? 'text-yellow-400 fill-current' : 'text-slate-300'}`}
                       />
                     </button>
                   ))}
                 </div>
                 {reviewRating > 0 && (
-                  <p className="text-center text-sm text-gray-600 mt-2">
+                  <p className="text-center text-sm text-slate-600 mt-2">
                     {['', 'Décevant', 'Peut mieux faire', 'Correct', 'Très bien', 'Excellent'][reviewRating]}
                   </p>
                 )}
               </div>
 
               <div className="mb-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Votre avis <span className="text-gray-500 font-normal">(max 200 caractères)</span>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Votre avis <span className="text-slate-500 font-normal">(max 200 caractères)</span>
                 </label>
                 <textarea
                   value={reviewText}
                   onChange={(e) => { if (e.target.value.length <= 200) setReviewText(e.target.value); }}
                   placeholder="Partagez votre expérience avec AfriBourse..."
-                  className="w-full h-32 px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all resize-none"
+                  className="w-full h-32 px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-navy-700 focus:ring-2 focus:ring-brand-500 transition-all resize-none"
                 />
                 <div className="flex justify-between items-center mt-2">
-                  <p className="text-xs text-gray-500">{reviewText.length}/200 caractères</p>
+                  <p className="text-xs text-slate-500">{reviewText.length}/200 caractères</p>
                   {reviewText.length === 200 && (
-                    <p className="text-xs text-orange-600 font-medium">Limite atteinte</p>
+                    <p className="text-xs text-brand-700 font-medium">Limite atteinte</p>
                   )}
                 </div>
               </div>

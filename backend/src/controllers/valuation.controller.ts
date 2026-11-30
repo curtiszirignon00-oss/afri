@@ -17,6 +17,17 @@ import {
   saveRun,
   upsertAssumptions
 } from '../services/valuation.service';
+import {
+  getAutoValuationInputs,
+  getLatestAutoRun,
+  getPublishedSheet,
+  getMarketMedians,
+  hasValuationAccess,
+  getValuationScore,
+  listAutoOverview,
+  saveAutoRun,
+  upsertInterimStatement
+} from '../services/valuationAuto.service';
 
 export const VALUATION_DISCLAIMER =
   'Analyse pedagogique et methodologique. Les valeurs presentees sont des fourchettes ' +
@@ -169,5 +180,95 @@ export async function getSector(req: AuthenticatedRequest, res: Response) {
   } catch (error) {
     log.error('valuation.getSector', error);
     return res.status(500).json({ success: false, message: 'Erreur lors de la comparaison sectorielle.' });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Valorisation automatique (scénario de base) : note publique + feuilles admin
+// ---------------------------------------------------------------------------
+
+/** GET /api/valuation/:symbol/score — public. Les notes sur 100, jamais les valeurs. */
+export async function getScore(req: AuthenticatedRequest, res: Response) {
+  try {
+    return res.json({ success: true, data: await getValuationScore(req.params.symbol) });
+  } catch (error) {
+    log.error('valuation.getScore', error);
+    return res.status(500).json({ success: false, message: 'Erreur lors du chargement de la note de valorisation.' });
+  }
+}
+
+/**
+ * GET /api/valuation/:symbol/sheet — abonnés. La feuille de calcul publiée, ouverte
+ * depuis la ligne de valorisation du score de confiance.
+ */
+export async function getSheet(req: AuthenticatedRequest, res: Response) {
+  try {
+    if (!(await hasValuationAccess(req.user?.id ?? req.user?._id))) {
+      return res.status(403).json({ success: false, code: 'PREMIUM_REQUIRED', message: 'La feuille de valorisation est réservée aux abonnés.' });
+    }
+    const sheet = await getPublishedSheet(req.params.symbol);
+    if (!sheet) return res.status(404).json({ success: false, message: `Action ${req.params.symbol} introuvable.` });
+    return res.json({ success: true, data: sheet, disclaimer: VALUATION_DISCLAIMER });
+  } catch (error) {
+    log.error('valuation.getSheet', error);
+    return res.status(500).json({ success: false, message: 'Erreur lors du chargement de la feuille de valorisation.' });
+  }
+}
+
+/** GET /api/valuation/admin/overview — admin. Un rang par titre. */
+export async function getAutoOverview(_req: AuthenticatedRequest, res: Response) {
+  try {
+    return res.json({ success: true, data: await listAutoOverview() });
+  } catch (error) {
+    log.error('valuation.getAutoOverview', error);
+    return res.status(500).json({ success: false, message: 'Erreur lors du chargement des valorisations.' });
+  }
+}
+
+/** GET /api/valuation/admin/:symbol/auto — admin. Données d'entrée + dernier calcul archivé. */
+export async function getAuto(req: AuthenticatedRequest, res: Response) {
+  try {
+    const inputs = await getAutoValuationInputs(req.params.symbol);
+    if (!inputs) return res.status(404).json({ success: false, message: `Action ${req.params.symbol} introuvable.` });
+    const run = await getLatestAutoRun(req.params.symbol);
+    return res.json({
+      success: true,
+      data: {
+        ...inputs,
+        run: run
+          ? { version: run.version, computedAt: run.created_at, priceAtRun: run.price_at_run, valuation: run.projection_snapshot }
+          : null,
+        marketMedians: await getMarketMedians()
+      }
+    });
+  } catch (error) {
+    log.error('valuation.getAuto', error);
+    return res.status(500).json({ success: false, message: 'Erreur lors du chargement de la feuille de calcul.' });
+  }
+}
+
+/** POST /api/valuation/admin/:symbol/auto — admin. Archive et publie le calcul. */
+export async function postAuto(req: AuthenticatedRequest, res: Response) {
+  try {
+    const run = await saveAutoRun(req.params.symbol, req.body ?? {}, req.user?.id ?? req.user?._id);
+    return res.status(201).json({ success: true, data: { version: run.version, computedAt: run.created_at } });
+  } catch (error) {
+    log.error('valuation.postAuto', error);
+    const message = error instanceof Error ? error.message : 'Erreur';
+    const client = /absente|absent|inconnue|autre titre/.test(message);
+    return res.status(client ? 400 : 500).json({ success: false, message: client ? message : "Erreur lors de l'enregistrement de la valorisation." });
+  }
+}
+
+/** PUT /api/valuation/admin/:symbol/interim — admin. Saisie d'une publication T1 / S1 / 9M. */
+export async function putInterim(req: AuthenticatedRequest, res: Response) {
+  try {
+    const saved = await upsertInterimStatement(req.params.symbol, req.body ?? {});
+    return res.json({ success: true, data: saved });
+  } catch (error) {
+    log.error('valuation.putInterim', error);
+    const message = error instanceof Error ? error.message : 'Erreur';
+    const client = /invalide|inconnue/.test(message);
+    return res.status(client ? 400 : 500).json({ success: false, message: client ? message : "Erreur lors de l'enregistrement de la publication." });
   }
 }

@@ -27,17 +27,15 @@ interface InvestorScoreProps {
 }
 
 function scoreColor(score: number): string {
-    if (score >= 75) return 'text-emerald-600';
-    if (score >= 50) return 'text-teal-600';
-    if (score >= 25) return 'text-amber-600';
-    return 'text-gray-500';
+    if (score >= 50) return 'text-navy-700';
+    if (score >= 25) return 'text-brand-700';
+    return 'text-slate-500';
 }
 
 function barColor(score: number): string {
-    if (score >= 75) return 'bg-emerald-500';
-    if (score >= 50) return 'bg-teal-500';
-    if (score >= 25) return 'bg-amber-500';
-    return 'bg-gray-400';
+    if (score >= 50) return 'bg-brand-500';
+    if (score >= 25) return 'bg-brand-400';
+    return 'bg-brand-200';
 }
 
 export default function InvestorScore({ score: scoreProp, enabled = true }: InvestorScoreProps) {
@@ -56,9 +54,9 @@ export default function InvestorScore({ score: scoreProp, enabled = true }: Inve
     if (!score) {
         if (isLoading) {
             return (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 animate-pulse">
-                    <div className="h-5 w-40 bg-gray-100 rounded mb-4" />
-                    <div className="h-16 bg-gray-100 rounded" />
+                <div className="py-6 animate-pulse">
+                    <div className="h-5 w-40 bg-navy-700/[0.06] rounded mb-4" />
+                    <div className="h-16 bg-navy-700/[0.06] rounded" />
                 </div>
             );
         }
@@ -66,56 +64,53 @@ export default function InvestorScore({ score: scoreProp, enabled = true }: Inve
     }
 
     return (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            {/* Header */}
-            <div className="bg-gradient-to-r from-teal-600 to-emerald-700 px-6 py-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                        <Gauge className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                        <h3 className="font-semibold text-white">Score Investisseur</h3>
-                        <p className="text-white/70 text-sm">Bons comportements, pas gains rapides</p>
-                    </div>
+        <section className="py-6">
+            <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 bg-navy-700 rounded-lg flex items-center justify-center">
+                    <Gauge className="w-4 h-4 text-brand-400" aria-hidden="true" />
+                </div>
+                <div>
+                    <h3 className="font-extrabold text-navy-700">Score Investisseur</h3>
+                    <p className="text-slate-500 text-xs">Bons comportements, pas gains rapides</p>
                 </div>
             </div>
 
-            <div className="p-6">
+            <div>
                 {/* Score principal */}
                 <div className="flex items-end gap-3">
-                    <div className={`text-4xl font-bold ${scoreColor(score.total)}`}>{score.total}</div>
-                    <div className="text-gray-400 text-lg font-medium mb-1">/100</div>
+                    <div className={`text-4xl font-extrabold tabular-nums ${scoreColor(score.total)}`}>{score.total}</div>
+                    <div className="text-slate-400 text-lg font-medium mb-1">/100</div>
                     {score.percentile != null && (
-                        <span className="ml-auto mb-1 inline-flex items-center px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full text-xs font-semibold">
+                        <span className="ml-auto mb-1 inline-flex items-center px-2.5 py-1 bg-brand-50 text-brand-800 rounded-full text-xs font-bold">
                             Top {score.percentile}%
                         </span>
                     )}
                 </div>
-                {score.summary && <p className="text-sm text-gray-500 mt-1">{score.summary}</p>}
+                {score.summary && <p className="text-sm text-slate-500 mt-1">{score.summary}</p>}
 
                 {/* Décomposition des 5 composantes */}
                 <div className="mt-5 space-y-3">
                     {score.components.map((c) => (
                         <div key={c.key}>
                             <div className="flex items-center justify-between text-sm mb-1">
-                                <span className="flex items-center gap-1.5 text-gray-700">
-                                    {!c.available && <Lock className="w-3 h-3 text-gray-400" />}
+                                <span className="flex items-center gap-1.5 text-slate-700">
+                                    {!c.available && <Lock className="w-3 h-3 text-slate-400" />}
                                     {c.label}
-                                    <span className="text-gray-400 text-xs">· {Math.round(c.weight * 100)}%</span>
+                                    <span className="text-slate-400 text-xs">· {Math.round(c.weight * 100)}%</span>
                                 </span>
-                                <span className={`font-semibold ${c.available ? 'text-gray-900' : 'text-gray-400'}`}>
+                                <span className={`font-semibold ${c.available ? 'text-navy-700' : 'text-slate-400'}`}>
                                     {c.available ? c.score : '—'}
                                 </span>
                             </div>
-                            <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+                            <div className="h-1.5 w-full bg-navy-700/[0.06] rounded-full overflow-hidden">
                                 <div
-                                    className={`h-full rounded-full transition-all ${c.available ? barColor(c.score) : 'bg-gray-200'}`}
+                                    className={`h-full rounded-full transition-all ${c.available ? barColor(c.score) : 'bg-navy-700/10'}`}
                                     style={{ width: c.available ? `${c.score}%` : '0%' }}
                                 />
                             </div>
                             {/* Action concrète pour progresser */}
                             {c.score < 100 && (
-                                <p className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+                                <p className="flex items-center gap-1 text-xs text-slate-400 mt-1">
                                     <ChevronRight className="w-3 h-3" />
                                     {c.action}
                                 </p>
@@ -124,6 +119,6 @@ export default function InvestorScore({ score: scoreProp, enabled = true }: Inve
                     ))}
                 </div>
             </div>
-        </div>
+        </section>
     );
 }

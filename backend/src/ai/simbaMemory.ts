@@ -11,6 +11,7 @@
 
 import { log } from '../config/logger';
 import { prisma } from '../config/database';
+import { compactHistory } from './tokenBudget';
 
 export type SimbaKind = 'analyst' | 'portfolio' | 'tutor';
 
@@ -21,8 +22,7 @@ export interface StoredMessage {
   messageId?: string;  // id utilisé pour le feedback 👍/👎
 }
 
-const MAX_STORED = 40;       // messages conservés par conversation
-const PROMPT_HISTORY = 12;   // messages réinjectés dans le prompt
+const MAX_STORED = 40;       // messages conservés par conversation (affichés à l'utilisateur)
 
 export function normalizeKey(key: string): string {
   return key.trim().slice(0, 120) || 'default';
@@ -35,9 +35,9 @@ export async function loadConversation(userId: string, kind: SimbaKind, key: str
   return Array.isArray(row?.messages) ? (row!.messages as unknown as StoredMessage[]) : [];
 }
 
-/** Historique à réinjecter dans le prompt (format chat completions). */
+/** Historique réinjecté dans le prompt : 3 derniers échanges, réponses anciennes abrégées (tokenBudget). */
 export function toPromptHistory(messages: StoredMessage[]): { role: 'user' | 'assistant'; content: string }[] {
-  return messages.slice(-PROMPT_HISTORY).map((m) => ({ role: m.role, content: m.content }));
+  return compactHistory(messages.map((m) => ({ role: m.role, content: m.content })));
 }
 
 /** Ajoute un échange question/réponse. Ne bloque jamais la réponse en cas d'erreur. */

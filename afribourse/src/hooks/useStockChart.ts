@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createChart,
   IChartApi,
@@ -25,23 +25,27 @@ import {
   type DrawingStyle, type FibGroupData,
 } from '../utils/drawingTools';
 import {
-  buildComposite, childOptions, isFibComposite, colorForRatio, FIB_EXTENSION_RATIOS,
-  type FibCompositeType, type FibPoint, type FibConverters,
+  colorForRatio, FIB_EXTENSION_RATIOS,
+  type FibPoint, type FibConverters,
 } from '../utils/fibonacciTools';
 import {
-  calculateSMA, calculateEMA, calculateBollingerBands,
-  calculateRSI,
-  calculateStochastic, calculateWilliamsR, calculateCCI,
-  calculateROC, calculateMFI, calculateAroon,
-  calculateATR, calculateADX, calculateOBV, calculateVWAP,
-  calculateIchimoku, calculatePivotPoints,
-} from '../utils/indicators';
+  buildCompositeChildren, isComposite, anchorToolFor, anchorOptionsFor,
+  type CompositeType, type CompositeBar,
+} from '../utils/compositeTools';
+import { ARROW_MARKS } from '../utils/drawingTools';
+import {
+  INDICATOR_BY_ID, OSCILLATOR_IDS, resolveParams, computeIndicator, type IndicatorParams,
+} from '../utils/indicatorRegistry';
 
 interface UseStockChartProps {
   chartType: ChartType;
   theme: 'light' | 'dark';
   data: OHLCVData[];
   indicators?: string[]; // Liste des indicateurs actifs
+  /** Réglages de l'utilisateur par indicateur (périodes, seuils…) ; absents = valeurs par défaut */
+  indicatorSettings?: Record<string, IndicatorParams>;
+  /** Ignorer les séances sans échange dans les calculs (réalité d'un marché peu liquide) */
+  skipIdleSessions?: boolean;
   /** Nombre de bougies visibles par défaut à l'ouverture (undefined = fitContent).
    *  L'utilisateur peut toujours scroller/dézoomer pour voir tout l'historique. */
   defaultVisibleBars?: number;
@@ -52,77 +56,82 @@ interface UseStockChartProps {
   symbol?: string;
   /** Désactive les raccourcis clavier (quand une modale a le focus) */
   disableShortcuts?: boolean;
+  /** Repères posés sur la série principale (dividendes : A = annonce, D = détachement).
+   *  `time` doit être exactement celui d'une bougie affichée. */
+  markers?: ChartMarker[];
+}
+
+/** Repère sur une bougie (sous-ensemble de SeriesMarker de lightweight-charts) */
+export interface ChartMarker {
+  time: string | number;
+  position: 'aboveBar' | 'belowBar' | 'inBar';
+  shape: 'circle' | 'square' | 'arrowUp' | 'arrowDown';
+  color: string;
+  text?: string;
+  id?: string;
 }
 
 /** Tracé finalisé présent sur le graphique */
 export interface DrawingInfo {
   id: string;
   toolType: string;
+  /** Panneau du tracé : graphique des cours ou panneau d'indicateurs */
+  pane?: 'main' | 'osc';
 }
 
 // Couleurs AfriBourse (constante hors du hook)
 const CHART_COLORS: ChartColors = {
-  upColor: '#10b981', // vert pour hausse
-  downColor: '#ef4444', // rouge pour baisse
-  wickUpColor: '#10b981',
-  wickDownColor: '#ef4444',
-  borderUpColor: '#10b981',
-  borderDownColor: '#ef4444',
+  upColor: '#059669', // vert hausse (assez profond pour le fond clair)
+  downColor: '#DC2626', // rouge baisse
+  wickUpColor: '#059669',
+  wickDownColor: '#DC2626',
+  borderUpColor: '#059669',
+  borderDownColor: '#DC2626',
 };
 
 export const useStockChart = ({
-  chartType, theme, data, indicators, defaultVisibleBars, isIntraday, symbol, disableShortcuts,
+  chartType, theme, data, indicators, defaultVisibleBars, isIntraday, symbol, disableShortcuts, markers,
+  indicatorSettings, skipIdleSessions = true,
 }: UseStockChartProps) => {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const oscillatorContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const oscillatorChartRef = useRef<IChartApi | null>(null);
   const syncingRef = useRef(false);
+  /** Jusqu'à cet instant, le panneau inférieur ne pilote pas les cours (séries tout juste recréées) */
+  const oscSyncMutedUntilRef = useRef(0);
   const seriesRef = useRef<ISeriesApi<any> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
 
-  // IDs des indicateurs qui vont dans le panneau oscillateur (séparé)
-  const OSCILLATOR_IDS = ['rsi', 'stoch', 'willr', 'cci', 'roc', 'mfi', 'aroon', 'atr', 'adx', 'obv'];
+  // Indicateurs du panneau inférieur : voir le registre (pane: 'osc')
   const hasOscillator = !!(indicators?.some(id => OSCILLATOR_IDS.includes(id)));
+  /** Jeu d'oscillateurs affiché (« rsi+mfi »), '' si le panneau est vide */
+  const oscKeyOf = (ids?: string[]) => OSCILLATOR_IDS.filter(id => ids?.includes(id)).join('+');
+  /** Jeu dont les tracés sont actuellement posés sur le panneau d'indicateurs */
+  const oscKeyRef = useRef('');
+  /** Tracés des jeux d'oscillateurs non affichés (JSON exportLineTools par jeu) */
+  const oscStoreRef = useRef<Record<string, string>>({});
 
-  // Refs pour les indicateurs techniques
-  const ma20SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const ma50SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const ma200SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const ema12SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const bbUpperSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const bbMiddleSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const bbLowerSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-
-  // Tendance & Volume — nouveaux indicateurs
-  const atrSeriesRef    = useRef<ISeriesApi<'Line'> | null>(null);
-  const adxPlusRef      = useRef<ISeriesApi<'Line'> | null>(null);
-  const adxMinusRef     = useRef<ISeriesApi<'Line'> | null>(null);
-  const adxLineRef      = useRef<ISeriesApi<'Line'> | null>(null);
-  const obvSeriesRef    = useRef<ISeriesApi<'Line'> | null>(null);
-  const vwapSeriesRef   = useRef<ISeriesApi<'Line'> | null>(null);
-  const ichTenkanRef    = useRef<ISeriesApi<'Line'> | null>(null);
-  const ichKijunRef     = useRef<ISeriesApi<'Line'> | null>(null);
-  const ichSpanARef     = useRef<ISeriesApi<'Line'> | null>(null);
-  const ichSpanBRef     = useRef<ISeriesApi<'Line'> | null>(null);
-  const ichChikouRef    = useRef<ISeriesApi<'Line'> | null>(null);
-  const pivotPRef       = useRef<ISeriesApi<'Line'> | null>(null);
-  const pivotR1Ref      = useRef<ISeriesApi<'Line'> | null>(null);
-  const pivotR2Ref      = useRef<ISeriesApi<'Line'> | null>(null);
-  const pivotS1Ref      = useRef<ISeriesApi<'Line'> | null>(null);
-  const pivotS2Ref      = useRef<ISeriesApi<'Line'> | null>(null);
-
-  const rsiSeriesRef    = useRef<ISeriesApi<'Line'> | null>(null);
-
-  // Oscillateurs (pane inférieur — priceScaleId séparé)
-  const stochKSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const stochDSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const willrSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const cciSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const rocSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const mfiSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const aroonUpSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const aroonDownSeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  /** Séries affichées par indicateur (id → panneau, séries par sortie, lignes de niveau) */
+  const renderedIndicatorsRef = useRef<Map<string, {
+    pane: 'price' | 'osc' | 'volume';
+    series: Map<string, ISeriesApi<any>>;
+    priceLines: any[];
+    /** Valeurs calculées par sortie, indexées par date : lues par la légende */
+    values: Map<string, Map<string, number>>;
+  }>>(new Map());
+  /** Incrémenté après chaque calcul : la légende relit alors les valeurs */
+  const [indicatorVersion, setIndicatorVersion] = useState(0);
+  /**
+   * Plage de la bande du premier oscillateur. Avec plusieurs oscillateurs empilés, l'axe de droite
+   * ne gradue que cette bande (sinon il afficherait des valeurs fausses en face des autres).
+   */
+  const oscAxisRangeRef = useRef<{ min: number; max: number } | null>(null);
+  const formatOscPrice = (price: number) => {
+    const r = oscAxisRangeRef.current;
+    if (r && (price < r.min || price > r.max)) return '';
+    return price.toFixed(2);
+  };
 
   const [isReady, setIsReady] = useState(false);
 
@@ -158,6 +167,10 @@ export const useStockChart = ({
   const [drawings, setDrawings] = useState<DrawingInfo[]>([]);
   /** Outil actuellement armé (en attente de clics), null = curseur */
   const [activeTool, setActiveTool] = useState<string | null>(null);
+  const activeToolRef = useRef(activeTool);
+  activeToolRef.current = activeTool;
+  /** Version stable de pruneUnfinished pour les écouteurs DOM posés une fois */
+  const pruneUnfinishedRef = useRef<(only?: 'main' | 'osc') => void>(() => {});
   /** Mode continu : réarme le même outil après chaque tracé terminé */
   const [continuousMode, setContinuousMode] = useState(false);
   const continuousModeRef = useRef(continuousMode);
@@ -169,7 +182,7 @@ export const useStockChart = ({
   /** Composites Fibonacci : idAncre → { type, idsEnfants } */
   const fibGroupsRef = useRef<Map<string, FibGroupData>>(new Map());
   /** Composite en attente de son ancre (l'utilisateur est en train de la poser) */
-  const pendingCompositeRef = useRef<FibCompositeType | null>(null);
+  const pendingCompositeRef = useRef<CompositeType | null>(null);
   /** Pile d'états (JSON exportLineTools) pour l'annulation */
   const historyRef = useRef<string[]>([stringifySnapshot(EMPTY_SNAPSHOT)]);
   const [canUndo, setCanUndo] = useState(false);
@@ -236,17 +249,18 @@ export const useStockChart = ({
     const isDark = theme === 'dark';
     return {
       layout: {
-        background: { type: ColorType.Solid, color: isDark ? '#1f2937' : '#ffffff' },
-        textColor: isDark ? '#9ca3af' : '#6b7280',
+        background: { type: ColorType.Solid, color: isDark ? '#1f2937' : '#F9FAFB' }, // clair = fond de la page
+        textColor: isDark ? '#9ca3af' : '#64748B',
         fontFamily: 'Inter, system-ui, sans-serif',
       },
       grid: {
+        // Clair : pas de lignes verticales, repères horizontaux très discrets
         vertLines: {
-          color: isDark ? '#374151' : '#f1f5f9',
+          color: isDark ? '#374151' : 'rgba(11,55,92,0)',
           style: 1,
         },
         horzLines: {
-          color: isDark ? '#374151' : '#f1f5f9',
+          color: isDark ? '#374151' : 'rgba(11,55,92,0.06)',
           style: 1,
         },
       },
@@ -254,24 +268,28 @@ export const useStockChart = ({
         mode: CrosshairMode.Normal,
         vertLine: {
           width: 1 as const,
-          color: isDark ? '#6b7280' : '#94a3b8',
+          color: isDark ? '#6b7280' : 'rgba(11,55,92,0.45)',
           style: 3 as const,
+          labelBackgroundColor: isDark ? '#374151' : '#0B375C',
         },
         horzLine: {
           width: 1 as const,
-          color: isDark ? '#6b7280' : '#94a3b8',
+          color: isDark ? '#6b7280' : 'rgba(11,55,92,0.45)',
           style: 3 as const,
+          labelBackgroundColor: isDark ? '#374151' : '#0B375C',
         },
       },
       rightPriceScale: {
-        borderColor: isDark ? '#374151' : '#e2e8f0',
+        borderColor: isDark ? '#374151' : 'rgba(11,55,92,0.12)',
+        // Le volume occupe le dernier cinquième : les bougies s'arrêtent au-dessus
         scaleMargins: {
-          top: 0.05,
-          bottom: 0.05,
+          top: 0.08,
+          bottom: 0.22,
         },
       },
       timeScale: {
-        borderColor: isDark ? '#374151' : '#e2e8f0',
+        borderColor: isDark ? '#374151' : 'rgba(11,55,92,0.12)',
+        rightOffset: 4, // un peu d'air après la dernière bougie
         timeVisible: !!isIntraday, // heure affichée uniquement pour les bougies intraday
         secondsVisible: false,
         // Empêche les bougies intraday de s'écraser en traits d'un pixel quand
@@ -375,7 +393,7 @@ export const useStockChart = ({
     const chart = createChart(chartContainerRef.current, {
       ...getChartOptions(),
       width: chartContainerRef.current.clientWidth,
-      height: 500,
+      height: chartContainerRef.current.clientHeight || 500,
     });
 
     chartRef.current = chart;
@@ -388,10 +406,10 @@ export const useStockChart = ({
       const oscChart = createChart(oscillatorContainerRef.current, {
         ...oscOpts,
         width: chartContainerRef.current.clientWidth,
-        height: 150,
+        height: oscillatorContainerRef.current.clientHeight || 150,
         localization: {
           locale: 'fr-FR',
-          priceFormatter: (price: number) => price.toFixed(2),
+          priceFormatter: formatOscPrice,
         },
         rightPriceScale: {
           borderColor: isDark ? '#374151' : '#e2e8f0',
@@ -412,7 +430,9 @@ export const useStockChart = ({
         syncingRef.current = false;
       });
       oscChart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-        if (syncingRef.current || !range) return;
+        // Après une création de séries, la première plage du panneau est sa vue par défaut :
+        // elle ne doit pas déplacer le graphique des cours
+        if (syncingRef.current || !range || performance.now() < oscSyncMutedUntilRef.current) return;
         syncingRef.current = true;
         chart.timeScale().setVisibleLogicalRange(range);
         syncingRef.current = false;
@@ -420,24 +440,34 @@ export const useStockChart = ({
     }
 
     // ResizeObserver : couvre le premier rendu (clientWidth peut être 0) + tous les redimensionnements
+    // Largeur ET hauteur suivent leur conteneur : la hauteur change en plein écran et
+    // quand l'utilisateur déplace la séparation entre les cours et les indicateurs.
     const resizeObserver = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry || !chartRef.current) return;
-      const width = entry.contentRect.width;
-      if (width > 0) {
-        chartRef.current.applyOptions({ width });
-        oscillatorChartRef.current?.applyOptions({ width });
-        // Zoom par défaut uniquement au premier passage largeur 0 → >0.
-        // Les resizes suivants préservent le zoom/scroll de l'utilisateur.
-        if (!hasInitialZoomRef.current) {
-          hasInitialZoomRef.current = true;
-          applyDefaultZoomRef.current();
+      for (const entry of entries) {
+        const width = Math.floor(entry.contentRect.width);
+        const height = Math.floor(entry.contentRect.height);
+        if (entry.target === chartContainerRef.current && chartRef.current) {
+          if (width > 0) {
+            chartRef.current.applyOptions(height > 0 ? { width, height } : { width });
+            oscillatorChartRef.current?.applyOptions({ width });
+            // Zoom par défaut uniquement au premier passage largeur 0 → >0.
+            // Les resizes suivants préservent le zoom/scroll de l'utilisateur.
+            if (!hasInitialZoomRef.current) {
+              hasInitialZoomRef.current = true;
+              applyDefaultZoomRef.current();
+            }
+          }
+        } else if (entry.target === oscillatorContainerRef.current && oscillatorChartRef.current) {
+          if (width > 0 && height > 0) oscillatorChartRef.current.applyOptions({ width, height });
         }
       }
     });
 
     if (chartContainerRef.current) {
       resizeObserver.observe(chartContainerRef.current);
+    }
+    if (oscillatorContainerRef.current) {
+      resizeObserver.observe(oscillatorContainerRef.current);
     }
 
     // Plein écran : petit délai pour laisser le DOM se stabiliser
@@ -540,17 +570,13 @@ export const useStockChart = ({
           chartRef.current.removeSeries(volumeSeriesRef.current);
           volumeSeriesRef.current = null;
         }
-        // Supprimer les indicateurs overlay du chart PRINCIPAL (recréés par l'effet indicateurs)
-        for (const ref of [
-          ma20SeriesRef, ma50SeriesRef, ma200SeriesRef, ema12SeriesRef,
-          bbUpperSeriesRef, bbMiddleSeriesRef, bbLowerSeriesRef,
-          vwapSeriesRef,
-          ichTenkanRef, ichKijunRef, ichSpanARef, ichSpanBRef, ichChikouRef,
-          pivotPRef, pivotR1Ref, pivotR2Ref, pivotS1Ref, pivotS2Ref,
-        ]) {
-          if (ref.current) { chartRef.current.removeSeries(ref.current); ref.current = null; }
+        // Supprimer les indicateurs du graphique PRINCIPAL (recréés par l'effet indicateurs,
+        // qui dépend du type de graphique). Les oscillateurs sont sur l'autre graphique.
+        for (const [id, r] of Array.from(renderedIndicatorsRef.current.entries())) {
+          if (r.pane === 'osc') continue;
+          r.series.forEach(sr => { try { chartRef.current?.removeSeries(sr); } catch { /* déjà retirée */ } });
+          renderedIndicatorsRef.current.delete(id);
         }
-        // Les oscillateurs sont sur oscillatorChartRef → pas besoin de les supprimer ici
 
         let mainSeries: ISeriesApi<any>;
         switch (chartType) {
@@ -595,59 +621,7 @@ export const useStockChart = ({
           volumeSeriesRef.current.setData(convertVolumeData() as any);
         }
 
-        // Mettre à jour les indicateurs actifs avec les nouvelles données
-        const chartData = data.map(d => ({ time: d.time, close: d.close }));
-        const ohlcvData = data.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close, volume: d.volume }));
-        if (ma20SeriesRef.current)  ma20SeriesRef.current.setData(calculateSMA(chartData, 20) as any);
-        if (ma50SeriesRef.current)  ma50SeriesRef.current.setData(calculateSMA(chartData, 50) as any);
-        if (ma200SeriesRef.current) ma200SeriesRef.current.setData(calculateSMA(chartData, 200) as any);
-        if (ema12SeriesRef.current) ema12SeriesRef.current.setData(calculateEMA(chartData, 12) as any);
-        if (bbUpperSeriesRef.current || bbMiddleSeriesRef.current || bbLowerSeriesRef.current) {
-          const bbData = calculateBollingerBands(chartData, 20, 2);
-          if (bbUpperSeriesRef.current)  bbUpperSeriesRef.current.setData(bbData.upper as any);
-          if (bbMiddleSeriesRef.current) bbMiddleSeriesRef.current.setData(bbData.middle as any);
-          if (bbLowerSeriesRef.current)  bbLowerSeriesRef.current.setData(bbData.lower as any);
-        }
-        if (stochKSeriesRef.current || stochDSeriesRef.current) {
-          const stochData = calculateStochastic(ohlcvData);
-          if (stochKSeriesRef.current) stochKSeriesRef.current.setData(stochData.k as any);
-          if (stochDSeriesRef.current) stochDSeriesRef.current.setData(stochData.d as any);
-        }
-        if (willrSeriesRef.current) willrSeriesRef.current.setData(calculateWilliamsR(ohlcvData) as any);
-        if (cciSeriesRef.current)   cciSeriesRef.current.setData(calculateCCI(ohlcvData) as any);
-        if (rocSeriesRef.current)   rocSeriesRef.current.setData(calculateROC(chartData) as any);
-        if (mfiSeriesRef.current)   mfiSeriesRef.current.setData(calculateMFI(ohlcvData) as any);
-        if (aroonUpSeriesRef.current || aroonDownSeriesRef.current) {
-          const aroonData = calculateAroon(ohlcvData);
-          if (aroonUpSeriesRef.current)   aroonUpSeriesRef.current.setData(aroonData.up as any);
-          if (aroonDownSeriesRef.current) aroonDownSeriesRef.current.setData(aroonData.down as any);
-        }
-        if (rsiSeriesRef.current)  rsiSeriesRef.current.setData(calculateRSI(chartData) as any);
-        if (atrSeriesRef.current)  atrSeriesRef.current.setData(calculateATR(ohlcvData) as any);
-        if (adxPlusRef.current || adxMinusRef.current || adxLineRef.current) {
-          const adxData = calculateADX(ohlcvData);
-          if (adxPlusRef.current)  adxPlusRef.current.setData(adxData.diPlus as any);
-          if (adxMinusRef.current) adxMinusRef.current.setData(adxData.diMinus as any);
-          if (adxLineRef.current)  adxLineRef.current.setData(adxData.adx as any);
-        }
-        if (obvSeriesRef.current)  obvSeriesRef.current.setData(calculateOBV(ohlcvData) as any);
-        if (vwapSeriesRef.current) vwapSeriesRef.current.setData(calculateVWAP(ohlcvData) as any);
-        if (ichTenkanRef.current || ichKijunRef.current) {
-          const ich = calculateIchimoku(ohlcvData);
-          if (ichTenkanRef.current)  ichTenkanRef.current.setData(ich.tenkan as any);
-          if (ichKijunRef.current)   ichKijunRef.current.setData(ich.kijun as any);
-          if (ichSpanARef.current)   ichSpanARef.current.setData(ich.spanA as any);
-          if (ichSpanBRef.current)   ichSpanBRef.current.setData(ich.spanB as any);
-          if (ichChikouRef.current)  ichChikouRef.current.setData(ich.chikou as any);
-        }
-        if (pivotPRef.current || pivotR1Ref.current) {
-          const pvt = calculatePivotPoints(ohlcvData);
-          if (pivotPRef.current)  pivotPRef.current.setData(pvt.p as any);
-          if (pivotR1Ref.current) pivotR1Ref.current.setData(pvt.r1 as any);
-          if (pivotR2Ref.current) pivotR2Ref.current.setData(pvt.r2 as any);
-          if (pivotS1Ref.current) pivotS1Ref.current.setData(pvt.s1 as any);
-          if (pivotS2Ref.current) pivotS2Ref.current.setData(pvt.s2 as any);
-        }
+        // Les indicateurs sont recalculés par leur propre effet (dépend de dataKey)
       }
 
       // Zoom par défaut après mise à jour des données (65 dernières bougies en 1J
@@ -663,6 +637,25 @@ export const useStockChart = ({
     }
   }, [chartType, dataKey, isReady]);
 
+  // Repères (dividendes) : la série principale est recréée à chaque changement de type et
+  // reçoit de nouvelles données au changement d'unité de temps → on les repose à chaque fois.
+  // Déclaré APRÈS l'effet des données : il s'exécute donc sur la série à jour.
+  const markersKey = JSON.stringify(markers ?? []);
+  useEffect(() => {
+    const series = seriesRef.current as any;
+    if (!isReady || !series?.setMarkers) return;
+    try {
+      // La librairie exige un tableau trié par temps croissant
+      const sorted = [...(markers ?? [])].sort((a, b) =>
+        typeof a.time === 'number' && typeof b.time === 'number'
+          ? a.time - b.time
+          : String(a.time).localeCompare(String(b.time)));
+      series.setMarkers(sorted);
+    } catch (e) {
+      console.warn('[markers]', e);
+    }
+  }, [markersKey, isReady, chartType, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Mise à jour du thème
   useEffect(() => {
     if (!isReady || !chartRef.current) return;
@@ -676,7 +669,7 @@ export const useStockChart = ({
         ...oscOpts,
         localization: {
           locale: 'fr-FR',
-          priceFormatter: (price: number) => price.toFixed(2),
+          priceFormatter: formatOscPrice,
         },
         rightPriceScale: {
           borderColor: isDark ? '#374151' : '#e2e8f0',
@@ -691,368 +684,154 @@ export const useStockChart = ({
     }
   }, [theme, isReady, isIntraday]); // isIntraday : bascule timeVisible + format des ticks
 
-  // Gestion des indicateurs techniques
+  // ── Indicateurs techniques (définis dans utils/indicatorRegistry.ts) ──────
+  // Clés de dépendance : la liste, les réglages, et la dernière clôture (mise à jour en séance)
+  const indicatorsKey = (indicators ?? []).join(',');
+  const indicatorSettingsKey = JSON.stringify(indicatorSettings ?? {});
+  const lastCloseKey = data.length > 0 ? data[data.length - 1].close : 0;
+
   useEffect(() => {
-    if (!isReady || !chartRef.current || !data || data.length === 0) {
-      console.log('useStockChart: Skipping indicators - chart not ready or no data');
-      return;
-    }
+    if (!isReady || !chartRef.current || !data || data.length === 0) return;
 
-    console.log('useStockChart: Managing indicators', indicators);
     const chartApi = chartRef.current as any;
-    const chartData = data.map(d => ({ time: d.time, close: d.close }));
-
-    // MA20 - Moyenne Mobile 20 périodes
-    if (indicators?.includes('ma20')) {
-      if (!ma20SeriesRef.current) {
-        console.log('useStockChart: Adding MA20 indicator');
-        const ma20Series = chartApi.addLineSeries({
-          color: '#2962FF',
-          lineWidth: 2,
-          title: 'MA 20',
-          lastValueVisible: false,
-          priceLineVisible: false,
-        });
-        const ma20Data = calculateSMA(chartData, 20);
-        ma20Series.setData(ma20Data);
-        ma20SeriesRef.current = ma20Series;
-      }
-    } else if (ma20SeriesRef.current) {
-      console.log('useStockChart: Removing MA20 indicator');
-      chartRef.current.removeSeries(ma20SeriesRef.current);
-      ma20SeriesRef.current = null;
-    }
-
-    // MA50 - Moyenne Mobile 50 périodes
-    if (indicators?.includes('ma50')) {
-      if (!ma50SeriesRef.current) {
-        console.log('useStockChart: Adding MA50 indicator');
-        const ma50Series = chartApi.addLineSeries({
-          color: '#F23645',
-          lineWidth: 2,
-          title: 'MA 50',
-          lastValueVisible: false,
-          priceLineVisible: false,
-        });
-        const ma50Data = calculateSMA(chartData, 50);
-        ma50Series.setData(ma50Data);
-        ma50SeriesRef.current = ma50Series;
-      }
-    } else if (ma50SeriesRef.current) {
-      console.log('useStockChart: Removing MA50 indicator');
-      chartRef.current.removeSeries(ma50SeriesRef.current);
-      ma50SeriesRef.current = null;
-    }
-
-    // MA200 - Moyenne Mobile 200 périodes
-    if (indicators?.includes('ma200')) {
-      if (!ma200SeriesRef.current) {
-        console.log('useStockChart: Adding MA200 indicator');
-        const ma200Series = chartApi.addLineSeries({
-          color: '#9C27B0',
-          lineWidth: 2,
-          title: 'MA 200',
-          lastValueVisible: false,
-          priceLineVisible: false,
-        });
-        const ma200Data = calculateSMA(chartData, 200);
-        ma200Series.setData(ma200Data);
-        ma200SeriesRef.current = ma200Series;
-      }
-    } else if (ma200SeriesRef.current) {
-      console.log('useStockChart: Removing MA200 indicator');
-      chartRef.current.removeSeries(ma200SeriesRef.current);
-      ma200SeriesRef.current = null;
-    }
-
-    // EMA12 - Moyenne Mobile Exponentielle 12 périodes
-    if (indicators?.includes('ema12')) {
-      if (!ema12SeriesRef.current) {
-        console.log('useStockChart: Adding EMA12 indicator');
-        const ema12Series = chartApi.addLineSeries({
-          color: '#FF6D00',
-          lineWidth: 2,
-          title: 'EMA 12',
-          lastValueVisible: false,
-          priceLineVisible: false,
-        });
-        const ema12Data = calculateEMA(chartData, 12);
-        ema12Series.setData(ema12Data);
-        ema12SeriesRef.current = ema12Series;
-      }
-    } else if (ema12SeriesRef.current) {
-      console.log('useStockChart: Removing EMA12 indicator');
-      chartRef.current.removeSeries(ema12SeriesRef.current);
-      ema12SeriesRef.current = null;
-    }
-
-    // Bollinger Bands - 3 lignes (supérieure, moyenne, inférieure)
-    if (indicators?.includes('bb')) {
-      if (!bbUpperSeriesRef.current) {
-        console.log('useStockChart: Adding Bollinger Bands');
-        const bbData = calculateBollingerBands(chartData, 20, 2);
-
-        const bbUpperSeries = chartApi.addLineSeries({
-          color: '#787B86',
-          lineWidth: 1,
-          lineStyle: 2, // dashed
-          title: 'BB Upper',
-          lastValueVisible: false,
-          priceLineVisible: false,
-        });
-        bbUpperSeries.setData(bbData.upper);
-        bbUpperSeriesRef.current = bbUpperSeries;
-
-        const bbMiddleSeries = chartApi.addLineSeries({
-          color: '#787B86',
-          lineWidth: 1,
-          title: 'BB Middle',
-          lastValueVisible: false,
-          priceLineVisible: false,
-        });
-        bbMiddleSeries.setData(bbData.middle);
-        bbMiddleSeriesRef.current = bbMiddleSeries;
-
-        const bbLowerSeries = chartApi.addLineSeries({
-          color: '#787B86',
-          lineWidth: 1,
-          lineStyle: 2, // dashed
-          title: 'BB Lower',
-          lastValueVisible: false,
-          priceLineVisible: false,
-        });
-        bbLowerSeries.setData(bbData.lower);
-        bbLowerSeriesRef.current = bbLowerSeries;
-      }
-    } else {
-      if (bbUpperSeriesRef.current) {
-        console.log('useStockChart: Removing Bollinger Bands');
-        chartRef.current.removeSeries(bbUpperSeriesRef.current);
-        bbUpperSeriesRef.current = null;
-      }
-      if (bbMiddleSeriesRef.current) {
-        chartRef.current.removeSeries(bbMiddleSeriesRef.current);
-        bbMiddleSeriesRef.current = null;
-      }
-      if (bbLowerSeriesRef.current) {
-        chartRef.current.removeSeries(bbLowerSeriesRef.current);
-        bbLowerSeriesRef.current = null;
-      }
-    }
-
-    // Données OHLCV complètes pour les oscillateurs
-    const ohlcvData = data.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close, volume: d.volume }));
-
-    // Raccourci vers le chart oscillateur
     const oscApi = oscillatorChartRef.current as any;
 
-    // Visibilité du time scale du chart principal :
-    // caché quand un oscillateur est actif (le panneau oscillateur montre le sien)
+    // Axe des dates du graphique principal masqué quand le panneau d'indicateurs est affiché
     chartRef.current.applyOptions({ timeScale: { ...(getChartOptions().timeScale as object), visible: !hasOscillator } });
 
-    // Helper : ajoute une ligne de référence horizontale (niveau)
-    const addRefLine = (series: ISeriesApi<any>, price: number, color: string, title = '') =>
-      (series as any).createPriceLine({ price, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: !!title, title });
-
-    // ── RSI ──────────────────────────────────────────────────────────────────
-    if (indicators?.includes('rsi')) {
-      if (!rsiSeriesRef.current && oscApi) {
-        const s = oscApi.addLineSeries({ color: '#9C27B0', lineWidth: 1, title: 'RSI 14', lastValueVisible: true, priceLineVisible: false });
-        s.setData(calculateRSI(chartData));
-        addRefLine(s, 70, '#ef4444', '70');
-        addRefLine(s, 50, '#9ca3af');
-        addRefLine(s, 30, '#10b981', '30');
-        rsiSeriesRef.current = s;
+    // ── Tracés du panneau d'indicateurs ──────────────────────────────────────
+    // Les tracés s'appuient sur la première série du panneau : on les met de côté
+    // (par jeu d'oscillateurs) AVANT de retirer une série, puis on pose ceux du
+    // nouveau jeu une fois les séries en place.
+    const nextOscKey = oscKeyOf(indicators);
+    const oscKeyChanged = nextOscKey !== oscKeyRef.current;
+    if (oscKeyChanged) {
+      cancelActiveDrawing();
+      if (oscKeyRef.current && oscillatorChartRef.current) {
+        const saved = serializeFinished('osc');
+        if (saved !== '[]') oscStoreRef.current[oscKeyRef.current] = saved;
+        else delete oscStoreRef.current[oscKeyRef.current];
+        (oscillatorChartRef.current as any).removeAllLineTools?.();
       }
-    } else if (rsiSeriesRef.current) {
-      oscillatorChartRef.current?.removeSeries(rsiSeriesRef.current); rsiSeriesRef.current = null;
     }
 
-    // ── Stochastique (%K et %D) ───────────────────────────────────────────────
-    if (indicators?.includes('stoch')) {
-      if (!stochKSeriesRef.current && oscApi) {
-        const stochData = calculateStochastic(ohlcvData);
-        const kSeries = oscApi.addLineSeries({ color: '#2962FF', lineWidth: 1, title: '%K', lastValueVisible: true, priceLineVisible: false });
-        kSeries.setData(stochData.k);
-        addRefLine(kSeries, 80, '#ef4444', '80');
-        addRefLine(kSeries, 50, '#9ca3af');
-        addRefLine(kSeries, 20, '#10b981', '20');
-        stochKSeriesRef.current = kSeries;
-        const dSeries = oscApi.addLineSeries({ color: '#FF6D00', lineWidth: 1, title: '%D', lastValueVisible: false, priceLineVisible: false });
-        dSeries.setData(stochData.d);
-        stochDSeriesRef.current = dSeries;
-      }
-    } else {
-      if (stochKSeriesRef.current) { oscillatorChartRef.current?.removeSeries(stochKSeriesRef.current); stochKSeriesRef.current = null; }
-      if (stochDSeriesRef.current) { oscillatorChartRef.current?.removeSeries(stochDSeriesRef.current); stochDSeriesRef.current = null; }
+    const rendered = renderedIndicatorsRef.current;
+    const wanted = (indicators ?? []).filter(id => INDICATOR_BY_ID[id]);
+    const apiFor = (pane: 'price' | 'osc' | 'volume') => (pane === 'osc' ? oscillatorChartRef.current : chartRef.current);
+
+    // 1. Retirer les indicateurs désactivés (les tracés du panneau inférieur ont été mis de côté ci-dessus)
+    // Quand le jeu d'oscillateurs change, ils sont tous recréés : chacun reçoit sa bande et son
+    // échelle selon son rang (le premier garde l'axe de droite, qui porte aussi les tracés du panneau).
+    for (const [id, r] of Array.from(rendered.entries())) {
+      if (wanted.includes(id) && !(oscKeyChanged && r.pane === 'osc')) continue;
+      const api = apiFor(r.pane);
+      r.series.forEach(sr => { try { api?.removeSeries(sr); } catch { /* déjà retirée */ } });
+      rendered.delete(id);
     }
 
-    // ── Williams %R ───────────────────────────────────────────────────────────
-    if (indicators?.includes('willr')) {
-      if (!willrSeriesRef.current && oscApi) {
-        const s = oscApi.addLineSeries({ color: '#9C27B0', lineWidth: 1, title: 'W%R', lastValueVisible: true, priceLineVisible: false });
-        s.setData(calculateWilliamsR(ohlcvData));
-        addRefLine(s, -20, '#ef4444', '-20');
-        addRefLine(s, -50, '#9ca3af');
-        addRefLine(s, -80, '#10b981', '-80');
-        willrSeriesRef.current = s;
+    // 2. Créer les séries manquantes, puis (re)calculer : données, réglages ou unité de temps ont pu changer
+    const bars = data.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close, volume: d.volume }));
+    // Les deux graphiques sont synchronisés par numéro de barre : dans le panneau inférieur, chaque
+    // série doit couvrir toutes les séances (points vides là où l'indicateur n'a pas de valeur),
+    // sinon un RSI 14 serait décalé de 14 barres par rapport aux cours.
+    const padToBars = (points: { time: string | number }[]) => {
+      const byTime = new Map(points.map(pt => [String(pt.time), pt]));
+      return bars.map(b => byTime.get(String(b.time)) ?? { time: b.time });
+    };
+    const oscIds = wanted.filter(id => INDICATOR_BY_ID[id].pane === 'osc');
+    // Le panneau inférieur émet sa vue par défaut pendant la mise à jour de ses séries (de façon
+    // synchrone) : on l'empêche de déplacer les cours, puis on le recale sur eux (voir plus bas)
+    if (oscIds.length > 0) oscSyncMutedUntilRef.current = performance.now() + 400;
+    for (const id of wanted) {
+      const def = INDICATOR_BY_ID[id];
+      const api = def.pane === 'osc' ? oscApi : chartApi;
+      if (!api) continue;
+      let entry = rendered.get(id);
+      if (!entry) {
+        const series = new Map<string, ISeriesApi<any>>();
+        for (const o of def.outputs) {
+          const oscRank = oscIds.indexOf(id);
+          const axisLabels = !!o.lastValue && !(def.pane === 'osc' && oscRank > 0);
+          const common = {
+            color: o.color,
+            title: axisLabels ? o.label : '',
+            lastValueVisible: axisLabels,
+            priceLineVisible: false,
+            ...(def.pane === 'volume' ? { priceScaleId: 'volume', scaleMargins: { top: 0.8, bottom: 0 } } : {}),
+            ...(def.pane === 'osc' && oscRank > 0 ? { priceScaleId: `osc-${id}` } : {}),
+          };
+          series.set(o.key, o.kind === 'histogram'
+            ? api.addHistogramSeries({ ...common, priceFormat: id === 'tradedvalue' ? { type: 'volume' } : undefined })
+            : api.addLineSeries({ ...common, lineWidth: o.lineWidth ?? 1, lineStyle: o.lineStyle ?? 0, crosshairMarkerVisible: false }));
+        }
+        entry = { pane: def.pane, series, priceLines: [], values: new Map() };
+        rendered.set(id, entry);
+
+        // Bandes du panneau inférieur : un oscillateur par bande, comme les sous-fenêtres de TradingView
+        if (def.pane === 'osc') {
+          const k = oscIds.length;
+          const j = oscIds.indexOf(id);
+          const gap = k > 1 ? 0.06 : 0.1;
+          const margins = { top: j / k + gap, bottom: (k - 1 - j) / k + gap };
+          try { (series.values().next().value as any)?.priceScale().applyOptions({ scaleMargins: margins }); } catch { /* échelle absente */ }
+        }
       }
-    } else if (willrSeriesRef.current) {
-      oscillatorChartRef.current?.removeSeries(willrSeriesRef.current); willrSeriesRef.current = null;
+
+      const params = resolveParams(def, indicatorSettings?.[id]);
+      const out = computeIndicator(def, bars, params, { skipIdle: skipIdleSessions, isIntraday: !!isIntraday });
+      entry.values = new Map();
+      for (const o of def.outputs) {
+        const points = out[o.key] ?? [];
+        // Indexer AVANT setData : la librairie réécrit les dates des points qu'on lui passe
+        entry.values.set(o.key, new Map(points.filter(pt => pt.value !== undefined).map(pt => [String(pt.time), pt.value as number])));
+        entry.series.get(o.key)?.setData((def.pane === 'osc' ? padToBars(points) : points) as any);
+      }
+
+      // Lignes de niveau (surachat / survente…), recréées car elles dépendent des réglages
+      const host = entry.series.get(def.outputs[0].key) as any;
+      entry.priceLines.forEach(pl => { try { host?.removePriceLine(pl); } catch { /* déjà retirée */ } });
+      const firstOsc = def.pane === 'osc' && oscIds[0] === id;
+      entry.priceLines = (def.levels?.(params) ?? []).map(l => host?.createPriceLine({
+        price: l.value, color: l.color, lineWidth: 1, lineStyle: 2,
+        axisLabelVisible: !!l.label && (def.pane !== 'osc' || firstOsc), title: l.label ?? '',
+      })).filter(Boolean);
+
+      // Plage graduée par l'axe quand plusieurs oscillateurs sont empilés
+      if (firstOsc) {
+        if (oscIds.length > 1) {
+          let min = Infinity;
+          let max = -Infinity;
+          entry.values.forEach(m => m.forEach(v => { if (v < min) min = v; if (v > max) max = v; }));
+          (def.levels?.(params) ?? []).forEach(l => { min = Math.min(min, l.value); max = Math.max(max, l.value); });
+          const pad = (max - min) * 0.08 || 1;
+          oscAxisRangeRef.current = Number.isFinite(min) ? { min: min - pad, max: max + pad } : null;
+        } else {
+          oscAxisRangeRef.current = null;
+        }
+      }
+    }
+    if (oscIds.length === 0) oscAxisRangeRef.current = null;
+    setIndicatorVersion(v => v + 1);
+
+    if (oscKeyChanged) {
+      oscKeyRef.current = nextOscKey;
+      if (nextOscKey) {
+        loadOscTools();
+        markAllFinished();
+      }
+      refreshDrawings();
     }
 
-    // ── CCI ───────────────────────────────────────────────────────────────────
-    if (indicators?.includes('cci')) {
-      if (!cciSeriesRef.current && oscApi) {
-        const s = oscApi.addLineSeries({ color: '#F23645', lineWidth: 1, title: 'CCI', lastValueVisible: true, priceLineVisible: false });
-        s.setData(calculateCCI(ohlcvData));
-        addRefLine(s,  100, '#ef4444', '100');
-        addRefLine(s,    0, '#9ca3af');
-        addRefLine(s, -100, '#10b981', '-100');
-        cciSeriesRef.current = s;
-      }
-    } else if (cciSeriesRef.current) {
-      oscillatorChartRef.current?.removeSeries(cciSeriesRef.current); cciSeriesRef.current = null;
-    }
-
-    // ── ROC ───────────────────────────────────────────────────────────────────
-    if (indicators?.includes('roc')) {
-      if (!rocSeriesRef.current && oscApi) {
-        const s = oscApi.addLineSeries({ color: '#00BCD4', lineWidth: 1, title: 'ROC', lastValueVisible: true, priceLineVisible: false });
-        s.setData(calculateROC(chartData));
-        addRefLine(s, 0, '#9ca3af');
-        rocSeriesRef.current = s;
-      }
-    } else if (rocSeriesRef.current) {
-      oscillatorChartRef.current?.removeSeries(rocSeriesRef.current); rocSeriesRef.current = null;
-    }
-
-    // ── MFI ───────────────────────────────────────────────────────────────────
-    if (indicators?.includes('mfi')) {
-      if (!mfiSeriesRef.current && oscApi) {
-        const s = oscApi.addLineSeries({ color: '#4CAF50', lineWidth: 1, title: 'MFI', lastValueVisible: true, priceLineVisible: false });
-        s.setData(calculateMFI(ohlcvData));
-        addRefLine(s, 80, '#ef4444', '80');
-        addRefLine(s, 50, '#9ca3af');
-        addRefLine(s, 20, '#10b981', '20');
-        mfiSeriesRef.current = s;
-      }
-    } else if (mfiSeriesRef.current) {
-      oscillatorChartRef.current?.removeSeries(mfiSeriesRef.current); mfiSeriesRef.current = null;
-    }
-
-    // ── Aroon (Up + Down) ─────────────────────────────────────────────────────
-    if (indicators?.includes('aroon')) {
-      if (!aroonUpSeriesRef.current && oscApi) {
-        const aroonData = calculateAroon(ohlcvData);
-        const upSeries   = oscApi.addLineSeries({ color: '#10b981', lineWidth: 1, title: 'Aroon+', lastValueVisible: true,  priceLineVisible: false });
-        const downSeries = oscApi.addLineSeries({ color: '#ef4444', lineWidth: 1, title: 'Aroon-', lastValueVisible: false, priceLineVisible: false });
-        upSeries.setData(aroonData.up);
-        addRefLine(upSeries, 50, '#9ca3af');
-        downSeries.setData(aroonData.down);
-        aroonUpSeriesRef.current   = upSeries;
-        aroonDownSeriesRef.current = downSeries;
-      }
-    } else {
-      if (aroonUpSeriesRef.current)   { oscillatorChartRef.current?.removeSeries(aroonUpSeriesRef.current);   aroonUpSeriesRef.current   = null; }
-      if (aroonDownSeriesRef.current) { oscillatorChartRef.current?.removeSeries(aroonDownSeriesRef.current); aroonDownSeriesRef.current = null; }
-    }
-
-    // ── ATR ──────────────────────────────────────────────────────────────────
-    if (indicators?.includes('atr')) {
-      if (!atrSeriesRef.current && oscApi) {
-        const s = oscApi.addLineSeries({ color: '#FF9800', lineWidth: 1, title: 'ATR', lastValueVisible: true, priceLineVisible: false });
-        s.setData(calculateATR(ohlcvData));
-        atrSeriesRef.current = s;
-      }
-    } else if (atrSeriesRef.current) {
-      oscillatorChartRef.current?.removeSeries(atrSeriesRef.current); atrSeriesRef.current = null;
-    }
-
-    // ── ADX / DMI ─────────────────────────────────────────────────────────────
-    if (indicators?.includes('adx')) {
-      if (!adxPlusRef.current && oscApi) {
-        const adxData = calculateADX(ohlcvData);
-        const mkLine  = (color: string, title: string, visible = true) =>
-          oscApi.addLineSeries({ color, lineWidth: 1, title, lastValueVisible: visible, priceLineVisible: false });
-        const sp = mkLine('#10b981', '+DI');       sp.setData(adxData.diPlus);  adxPlusRef.current  = sp;
-        const sm = mkLine('#ef4444', '-DI', false); sm.setData(adxData.diMinus); adxMinusRef.current = sm;
-        const sa = mkLine('#FF9800', 'ADX', false); sa.setData(adxData.adx);    adxLineRef.current  = sa;
-        addRefLine(sp, 25, '#9ca3af', '25');
-      }
-    } else {
-      if (adxPlusRef.current)  { oscillatorChartRef.current?.removeSeries(adxPlusRef.current);  adxPlusRef.current  = null; }
-      if (adxMinusRef.current) { oscillatorChartRef.current?.removeSeries(adxMinusRef.current); adxMinusRef.current = null; }
-      if (adxLineRef.current)  { oscillatorChartRef.current?.removeSeries(adxLineRef.current);  adxLineRef.current  = null; }
-    }
-
-    // ── OBV ──────────────────────────────────────────────────────────────────
-    if (indicators?.includes('obv')) {
-      if (!obvSeriesRef.current && oscApi) {
-        const s = oscApi.addLineSeries({ color: '#2962FF', lineWidth: 1, title: 'OBV', lastValueVisible: true, priceLineVisible: false });
-        s.setData(calculateOBV(ohlcvData));
-        obvSeriesRef.current = s;
-      }
-    } else if (obvSeriesRef.current) {
-      oscillatorChartRef.current?.removeSeries(obvSeriesRef.current); obvSeriesRef.current = null;
-    }
-
-    // ── VWAP (overlay sur le prix) ────────────────────────────────────────────
-    if (indicators?.includes('vwap')) {
-      if (!vwapSeriesRef.current) {
-        const s = chartApi.addLineSeries({
-          color: '#E91E63', lineWidth: 1, lineStyle: 1, title: 'VWAP',
-          lastValueVisible: false, priceLineVisible: false,
-        });
-        s.setData(calculateVWAP(ohlcvData));
-        vwapSeriesRef.current = s;
-      }
-    } else if (vwapSeriesRef.current) {
-      chartRef.current.removeSeries(vwapSeriesRef.current); vwapSeriesRef.current = null;
-    }
-
-    // ── Ichimoku (overlay) ────────────────────────────────────────────────────
-    if (indicators?.includes('ichimoku')) {
-      if (!ichTenkanRef.current) {
-        const ich = calculateIchimoku(ohlcvData);
-        const mkLine = (color: string, title: string, style = 0) => chartApi.addLineSeries({
-          color, lineWidth: 1, lineStyle: style, title,
-          lastValueVisible: false, priceLineVisible: false,
-        });
-        const t = mkLine('#ef4444', 'Tenkan');   t.setData(ich.tenkan);  ichTenkanRef.current = t;
-        const k = mkLine('#2962FF', 'Kijun');    k.setData(ich.kijun);   ichKijunRef.current  = k;
-        const a = mkLine('#10b981', 'SpanA', 2); a.setData(ich.spanA);   ichSpanARef.current  = a;
-        const b = mkLine('#ef4444', 'SpanB', 2); b.setData(ich.spanB);   ichSpanBRef.current  = b;
-        const c = mkLine('#9C27B0', 'Chikou', 1);c.setData(ich.chikou);  ichChikouRef.current = c;
-      }
-    } else {
-      if (ichTenkanRef.current)  { chartRef.current.removeSeries(ichTenkanRef.current);  ichTenkanRef.current  = null; }
-      if (ichKijunRef.current)   { chartRef.current.removeSeries(ichKijunRef.current);   ichKijunRef.current   = null; }
-      if (ichSpanARef.current)   { chartRef.current.removeSeries(ichSpanARef.current);   ichSpanARef.current   = null; }
-      if (ichSpanBRef.current)   { chartRef.current.removeSeries(ichSpanBRef.current);   ichSpanBRef.current   = null; }
-      if (ichChikouRef.current)  { chartRef.current.removeSeries(ichChikouRef.current);  ichChikouRef.current  = null; }
-    }
-
-    // ── Pivot Points (overlay) ────────────────────────────────────────────────
-    if (indicators?.includes('pivots')) {
-      if (!pivotPRef.current) {
-        const pvt = calculatePivotPoints(ohlcvData);
-        const mkLine = (color: string, title: string) => chartApi.addLineSeries({
-          color, lineWidth: 1, lineStyle: 1, title,
-          lastValueVisible: false, priceLineVisible: false,
-        });
-        const pp = mkLine('#787B86', 'P');  pp.setData(pvt.p);  pivotPRef.current  = pp;
-        const r1 = mkLine('#10b981', 'R1'); r1.setData(pvt.r1); pivotR1Ref.current = r1;
-        const r2 = mkLine('#10b981', 'R2'); r2.setData(pvt.r2); pivotR2Ref.current = r2;
-        const s1 = mkLine('#ef4444', 'S1'); s1.setData(pvt.s1); pivotS1Ref.current = s1;
-        const s2 = mkLine('#ef4444', 'S2'); s2.setData(pvt.s2); pivotS2Ref.current = s2;
-      }
-    } else {
-      if (pivotPRef.current)  { chartRef.current.removeSeries(pivotPRef.current);  pivotPRef.current  = null; }
-      if (pivotR1Ref.current) { chartRef.current.removeSeries(pivotR1Ref.current); pivotR1Ref.current = null; }
-      if (pivotR2Ref.current) { chartRef.current.removeSeries(pivotR2Ref.current); pivotR2Ref.current = null; }
-      if (pivotS1Ref.current) { chartRef.current.removeSeries(pivotS1Ref.current); pivotS1Ref.current = null; }
-      if (pivotS2Ref.current) { chartRef.current.removeSeries(pivotS2Ref.current); pivotS2Ref.current = null; }
+    // Recaler le panneau inférieur sur la fenêtre affichée des cours, une fois ses séries en place
+    if (oscIds.length > 0 && oscillatorChartRef.current) {
+      requestAnimationFrame(() => {
+        const range = chartRef.current?.timeScale().getVisibleLogicalRange();
+        if (range && oscillatorChartRef.current) {
+          syncingRef.current = true;
+          oscillatorChartRef.current.timeScale().setVisibleLogicalRange(range);
+          syncingRef.current = false;
+        }
+      });
     }
 
     // Volume - Histogramme
@@ -1072,12 +851,28 @@ export const useStockChart = ({
       chartRef.current.removeSeries(volumeSeriesRef.current);
       volumeSeriesRef.current = null;
     }
-  }, [indicators, isReady, data.length]);
+  }, [indicatorsKey, indicatorSettingsKey, skipIdleSessions, isReady, dataKey, lastCloseKey, chartType, hasOscillator]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const takeScreenshot = async (symbol?: string): Promise<string | null> => {
     if (!chartRef.current) return null;
     try {
-      const chartCanvas: HTMLCanvasElement = (chartRef.current as any).takeScreenshot();
+      const mainCanvas: HTMLCanvasElement = (chartRef.current as any).takeScreenshot();
+      // Panneau d'indicateurs (et ses tracés) collé sous les cours quand il est affiché
+      let chartCanvas = mainCanvas;
+      if (oscKeyRef.current && oscillatorChartRef.current) {
+        const oscCanvas: HTMLCanvasElement = (oscillatorChartRef.current as any).takeScreenshot();
+        if (oscCanvas.height > 0) {
+          const stacked = document.createElement('canvas');
+          stacked.width = Math.max(mainCanvas.width, oscCanvas.width);
+          stacked.height = mainCanvas.height + oscCanvas.height;
+          const sctx = stacked.getContext('2d');
+          if (sctx) {
+            sctx.drawImage(mainCanvas, 0, 0);
+            sctx.drawImage(oscCanvas, 0, mainCanvas.height);
+            chartCanvas = stacked;
+          }
+        }
+      }
 
       // Bande de branding en bas (48px)
       const FOOTER_H = 48;
@@ -1144,22 +939,34 @@ export const useStockChart = ({
   // importLineTools, removeLineToolsById, subscribeLineToolsAfterEdit…),
   // compatible avec le build de production minifié.
 
-  interface ExportedTool { id?: string; toolType?: string; options?: any; points?: unknown[] }
+  type Pane = 'main' | 'osc';
+  interface ExportedTool { id?: string; toolType?: string; options?: any; points?: unknown[]; pane?: Pane }
 
-  /** Tous les tracés présents sur le graphique, terminés ou non */
-  const readTools = (): ExportedTool[] => {
-    const chartApi = chartRef.current as any;
-    if (!chartApi) return [];
-    try {
-      return JSON.parse(chartApi.exportLineTools?.() || '[]') as ExportedTool[];
-    } catch {
-      return [];
+  /** Le panneau d'indicateurs accepte des tracés dès qu'il porte au moins une série */
+  const oscDrawable = () => !!oscillatorChartRef.current && oscKeyRef.current !== '';
+  const paneChart = (pane: Pane): any =>
+    pane === 'main' ? chartRef.current : (oscDrawable() ? oscillatorChartRef.current : null);
+  const PANES: Pane[] = ['main', 'osc'];
+
+  /** Tracés présents sur un panneau (ou les deux), terminés ou non */
+  const readTools = (only?: Pane): ExportedTool[] => {
+    const out: ExportedTool[] = [];
+    for (const pane of only ? [only] : PANES) {
+      const chartApi = paneChart(pane);
+      if (!chartApi) continue;
+      try {
+        const tools = JSON.parse(chartApi.exportLineTools?.() || '[]') as ExportedTool[];
+        tools.forEach(t => out.push({ ...t, pane }));
+      } catch { /* export illisible : panneau ignoré */ }
     }
+    return out;
   };
 
-  /** JSON des seuls tracés terminés — base de l'historique et de la sauvegarde */
-  const serializeFinished = (): string => {
-    const tools = readTools().filter(t => t.id && finishedIdsRef.current.has(t.id));
+  /** JSON des seuls tracés terminés d'un panneau — base de l'historique et de la sauvegarde */
+  const serializeFinished = (pane: Pane = 'main'): string => {
+    const tools = readTools(pane)
+      .filter(t => t.id && finishedIdsRef.current.has(t.id))
+      .map(({ pane: _pane, ...t }) => t);
     return JSON.stringify(tools);
   };
 
@@ -1168,14 +975,23 @@ export const useStockChart = ({
     readTools().forEach(t => { if (t.id) finishedIdsRef.current.add(t.id); });
   };
 
-  /** Supprime les tracés commencés mais jamais finalisés */
-  const pruneUnfinished = () => {
-    const chartApi = chartRef.current as any;
-    if (!chartApi) return;
-    const toRemove = readTools()
-      .map(t => t.id)
-      .filter((id): id is string => !!id && !finishedIdsRef.current.has(id));
-    if (toRemove.length > 0) chartApi.removeLineToolsById?.(toRemove);
+  /** Supprime les tracés commencés mais jamais finalisés (sur un panneau ou les deux) */
+  const pruneUnfinished = (only?: Pane) => {
+    for (const pane of only ? [only] : PANES) {
+      const chartApi = paneChart(pane);
+      if (!chartApi) continue;
+      const toRemove = readTools(pane)
+        .map(t => t.id)
+        .filter((id): id is string => !!id && !finishedIdsRef.current.has(id));
+      if (toRemove.length > 0) chartApi.removeLineToolsById?.(toRemove);
+    }
+  };
+
+  pruneUnfinishedRef.current = pruneUnfinished;
+
+  /** Applique un appel de l'API des tracés aux deux panneaux */
+  const onPanes = (fn: (chartApi: any) => void) => {
+    PANES.forEach(p => { const c = paneChart(p); if (c) fn(c); });
   };
 
   const symbolRef = useRef(symbol);
@@ -1184,10 +1000,25 @@ export const useStockChart = ({
   const loadedSymbolRef = useRef<string | null>(null);
 
   /** Instantané complet : tracés terminés + composites Fibonacci */
-  const snapshotNow = () => ({
-    tools: serializeFinished(),
-    groups: Array.from(fibGroupsRef.current.entries()),
-  });
+  const snapshotNow = () => {
+    const osc: Record<string, string> = { ...oscStoreRef.current };
+    if (oscKeyRef.current) osc[oscKeyRef.current] = serializeFinished('osc');
+    for (const k of Object.keys(osc)) if (!osc[k] || osc[k] === '[]') delete osc[k];
+    return {
+      tools: serializeFinished('main'),
+      groups: Array.from(fibGroupsRef.current.entries()),
+      ...(Object.keys(osc).length ? { osc } : {}),
+    };
+  };
+
+  /** Pose sur le panneau d'indicateurs les tracés du jeu affiché */
+  const loadOscTools = () => {
+    const chartApi = paneChart('osc');
+    if (!chartApi) return;
+    chartApi.removeAllLineTools?.();
+    const saved = oscStoreRef.current[oscKeyRef.current];
+    if (saved && saved !== '[]') chartApi.importLineTools?.(saved);
+  };
 
   const persistDrawings = () => {
     const sym = symbolRef.current;
@@ -1219,6 +1050,7 @@ export const useStockChart = ({
         id: t.id as string,
         // Une ancre s'affiche sous le nom de son composite (Éventail, Arcs…)
         toolType: fibGroupsRef.current.get(t.id as string)?.type || t.toolType || 'TrendLine',
+        pane: t.pane,
       }));
     setDrawings(list);
   };
@@ -1254,17 +1086,22 @@ export const useStockChart = ({
     fibGroupsRef.current = new Map(snapshot.groups);
     if (snapshot.tools && snapshot.tools !== '[]') {
       chartApi.importLineTools?.(snapshot.tools);
-      markAllFinished();  // les ids sont conservés à l'import : les groupes restent valides
     }
+    oscStoreRef.current = { ...(snapshot.osc ?? {}) };
+    loadOscTools();
+    markAllFinished();  // les ids sont conservés à l'import : les groupes restent valides
     refreshDrawings();
   };
 
-  // ── Composites Fibonacci (éventail, zones temporelles, arcs) ──────────────
-  // La librairie ne fournit que FibRetracement. Les autres variantes sont
-  // générées à partir d'une ligne d'ancrage : la déplacer recalcule le tracé.
+  // ── Outils composites (Fibonacci, Gann, fourchette, régression, position) ──
+  // Générés à partir d'une ancre (ligne ou triangle) : la déplacer recalcule le tracé.
+  // Voir utils/compositeTools.ts.
 
-  /** Style de l'ancre : discrète, elle sert de poignée au composite */
-  const ANCHOR_OPTIONS = { line: { color: '#9ca3af', width: 1, style: 2 } };
+  /** Clôtures affichées, en timestamps (secondes) : base du canal de régression */
+  const getBars = (): CompositeBar[] => data.map(bar => ({
+    timestamp: typeof bar.time === 'number' ? bar.time : Date.parse(`${bar.time}T00:00:00Z`) / 1000,
+    close: bar.close,
+  }));
 
   /** Conversions prix/temps ↔ pixels, nécessaires aux arcs */
   const getConverters = (): FibConverters => {
@@ -1289,18 +1126,18 @@ export const useStockChart = ({
   };
 
   /** Crée les tracés enfants et retourne leurs ids (repérés par différence) */
-  const createChildren = (anchorPoints: FibPoint[], type: FibCompositeType): string[] => {
+  const createChildren = (anchorPoints: FibPoint[], type: CompositeType): string[] => {
     const chartApi = chartRef.current as any;
     if (!chartApi) return [];
-    const children = buildComposite(type, anchorPoints, getConverters());
+    const children = buildCompositeChildren(type, anchorPoints, { conv: getConverters(), bars: getBars() });
     if (children.length === 0) return [];
 
     const before = new Set(readTools().map(t => t.id).filter(Boolean) as string[]);
     children.forEach(child => {
       try {
-        chartApi.addLineTool?.(child.toolType, child.points, childOptions(child));
+        chartApi.addLineTool?.(child.toolType, child.points, child.options);
       } catch (e) {
-        console.warn('[fib] tracé enfant impossible', child.toolType, e);
+        console.warn('[composite] tracé enfant impossible', child.toolType, e);
       }
     });
     const created = readTools()
@@ -1324,7 +1161,7 @@ export const useStockChart = ({
     const anchor = readTools().find(t => t.id === anchorId);
     if (!anchor) return;
     removeChildren(group.childIds);
-    const childIds = createChildren((anchor.points || []) as FibPoint[], group.type as FibCompositeType);
+    const childIds = createChildren((anchor.points || []) as FibPoint[], group.type as CompositeType);
     fibGroupsRef.current.set(anchorId, { ...group, childIds });
   };
 
@@ -1335,8 +1172,7 @@ export const useStockChart = ({
   const cancelActiveDrawing = () => {
     if (!chartRef.current) return;
     try {
-      const chartApi = chartRef.current as any;
-      chartApi.setActiveLineTool?.(null, {}); // efface _activeType côté librairie
+      onPanes(c => c.setActiveLineTool?.(null, {})); // efface _activeType côté librairie
       pruneUnfinished();
       pendingCompositeRef.current = null;
       lastToolRef.current = null;
@@ -1371,6 +1207,23 @@ export const useStockChart = ({
         return;
       }
 
+      // Marques ▲ ▼ : un texte d'un seul caractère, centré sur le clic
+      const mark = ARROW_MARKS[toolType];
+      if (mark) {
+        const markOptions = {
+          text: {
+            value: mark.glyph,
+            font: { color: mark.color, size: 22, bold: true },
+            box: { alignment: { vertical: 'middle', horizontal: 'center' } },
+          },
+        };
+        lastToolRef.current = { toolType, textValue, fibLevels };
+        chartApi.addLineTool?.('Text', [], markOptions);
+        paneChart('osc')?.addLineTool?.('Text', [], markOptions);
+        setActiveTool(toolType);
+        return;
+      }
+
       const options: Record<string, unknown> = {};
       // Text et Callout partagent la même option text.value
       if ((toolType === 'Text' || toolType === 'Callout') && textValue) {
@@ -1391,17 +1244,20 @@ export const useStockChart = ({
 
       lastToolRef.current = { toolType, textValue, fibLevels };
 
-      // Variantes Fibonacci composites : on arme une ancre, les tracés seront
-      // générés une fois les 2 points posés (voir le gestionnaire afterEdit).
-      if (isFibComposite(toolType)) {
+      // Outils composites : on arme une ancre (ligne ou triangle), les tracés seront
+      // générés une fois ses points posés (voir le gestionnaire afterEdit).
+      if (isComposite(toolType)) {
         pendingCompositeRef.current = toolType;
-        chartApi.addLineTool?.('TrendLine', [], ANCHOR_OPTIONS);
+        chartApi.addLineTool?.(anchorToolFor(toolType), [], anchorOptionsFor(toolType));
         setActiveTool(toolType);
         return;
       }
 
-      // Créer l'outil en mode placement (points vides = attend les clics de l'utilisateur)
+      // Créer l'outil en mode placement (points vides = attend les clics de l'utilisateur).
+      // Il est armé sur les deux panneaux : le premier clic choisit le panneau, l'autre
+      // exemplaire est alors retiré (voir armedPaneDown).
       chartApi.addLineTool?.(toolType, [], options);
+      paneChart('osc')?.addLineTool?.(toolType, [], options);
       setActiveTool(toolType);
     } catch (e) {
       console.warn('[startDrawing]', e);
@@ -1412,21 +1268,23 @@ export const useStockChart = ({
 
   /** Supprime les tracés sélectionnés. Retourne vrai si quelque chose a été supprimé. */
   const deleteSelectedTools = (): boolean => {
-    const chartApi = chartRef.current as any;
-    if (!chartApi) return false;
-    let selection: unknown[] = [];
-    try {
-      selection = JSON.parse(chartApi.getSelectedLineTools?.() || '[]');
-    } catch { /* pas de sélection exploitable */ }
-    if (!Array.isArray(selection) || selection.length === 0) return false;
+    if (!chartRef.current) return false;
+    let selection: ExportedTool[] = [];
+    onPanes(c => {
+      try {
+        const sel = JSON.parse(c.getSelectedLineTools?.() || '[]');
+        if (Array.isArray(sel)) selection = selection.concat(sel);
+      } catch { /* pas de sélection exploitable */ }
+    });
+    if (selection.length === 0) return false;
 
     // Une ancre sélectionnée entraîne ses enfants
-    (selection as ExportedTool[]).forEach(t => {
+    selection.forEach(t => {
       const group = t.id ? fibGroupsRef.current.get(t.id) : undefined;
       if (t.id && group) { removeChildren(group.childIds); fibGroupsRef.current.delete(t.id); }
     });
-    chartApi.removeSelectedLineTools?.();
-    (selection as ExportedTool[]).forEach(t => { if (t.id) finishedIdsRef.current.delete(t.id); });
+    onPanes(c => c.removeSelectedLineTools?.());
+    selection.forEach(t => { if (t.id) finishedIdsRef.current.delete(t.id); });
     commitChange();
     return true;
   };
@@ -1440,7 +1298,7 @@ export const useStockChart = ({
       removeChildren(group.childIds);
       fibGroupsRef.current.delete(id);
     }
-    chartApi.removeLineToolsById?.([id]);
+    onPanes(c => c.removeLineToolsById?.([id]));
     finishedIdsRef.current.delete(id);
     setSelectedDrawing(prev => (prev?.id === id ? null : prev));
     commitChange();
@@ -1449,7 +1307,8 @@ export const useStockChart = ({
   const clearAllDrawings = () => {
     const chartApi = chartRef.current as any;
     if (!chartApi) return;
-    chartApi.removeAllLineTools?.();
+    onPanes(c => c.removeAllLineTools?.());
+    oscStoreRef.current = {};
     finishedIdsRef.current = new Set();
     fibGroupsRef.current = new Map();
     pendingCompositeRef.current = null;
@@ -1479,19 +1338,66 @@ export const useStockChart = ({
 
   /** Applique couleur / épaisseur / style de trait à un tracé existant */
   const applyDrawingStyle = (id: string, style: DrawingStyle) => {
-    const chartApi = chartRef.current as any;
-    if (!chartApi) return;
     // Relire les points à jour : applyLineToolOptions les réapplique tels quels
     const tool = readTools().find(t => t.id === id);
     if (!tool?.toolType) return;
+    const chartApi = paneChart(tool.pane ?? 'main');
+    if (!chartApi) return;
+    const options = buildStyleOptions(tool.toolType, style) as Record<string, any>;
+    // L'ancre triangulaire d'un composite (fourchette, position) reste sans fond
+    if (fibGroupsRef.current.has(id) && options.triangle) {
+      options.triangle = { border: options.triangle.border };
+    }
     chartApi.applyLineToolOptions?.({
       id,
       toolType: tool.toolType,
       points: tool.points || [],
-      options: buildStyleOptions(tool.toolType, style),
+      options,
     });
     commitChange({ skipHistory: true });
   };
+
+  // ── Légende OHLC : bougie sous le curseur (sur l'un ou l'autre panneau) ─────
+  /** Bougie survolée ; null = dernière bougie (affichée par défaut) */
+  const [hoverBar, setHoverBar] = useState<OHLCVData | null>(null);
+
+  /** Valeurs des indicateurs à la séance survolée (sinon la dernière), pour la légende */
+  const indicatorReadout = useMemo(() => {
+    const time = hoverBar ? String(hoverBar.time) : data.length ? String(data[data.length - 1].time) : '';
+    const out: Record<string, { label: string; color: string; value: number | null }[]> = {};
+    renderedIndicatorsRef.current.forEach((entry, id) => {
+      const def = INDICATOR_BY_ID[id];
+      if (!def) return;
+      out[id] = def.outputs.map(o => {
+        const byTime = entry.values.get(o.key);
+        let value = byTime?.get(time) ?? null;
+        // Séance ignorée (sans échange) ou pas encore de valeur : dernière valeur connue à cette date
+        if (value === null && byTime && byTime.size > 0) {
+          const before = (k: string) => (/^\d+$/.test(k) && /^\d+$/.test(time) ? Number(k) <= Number(time) : k <= time);
+          for (const [k, v] of byTime) { if (before(k)) value = v; else break; }
+        }
+        return { label: o.label, color: o.color, value };
+      });
+    });
+    return out;
+  }, [hoverBar, indicatorVersion, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!isReady || !chartRef.current) return;
+    const byTime = new Map(data.map(d => [String(d.time), d]));
+    const keyOf = (t: unknown): string | null => {
+      if (t == null) return null;
+      if (typeof t === 'number' || typeof t === 'string') return String(t);
+      const b = t as { year: number; month: number; day: number };
+      return `${b.year}-${String(b.month).padStart(2, '0')}-${String(b.day).padStart(2, '0')}`;
+    };
+    const onMove = (param: { time?: unknown; point?: { x: number; y: number } }) => {
+      const k = param?.point ? keyOf(param.time) : null;
+      setHoverBar(k ? byTime.get(k) ?? null : null);
+    };
+    const apis = [chartRef.current, oscillatorChartRef.current].filter(Boolean) as IChartApi[];
+    apis.forEach(api => api.subscribeCrosshairMove(onMove as any));
+    return () => apis.forEach(api => api.unsubscribeCrosshairMove(onMove as any));
+  }, [isReady, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Abonnements au cycle de vie des tracés ────────────────────────────────
   // Un handler « frais » est appelé via ref pour ne s'abonner qu'une seule fois.
@@ -1551,11 +1457,34 @@ export const useStockChart = ({
       setSelectedDrawing({ id: tool.id, toolType: group?.type || tool.toolType || 'TrendLine' });
     };
 
-    chartApi.subscribeLineToolsAfterEdit?.(onAfterEdit);
-    chartApi.subscribeLineToolsDoubleClick?.(onDoubleClick);
+    // Les deux panneaux : le panneau d'indicateurs reçoit aussi des tracés
+    const apis = [chartApi, oscillatorChartRef.current as any].filter(Boolean);
+    apis.forEach(api => {
+      api.subscribeLineToolsAfterEdit?.(onAfterEdit);
+      api.subscribeLineToolsDoubleClick?.(onDoubleClick);
+    });
+
+    // Outil armé sur les deux panneaux : au premier appui, on retire l'exemplaire de
+    // l'autre panneau (capture : passe avant le gestionnaire de la librairie)
+    const armedPaneDown = (pane: Pane) => () => {
+      if (!activeToolRef.current) return;
+      // Les composites Fibonacci ne s'arment que sur les cours : rien à arbitrer
+      if (pendingCompositeRef.current) return;
+      pruneUnfinishedRef.current(pane === 'main' ? 'osc' : 'main');
+    };
+    const mainEl = chartContainerRef.current;
+    const oscEl = oscillatorContainerRef.current;
+    const onMainDown = armedPaneDown('main');
+    const onOscDown = armedPaneDown('osc');
+    mainEl?.addEventListener('pointerdown', onMainDown, true);
+    oscEl?.addEventListener('pointerdown', onOscDown, true);
     return () => {
-      chartApi.unsubscribeLineToolsAfterEdit?.(onAfterEdit);
-      chartApi.unsubscribeLineToolsDoubleClick?.(onDoubleClick);
+      apis.forEach(api => {
+        api.unsubscribeLineToolsAfterEdit?.(onAfterEdit);
+        api.unsubscribeLineToolsDoubleClick?.(onDoubleClick);
+      });
+      mainEl?.removeEventListener('pointerdown', onMainDown, true);
+      oscEl?.removeEventListener('pointerdown', onOscDown, true);
     };
   }, [isReady]);
 
@@ -1612,10 +1541,13 @@ export const useStockChart = ({
     oscillatorContainerRef,
     hasOscillator,
     chart: chartRef.current,
+    oscChart: oscillatorChartRef.current,
+    indicatorReadout,
     series: seriesRef.current,
     volumeSeries: volumeSeriesRef.current,
     isReady,
     takeScreenshot,
+    hoverBar,
     // Dessins
     drawings,
     activeTool,

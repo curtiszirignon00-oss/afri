@@ -19,17 +19,17 @@ export default function CommunitySectionBar({ active, onChange }: Props) {
                             onClick={() => onChange(key)}
                             className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors flex-shrink-0 ${
                                 isActive
-                                    ? 'bg-indigo-600 text-white shadow-sm'
-                                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                                    ? 'bg-navy-700 text-white'
+                                    : 'text-navy-700 border border-navy-700/15 hover:border-brand-500'
                             }`}
                         >
-                            <span>{cfg.emoji}</span>
+                            <cfg.icon className="w-4 h-4" aria-hidden="true" />
                             {cfg.label}
                         </button>
                     );
                 })}
             </div>
-            <p className="text-sm text-gray-500 px-1">{SECTION_CONFIG[active].description}</p>
+            <p className="text-sm text-slate-500 px-1">{SECTION_CONFIG[active].description}</p>
         </div>
     );
 }

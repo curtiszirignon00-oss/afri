@@ -49,6 +49,16 @@ export async function triggerSaveIndexHistory(req: Request, res: Response, next:
 }
 
 // Controller for GET /api/indices/history/:indexName
+export async function getIndicesScreener(_req: Request, res: Response, next: NextFunction) {
+    try {
+        const data = await indexService.getIndicesScreener();
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        return res.status(200).json(data);
+    } catch (error) {
+        return next(error);
+    }
+}
+
 export async function getIndexHistory(req: Request, res: Response, next: NextFunction) {
     try {
         const { indexName } = req.params;

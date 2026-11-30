@@ -10,6 +10,7 @@ import {
     requestPasswordReset,
     resetPassword,
     refreshToken,
+    exchangeOAuthCode,
 } from "../controllers/auth.controller";
 import { auth } from "../middlewares/auth.middleware";
 import { validate } from "../utils/validate.util";
@@ -33,6 +34,9 @@ router.post('/logout', logout);
 // Route de REFRESH TOKEN — échange un refresh token contre un nouvel access token
 // Limité à 10/15min pour éviter l'abus
 router.post('/refresh', authLimiter, refreshToken);
+
+// Retour OAuth : échange du code à usage unique contre les jetons (public, limité en débit)
+router.post('/oauth/exchange', authLimiter, exchangeOAuthCode);
 
 // Route pour l'utilisateur courant (getMe)
 router.get('/me', auth, getMe);

@@ -11,7 +11,7 @@
  *   • Question d'engagement générée par SIMBA (Groq)
  */
 
-import cron from 'node-cron';
+import cron, { runAfterStartup } from './scheduler';
 import prisma from '../config/prisma';
 import { log } from '../config/logger';
 import { generatePulseQuestion } from '../services/simba-micro';
@@ -219,4 +219,4 @@ async function catchUpIfMissed(): Promise<void> {
 }
 
 // Délai de 10s pour laisser le serveur et Prisma se connecter complètement
-setTimeout(catchUpIfMissed, 10_000);
+runAfterStartup(catchUpIfMissed, 10_000);

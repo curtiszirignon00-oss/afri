@@ -1,5 +1,5 @@
 // src/lib/amplitude.ts — Wrapper de tracking AfriBourse
-import * as amplitude from '@amplitude/unified';
+import * as amplitude from './amplitudeClient';
 
 // ── UTM capture ───────────────────────────────────────────────────────────────
 
@@ -86,6 +86,13 @@ export function trackUpgradeCompleted(plan: string, amount: number) {
   amplitude.track('Upgrade Completed', { plan, amount });
 }
 
+// ── Webinaires ────────────────────────────────────────────────────────────────
+
+/** Réponse à « Quel est votre profil ? » sur /webinaires-eco (choix de l'étagère affichée). */
+export function trackWebinarProfile(profile: 'apprendre' | 'investir') {
+  amplitude.track('Webinar Profile Selected', { profile, page: window.location.pathname });
+}
+
 // ── Partage ───────────────────────────────────────────────────────────────────
 
 export function trackShare(contentType: string, ticker = '', platform = 'community') {
@@ -157,3 +164,9 @@ export function trackRealPortfolioBanner(action: 'shown' | 'discover_clicked' | 
   amplitude.track('real_portfolio_banner', { action });
 }
 
+
+// ── Formation Complète (/formation) ──────────────────────────────────────────
+// Étapes de l'entonnoir de conversion (visiteurs connectés ou non).
+export function trackFormationStep(step: string, props: Record<string, unknown> = {}) {
+  amplitude.track('Formation Funnel', { step, ...props });
+}

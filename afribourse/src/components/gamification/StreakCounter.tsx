@@ -44,9 +44,9 @@ export function StreakCounter({
 
   // Couleur de la flamme basée sur la longueur du streak
   const getFlameColor = (days: number): string => {
-    if (days >= 100) return 'text-purple-500';
+    if (days >= 100) return 'text-brand-500';
     if (days >= 30) return 'text-red-500';
-    if (days >= 7) return 'text-orange-500';
+    if (days >= 7) return 'text-brand-700';
     if (days >= 3) return 'text-amber-500';
     return 'text-yellow-500';
   };
@@ -59,14 +59,14 @@ export function StreakCounter({
   return (
     <div className={`flex flex-col ${className}`}>
       {/* Compteur principal */}
-      <div className={`inline-flex items-center bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl border border-orange-200 ${sizes.container}`}>
+      <div className={`inline-flex items-center bg-gradient-to-r from-brand-50 to-amber-50 rounded-xl border border-brand-200 ${sizes.container}`}>
         <Flame className={`${sizes.icon} ${flameColor} ${flameAnimation}`} />
         <div className="flex flex-col">
-          <span className={`font-bold ${sizes.text} text-gray-800`}>
+          <span className={`font-bold ${sizes.text} text-navy-900`}>
             {streak.current_streak} jour{streak.current_streak !== 1 ? 's' : ''}
           </span>
           {streak.longest_streak > streak.current_streak && (
-            <span className={`${sizes.subtext} text-gray-500`}>
+            <span className={`${sizes.subtext} text-slate-500`}>
               Record: {streak.longest_streak} jours
             </span>
           )}
@@ -74,9 +74,9 @@ export function StreakCounter({
 
         {/* Indicateur freezes */}
         {showFreezes && streak.streak_freezes > 0 && (
-          <div className="flex items-center gap-1 ml-2 px-2 py-1 bg-blue-100 rounded-lg">
-            <Snowflake className={`${sizes.icon} text-blue-500`} />
-            <span className={`${sizes.subtext} font-medium text-blue-700`}>
+          <div className="flex items-center gap-1 ml-2 px-2 py-1 bg-navy-50 rounded-lg">
+            <Snowflake className={`${sizes.icon} text-brand-500`} />
+            <span className={`${sizes.subtext} font-medium text-navy-700`}>
               {streak.streak_freezes}
             </span>
           </div>

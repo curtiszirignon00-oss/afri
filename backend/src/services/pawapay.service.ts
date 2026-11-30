@@ -3,6 +3,17 @@ import { log } from '../config/logger';
 const PAWAPAY_API_URL = process.env.PAWAPAY_API_URL ?? 'https://api.pawapay.io';
 const PAWAPAY_API_TOKEN = process.env.PAWAPAY_API_TOKEN ?? '';
 
+// Vérification d'initialisation : sans token, tous les paiements échoueraient en silence (401)
+if (!PAWAPAY_API_TOKEN) {
+  log.error('[PawaPay] PAWAPAY_API_TOKEN absent — aucun paiement Mobile Money ne pourra aboutir');
+} else {
+  log.info(`[PawaPay] Initialisé — ${PAWAPAY_API_URL.includes('sandbox') ? 'SANDBOX (test)' : 'PRODUCTION'} (${PAWAPAY_API_URL})`);
+}
+
+export function isPawaPayConfigured(): boolean {
+  return Boolean(PAWAPAY_API_TOKEN);
+}
+
 export interface PawaPayDepositRequest {
   depositId: string;      // UUID v4 unique généré côté AfriBourse
   amount: string;         // Ex: "9900"
@@ -154,7 +165,7 @@ export async function initiatePaymentPageSession(
 ): Promise<PawaPayPaymentPageResponse> {
   const body = JSON.stringify({
     depositId: params.depositId,
-    returnUrl: params.returnUrl,
+    returnUrl: safeReturnUrl(params.returnUrl),
     ...(params.amount ? { amount: params.amount } : {}),
     ...(params.country ? { country: params.country } : {}),
     ...(params.reason ? { reason: params.reason } : {}),
@@ -178,4 +189,111 @@ export async function initiatePaymentPageSession(
   }
 
   return response.json() as Promise<PawaPayPaymentPageResponse>;
+}
+
+// ─── Vérification d'un dépôt (source de vérité) ──────────────────────────────
+
+/**
+ * Lit l'état réel d'un dépôt chez PawaPay (GET /deposits/{depositId}).
+ * Le corps d'un webhook n'est JAMAIS cru sur parole : n'importe qui peut appeler
+ * l'URL du webhook. On n'accorde un accès qu'après cette vérification.
+ * Renvoie null si PawaPay ne connaît pas ce dépôt ; lève une erreur si l'API est injoignable.
+ */
+export async function getDeposit(depositId: string): Promise<PawaPayDepositCallback | null> {
+  const response = await fetch(`${PAWAPAY_API_URL}/deposits/${encodeURIComponent(depositId)}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${PAWAPAY_API_TOKEN}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    const errorText = await response.text();
+    log.error('[PawaPay] Erreur lecture dépôt', { status: response.status, body: errorText, depositId });
+    throw new Error(`PawaPay get deposit error: ${response.status}`);
+  }
+
+  // L'API v1 renvoie un tableau (vide si inconnu)
+  const data = (await response.json()) as PawaPayDepositCallback[] | PawaPayDepositCallback;
+  const deposit = Array.isArray(data) ? data[0] : data;
+  return deposit && deposit.depositId ? deposit : null;
+}
+
+/**
+ * Lit l'état réel d'un remboursement chez PawaPay (GET /refunds/{refundId}).
+ * Même principe que getDeposit : le corps du webhook n'est jamais cru sur parole.
+ * Renvoie null si PawaPay ne connaît pas ce remboursement ; lève une erreur si l'API est injoignable.
+ */
+export async function getRefund(refundId: string): Promise<PawaPayRefundCallback | null> {
+  const response = await fetch(`${PAWAPAY_API_URL}/refunds/${encodeURIComponent(refundId)}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${PAWAPAY_API_TOKEN}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    const errorText = await response.text();
+    log.error('[PawaPay] Erreur lecture remboursement', { status: response.status, body: errorText, refundId });
+    throw new Error(`PawaPay get refund error: ${response.status}`);
+  }
+
+  const data = (await response.json()) as PawaPayRefundCallback[] | PawaPayRefundCallback;
+  const refund = Array.isArray(data) ? data[0] : data;
+  return refund && refund.refundId ? refund : null;
+}
+
+// ─── URL de retour après paiement ─────────────────────────────────────────────
+// Le navigateur propose l'URL de retour (il connaît son domaine : www, sans www, local…).
+// On ne l'accepte que si elle pointe vers l'un de NOS sites ; sinon, retour par défaut.
+// Sans ce contrôle, un lien de paiement pourrait renvoyer l'acheteur vers un site tiers.
+const DEFAULT_RETURN_URL = `${(process.env.FRONTEND_URL ?? 'https://www.africbourse.com').replace(/\/+$/, '')}/paiement/retour`;
+
+function allowedReturnOrigins(): Set<string> {
+  const origins = new Set<string>();
+  for (const raw of [process.env.FRONTEND_URL, ...(process.env.CORS_ORIGIN ?? '').split(',')]) {
+    const value = (raw ?? '').trim();
+    if (!value) continue;
+    try {
+      origins.add(new URL(value).origin);
+    } catch {
+      // entrée mal formée : ignorée
+    }
+  }
+  return origins;
+}
+
+export function safeReturnUrl(candidate: unknown): string {
+  if (typeof candidate !== 'string' || candidate.length > 500) return DEFAULT_RETURN_URL;
+  try {
+    const url = new URL(candidate);
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password
+      && allowedReturnOrigins().has(url.origin)) {
+      return url.toString();
+    }
+  } catch {
+    // pas une URL absolue
+  }
+  return DEFAULT_RETURN_URL;
+}
+
+// ─── Devise de facturation ────────────────────────────────────────────────────
+// Tous les prix sont en francs CFA. La devise n'est JAMAIS prise chez le client : elle est
+// déduite du pays de l'opérateur (suffixe du correspondent, ex. ORANGE_CIV → CIV).
+// XOF (UEMOA) et XAF (CEMAC) ont la même valeur : le montant affiché reste le même.
+// Les autres devises (GHS, UGX, RWF…) ne sont pas encore acceptées : facturer le même
+// chiffre dans une autre monnaie reviendrait à vendre à un tout autre prix.
+const COUNTRY_CHARGE_CURRENCY: Record<string, 'XOF' | 'XAF'> = {
+  CIV: 'XOF', SEN: 'XOF', BFA: 'XOF', MLI: 'XOF', BEN: 'XOF', TGO: 'XOF', NER: 'XOF',
+  CMR: 'XAF', COG: 'XAF', GAB: 'XAF',
+};
+
+export const UNSUPPORTED_COUNTRY_MESSAGE =
+  "Le paiement en ligne n'est pas encore disponible dans ce pays. Contactez-nous pour régler votre commande.";
+
+/** Devise à facturer pour un correspondent PawaPay, ou null si le pays n'est pas accepté. */
+export function resolveChargeCurrency(correspondent: unknown): 'XOF' | 'XAF' | null {
+  if (typeof correspondent !== 'string') return null;
+  const country = correspondent.trim().toUpperCase().split('_').pop() ?? '';
+  return COUNTRY_CHARGE_CURRENCY[country] ?? null;
 }
