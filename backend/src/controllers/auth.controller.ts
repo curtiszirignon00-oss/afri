@@ -42,15 +42,6 @@ async function startSession(userId: string): Promise<string> {
     return refreshToken;
 }
 
-/**
- * TEMPORAIRE (tests de l'inscription et de l'onboarding) — inscription « paresseuse » :
- * quand LAZY_REGISTRATION=true, un compte non confirmé peut se connecter tout de suite.
- * L'e-mail de confirmation part quand même et la bannière de vérification reste affichée.
- * À RETIRER après les tests (ce bloc, son usage dans login, et lazyRegistration dans la
- * réponse de register + SignupPage).
- */
-const isLazyRegistration = () => process.env.LAZY_REGISTRATION === 'true';
-
 // --- INSCRIPTION (REGISTER) ---
 export async function register(req: Request, res: Response, next: NextFunction) {
     try {
@@ -146,7 +137,6 @@ export async function register(req: Request, res: Response, next: NextFunction) 
             message,
             user: userWithoutSensitiveData,
             emailSent,
-            lazyRegistration: isLazyRegistration(), // TEMPORAIRE — voir isLazyRegistration
         });
 
     } catch (error) {
@@ -196,7 +186,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
         }
         
         // 3. Confirmation email obligatoire avant toute connexion (mot de passe déjà vérifié)
-        if (!user.email_verified_at && !isLazyRegistration()) {
+        if (!user.email_verified_at) {
             return next(createError.forbidden("Veuillez confirmer votre adresse email avant de vous connecter. Vérifiez votre boîte mail ou demandez un nouveau lien de confirmation."));
         }
 

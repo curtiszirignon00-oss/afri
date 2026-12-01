@@ -2,10 +2,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Mail, Lock, AlertCircle, CheckCircle, User as UserIcon, Phone, ChevronDown, ChevronLeft, ChevronRight, GraduationCap, TrendingUp, Bot, Unlock, Globe } from 'lucide-react';
 import { Button, Input, Card } from './ui';
-import { API_BASE_URL, authFetch, fetchCsrfToken, setAuthToken } from '../config/api';
+import { API_BASE_URL, authFetch } from '../config/api';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '../lib/api-client';
-import { useAuth } from '../contexts/AuthContext';
 import OAuthButtons from './auth/OAuthButtons';
 import { trackSignUp } from '../lib/amplitude';
 import { metaPixel } from '../utils/metaPixel';
@@ -242,7 +240,6 @@ const BENEFITS = [
 
 export default function SignupPage() {
   const navigate = useNavigate();
-  const { initAuthFromLogin } = useAuth();
   const [slide, setSlide] = useState(0);
   const touchStartX = useRef(0);
   const [name, setName] = useState('');
@@ -311,24 +308,6 @@ export default function SignupPage() {
       setSuccess(true);
       trackSignUp('email');
       metaPixel.completeRegistration();
-
-      // TEMPORAIRE (tests) — inscription « paresseuse » : le serveur (LAZY_REGISTRATION=true)
-      // laisse un compte non confirmé se connecter. On ouvre la session tout de suite et on
-      // enchaîne sur l'onboarding. À retirer avec isLazyRegistration côté serveur.
-      if (data.lazyRegistration) {
-        try {
-          const loginResponse = await apiClient.post('/login', { email, password });
-          const { user, token, refreshToken } = loginResponse.data;
-          if (token) setAuthToken(token);
-          await fetchCsrfToken();
-          initAuthFromLogin(user, token, refreshToken);
-          const surveyCompleted = loginResponse.data.gamification?.survey_completed ?? false;
-          navigate(surveyCompleted ? '/dashboard' : '/survey');
-          return;
-        } catch {
-          // Connexion automatique ratée : on retombe sur le parcours normal (vérifier l'e-mail).
-        }
-      }
 
       setTimeout(() => {
         navigate('/verifier-email', { state: { email } });
