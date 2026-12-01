@@ -54,7 +54,7 @@ async function testRealEmail() {
 
   // Générer un token de confirmation
   const confirmationToken = generateConfirmationToken();
-  const tokenExpiration = getTokenExpirationDate(24);
+  const tokenExpiration = getTokenExpirationDate(24 * 60);
 
   console.log(`\n🔑 Token généré: ${confirmationToken.substring(0, 20)}...`);
   console.log(`⏰ Expire le: ${tokenExpiration.toISOString()}`);

@@ -17,6 +17,9 @@ export function hashToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
 }
 
+/** Validité d'un lien de confirmation d'e-mail : 72 heures (getTokenExpirationDate compte en minutes). */
+export const EMAIL_CONFIRMATION_TTL_MINUTES = 72 * 60;
+
 /**
  * Calcule la date d'expiration du token
  * @param minutes Nombre de minutes avant expiration (défaut: 15)
