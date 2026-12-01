@@ -122,7 +122,7 @@ async function resendConfirmationEmails() {
 
         // Générer un nouveau token
         const confirmationToken = generateConfirmationToken();
-        const tokenExpiration = getTokenExpirationDate(24); // 24 heures
+        const tokenExpiration = getTokenExpirationDate(24 * 60); // 24 heures
 
         // Mettre à jour le token dans la base de données
         await prisma.user.update({

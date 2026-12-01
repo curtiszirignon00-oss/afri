@@ -68,7 +68,7 @@ async function resendToRecent() {
 
         // Générer token
         const confirmationToken = generateConfirmationToken();
-        const tokenExpiration = getTokenExpirationDate(24);
+        const tokenExpiration = getTokenExpirationDate(24 * 60);
 
         // Mettre à jour
         await prisma.user.update({

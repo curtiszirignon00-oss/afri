@@ -70,7 +70,7 @@ async function resendAll() {
 
         // Générer un nouveau token
         const confirmationToken = generateConfirmationToken();
-        const tokenExpiration = getTokenExpirationDate(24);
+        const tokenExpiration = getTokenExpirationDate(24 * 60);
 
         // Mettre à jour dans la base
         await prisma.user.update({

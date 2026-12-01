@@ -8,7 +8,7 @@ import config from "../config/environnement";
 import {
     generateConfirmationToken, getTokenExpirationDate, isTokenExpired, hashToken,
     generateRefreshToken, hashRefreshToken, isHashedRefreshToken, isRefreshTokenFormat,
-    deriveNextRefreshToken, REFRESH_TOKEN_MAX_IDLE_MS,
+    deriveNextRefreshToken, REFRESH_TOKEN_MAX_IDLE_MS, EMAIL_CONFIRMATION_TTL_MINUTES,
 } from "../utils/token.utils";
 import { consumeOAuthLoginCode } from "../utils/oauthLoginCodes";
 import { sendConfirmationEmail, sendPasswordResetEmail, sendReengagementEmail1 } from "../services/email.service";
@@ -67,7 +67,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
 
         // 3. Générer le token de confirmation et sa date d'expiration
         const confirmationToken = generateConfirmationToken();
-        const tokenExpiration = getTokenExpirationDate(72); // 72 heures
+        const tokenExpiration = getTokenExpirationDate(EMAIL_CONFIRMATION_TTL_MINUTES); // 72 heures
 
         // 4. Créer l'utilisateur (le service gère la création du UserProfile obligatoire)
         const newUser = await usersServicePrisma.createUser({
@@ -534,7 +534,7 @@ export async function resendConfirmationEmail(req: Request, res: Response, next:
 
         // 3. Générer un nouveau token
         const confirmationToken = generateConfirmationToken();
-        const tokenExpiration = getTokenExpirationDate(72);
+        const tokenExpiration = getTokenExpirationDate(EMAIL_CONFIRMATION_TTL_MINUTES);
 
         // 4. Mettre à jour le token dans la base de données
         await usersServicePrisma.updateConfirmationToken(user.id, confirmationToken, tokenExpiration);

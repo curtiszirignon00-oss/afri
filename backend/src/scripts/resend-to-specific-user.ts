@@ -86,7 +86,7 @@ async function resendToSpecificUser() {
 
     // Générer un nouveau token
     const confirmationToken = generateConfirmationToken();
-    const tokenExpiration = getTokenExpirationDate(24);
+    const tokenExpiration = getTokenExpirationDate(24 * 60);
 
     console.log('\n🔑 Génération d\'un nouveau token...');
     console.log(`   Token: ${confirmationToken.substring(0, 20)}...`);

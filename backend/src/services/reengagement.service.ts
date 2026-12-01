@@ -18,7 +18,7 @@ import {
   sendReengagementEmail2,
   sendReengagementEmail3,
 } from './email.service';
-import { generateConfirmationToken, getTokenExpirationDate } from '../utils/token.utils';
+import { generateConfirmationToken, getTokenExpirationDate, EMAIL_CONFIRMATION_TTL_MINUTES } from '../utils/token.utils';
 import { updateConfirmationToken } from './users.service.prisma';
 
 // ─── Helpers données marché / classement ─────────────────────────────────────
@@ -168,7 +168,7 @@ async function processEmail0(): Promise<{ sent: number; errors: number }> {
       let activeToken = user.email_confirmation_token ?? '';
       if (!activeToken || !user.email_confirmation_expires || user.email_confirmation_expires < new Date()) {
         activeToken = generateConfirmationToken();
-        const newExpiry = getTokenExpirationDate(72); // 72h de validité
+        const newExpiry = getTokenExpirationDate(EMAIL_CONFIRMATION_TTL_MINUTES); // 72h de validité
         await updateConfirmationToken(user.id, activeToken, newExpiry);
       }
 
