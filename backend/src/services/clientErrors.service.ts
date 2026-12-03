@@ -27,6 +27,9 @@ const NOISE_PATTERNS = [
   /ResizeObserver loop/i,
   /chrome-extension:|moz-extension:|safari-extension:|safari-web-extension:/i,
   /__gCrWeb|webkit\.messageHandlers/i, // injections WebView iOS / Chrome iOS
+  // Navigateurs intégrés aux applis (Facebook, Instagram, Messenger…) : leurs scripts injectés
+  // (iabjs://…) plantent quand le pont vers l'appli Android est fermé (« Java object is gone »).
+  /iabjs:\/\/|Java object is gone/i,
   /Non-Error promise rejection captured/i,
 ];
 

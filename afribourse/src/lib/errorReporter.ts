@@ -100,6 +100,9 @@ export function installGlobalErrorHandlers(): void {
     // Les erreurs de chargement de ressources (img, script) ne remontent pas jusqu'ici en bubbling
     const value = event.error ?? event.message;
     if (!value || isExpected(value)) return;
+    // Script qui n'est pas servi par un site web : injection d'une appli ou d'une extension
+    // (iabjs:// du navigateur intégré Facebook, chrome-extension://…). Pas notre code.
+    if (event.filename && !/^https?:/i.test(event.filename)) return;
     // Origine du script fautif (ex. « <anonymous> » = script injecté, pas notre bundle) —
     // affichée dans le dashboard admin, section « Composants ».
     const source = event.filename

@@ -4605,7 +4605,7 @@ var PriceScale = /** @class */ (function () {
         if (this._internal_isPercentage() || this._internal_isIndexedTo100()) {
             return;
         }
-        if (this._private__scaleStartPoint === null) {
+        if (this._private__scaleStartPoint === null || this._private__priceRangeSnapshot === null) {
             return;
         }
         this._internal_setMode({
@@ -4624,6 +4624,12 @@ var PriceScale = /** @class */ (function () {
     };
     PriceScale.prototype._internal_endScale = function () {
         if (this._internal_isPercentage() || this._internal_isIndexedTo100()) {
+            return;
+        }
+        // AfriBourse : l'instantané est partagé avec le défilement. Un relâchement sur l'axe des prix
+        // (2e doigt) pendant un glissé du graphique le vidait, et le glissé suivant plantait
+        // (« Value is null » dans _internal_scrollTo).
+        if (this._private__scaleStartPoint === null) {
             return;
         }
         this._private__scaleStartPoint = null;
@@ -4646,7 +4652,7 @@ var PriceScale = /** @class */ (function () {
         if (this._internal_isAutoScale()) {
             return;
         }
-        if (this._private__scrollStartPoint === null) {
+        if (this._private__scrollStartPoint === null || this._private__priceRangeSnapshot === null || this._internal_priceRange() === null) {
             return;
         }
         var priceUnitsPerPixel = ensureNotNull(this._internal_priceRange())._internal_length() / (this._internal_internalHeight() - 1);
@@ -13148,6 +13154,10 @@ var MouseEventHandler = /** @class */ (function () {
             this._private__unsubscribeMobileSafariEvents();
             this._private__unsubscribeMobileSafariEvents = null;
         }
+        if (this._private__unsubscribePinchDocEvents) {
+            this._private__unsubscribePinchDocEvents();
+            this._private__unsubscribePinchDocEvents = null;
+        }
         this._private__clearLongTapTimeout();
         this._private__resetClickTimeout();
     };
@@ -13204,11 +13214,16 @@ var MouseEventHandler = /** @class */ (function () {
         if (this._private__startPinchMiddlePoint !== null) {
             return;
         }
+        // AfriBourse : un axe (pas de pincement) ignore les mouvements à plusieurs doigts,
+        // sinon un doigt posé sur l'axe des prix déformait l'échelle pendant un pincement.
+        if (moveEvent.touches.length > 1 && !this._private__supportsPinch()) {
+            return;
+        }
         if (this._private__preventTouchDragProcess) {
             return;
         }
-        // prevent pinch if move event comes faster than the second touch
-        this._private__pinchPrevented = true;
+        // AfriBourse : on ne bloque plus le pincement quand le 1er doigt a bougé avant l'arrivée
+        // du 2e (cas le plus courant sur téléphone : le zoom à deux doigts ne marchait pas).
         var moveInfo = this._private__touchMouseMoveWithDownInfo(getPosition(touch), ensureNotNull(this._private__touchMoveStartPosition));
         var xOffset = moveInfo._internal_xOffset, yOffset = moveInfo._internal_yOffset, manhattanDistance = moveInfo._internal_manhattanDistance;
         if (!this._private__touchMoveExceededManhattanDistance && manhattanDistance < 5 /* CancelTapManhattanDistance */) {
@@ -13486,9 +13501,23 @@ var MouseEventHandler = /** @class */ (function () {
             return;
         }
         this._private__target.addEventListener('touchstart', function (event) { return _this._private__checkPinchState(event.touches); }, { passive: true });
-        this._private__target.addEventListener('touchmove', function (event) {
-            if (event.touches.length !== 2 || _this._private__startPinchMiddlePoint === null) {
+        // AfriBourse : écoute sur le document. Un mouvement n'arrive qu'à l'élément où le doigt
+        // s'est posé : avec un doigt sur le graphe et l'autre sur l'axe des prix (ou un doigt
+        // immobile), le pincement n'était jamais vu. Il démarre dès que deux doigts bougent
+        // et qu'au moins l'un d'eux est sur ce graphique.
+        var doc = this._private__target.ownerDocument;
+        var onDocTouchMove = function (event) {
+            if (event.touches.length !== 2) {
                 return;
+            }
+            if (_this._private__startPinchMiddlePoint === null) {
+                if (!_this._private__touchesOnTarget(event.touches)) {
+                    return;
+                }
+                _this._private__checkPinchState(event.touches);
+                if (_this._private__startPinchMiddlePoint === null) {
+                    return;
+                }
             }
             if (_this._private__handler._internal_pinchEvent !== undefined) {
                 var currentDistance = getDistance(event.touches[0], event.touches[1]);
@@ -13496,16 +13525,44 @@ var MouseEventHandler = /** @class */ (function () {
                 _this._private__handler._internal_pinchEvent(_this._private__startPinchMiddlePoint, scale);
                 preventDefault(event);
             }
-        }, { passive: false });
+        };
+        var onDocTouchEnd = function (event) {
+            if (_this._private__startPinchMiddlePoint !== null) {
+                _this._private__checkPinchState(event.touches);
+            }
+        };
+        doc.addEventListener('touchmove', onDocTouchMove, { passive: false });
+        doc.addEventListener('touchend', onDocTouchEnd);
+        doc.addEventListener('touchcancel', onDocTouchEnd);
+        this._private__unsubscribePinchDocEvents = function () {
+            doc.removeEventListener('touchmove', onDocTouchMove);
+            doc.removeEventListener('touchend', onDocTouchEnd);
+            doc.removeEventListener('touchcancel', onDocTouchEnd);
+        };
         this._private__target.addEventListener('touchend', function (event) {
             _this._private__checkPinchState(event.touches);
         });
+    };
+    MouseEventHandler.prototype._private__supportsPinch = function () {
+        return this._private__handler._internal_pinchStartEvent !== undefined ||
+            this._private__handler._internal_pinchEvent !== undefined ||
+            this._private__handler._internal_pinchEndEvent !== undefined;
+    };
+    MouseEventHandler.prototype._private__touchesOnTarget = function (touches) {
+        for (var i = 0; i < touches.length; i++) {
+            var t = touches[i].target;
+            if (t === this._private__target || (this._private__target.contains && t instanceof Node && this._private__target.contains(t))) {
+                return true;
+            }
+        }
+        return false;
     };
     MouseEventHandler.prototype._private__checkPinchState = function (touches) {
         if (touches.length === 1) {
             this._private__pinchPrevented = false;
         }
-        if (touches.length !== 2 || this._private__pinchPrevented || this._private__longTapActive) {
+        // AfriBourse : un appui long (doigt posé > 240 ms avant l'arrivée du 2e) ne bloque plus le pincement
+        if (touches.length !== 2 || this._private__pinchPrevented) {
             this._private__stopPinch();
         }
         else {
@@ -13519,6 +13576,10 @@ var MouseEventHandler = /** @class */ (function () {
             _internal_y: ((touches[0].clientY - box.top) + (touches[1].clientY - box.top)) / 2,
         };
         this._private__startPinchDistance = getDistance(touches[0], touches[1]);
+        // AfriBourse : jusqu'au lever des doigts, le doigt restant ne fait plus glisser la vue
+        // (elle sautait en reprenant le glissé commencé avant le pincement) et ne compte pas comme un tap.
+        this._private__preventTouchDragProcess = true;
+        this._private__cancelTap = true;
         if (this._private__handler._internal_pinchStartEvent !== undefined) {
             this._private__handler._internal_pinchStartEvent();
         }
@@ -14461,12 +14522,21 @@ var PaneWidget = /** @class */ (function () {
     PaneWidget.prototype._internal_pinchStartEvent = function () {
         this._private__prevPinchScale = 1;
         this._private__terminateKineticAnimation();
+        // AfriBourse : termine proprement un glissé commencé par le 1er doigt
+        if (this._private__isScrolling) {
+            this._private__finishScroll();
+        }
+        // AfriBourse : un appui long avant le pincement avait affiché le réticule ; on le retire
+        this._private__exitTrackingModeOnNextTry = true;
+        this._private__tryExitTrackingMode();
     };
     PaneWidget.prototype._internal_pinchEvent = function (middlePoint, scale) {
         if (!this._private__chart._internal_options().handleScale.pinch) {
             return;
         }
-        var zoomScale = (scale - this._private__prevPinchScale) * 5;
+        // AfriBourse : écarter les doigts de x2 => bougies x2 (avant : à peine x1,6).
+        // TimeScale._internal_zoom fait barSpacing *= 1 + zoomScale / 10.
+        var zoomScale = 10 * (scale / this._private__prevPinchScale - 1);
         this._private__prevPinchScale = scale;
         this._private__model()._internal_zoomTime(middlePoint._internal_x, zoomScale);
     };
