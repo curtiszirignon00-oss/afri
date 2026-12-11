@@ -16,8 +16,8 @@ export default function ParcoursPage() {
         JSON.stringify({ code: ref.toUpperCase(), capturedAt: Date.now(), ttlMs: TTL_MS })
       );
     }
-    // Toujours rediriger vers la page webinaires
-    navigate('/webinaires-eco', { replace: true });
+    // Page webinaires retirée → Académie
+    navigate('/learn', { replace: true });
   }, []);
 
   return null;

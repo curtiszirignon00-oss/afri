@@ -38,7 +38,6 @@ import { OfflineBanner } from './components/pwa/OfflineBanner';
 import WhatsAppGroupCTA from './components/WhatsAppGroupCTA';
 // Fenêtres globales : rarement affichées, donc chargées à part (hors fichier de démarrage)
 const WelcomePopup = lazy(() => import('./components/WelcomePopup'));
-const WebinarAnnouncementPopup = lazy(() => import('./components/WebinarAnnouncementPopup'));
 const CertificatePopup = lazy(() => import('./components/certificate/CertificatePopup'));
 const SessionExpiredModal = lazy(() => import('./components/ui/SessionExpiredModal').then(m => ({ default: m.SessionExpiredModal })));
 
@@ -87,7 +86,6 @@ const SurveyPage = lazy(() => import('./pages/SurveyPage'));
 const WelcomeTourPage = lazy(() => import('./pages/WelcomeTourPage'));
 const OnboardingFlow = lazy(() => import('./components/onboarding/OnboardingFlow'));
 const DiscoverySurvey = lazy(() => import('./components/onboarding/DiscoverySurvey'));
-const WebinarPage = lazy(() => import('./pages/WebinarPage'));
 const AnalysisCheckoutPage = lazy(() => import('./pages/AnalysisCheckoutPage'));
 const PaymentLinkPage = lazy(() => import('./pages/PaymentLinkPage'));
 const InstallmentStartPage = lazy(() => import('./pages/InstallmentStartPage'));
@@ -97,10 +95,10 @@ const CohortCheckoutPage = lazy(() => import('./pages/CohortCheckoutPage'));
 const CertificatePage = lazy(() => import('./pages/CertificatePage'));
 const FormationPremiumPage = lazy(() => import('./pages/FormationPremiumPage'));
 const ParcoursPage = lazy(() => import('./pages/ParcoursPage'));
-// Anciennes pages webinaires → /webinaires-eco (conserve ?query et #ancre, ex. #analyses)
+// Page webinaires retirée (déc. 2026) : le code de WebinarPage est conservé mais plus routé.
+// Toutes les anciennes URL webinaires renvoient vers l'Académie.
 function WebinairesRedirect() {
-  const { search, hash } = useLocation();
-  return <Navigate to={`/webinaires-eco${search}${hash}`} replace />;
+  return <Navigate to="/learn" replace />;
 }
 
 
@@ -211,11 +209,6 @@ function Layout() {
         </SilentErrorBoundary>
       )}
 
-      {/* Annonce webinaires — affiché une fois par utilisateur connecté */}
-      <SilentErrorBoundary name="WebinarAnnouncementPopup">
-        <Suspense fallback={null}><WebinarAnnouncementPopup /></Suspense>
-      </SilentErrorBoundary>
-
       {/* Popup certificat — affiché à la connexion si certificat en attente */}
       <SilentErrorBoundary name="CertificatePopup">
         <Suspense fallback={null}><CertificatePopup /></Suspense>
@@ -301,10 +294,11 @@ function Layout() {
           <Route path="/news" element={<NewsPage />} />
           {/* /learn (liste) · /learn/:slug (module) · /learn/:slug/quiz — une seule route : pas de remontage entre les vues */}
           <Route path="/learn/:slug?/:view?" element={<LearnPage />} />
-          {/* Seule page webinaires conservée : /webinaires-eco. Les anciennes URL y redirigent
-              (301 côté Vercel dans vercel.json ; ce Navigate couvre la navigation interne). */}
+          {/* Page webinaires retirée : toutes ses URL renvoient vers /learn
+              (redirection temporaire côté Vercel dans vercel.json ; ce Navigate couvre la navigation interne). */}
           <Route path="/webinaires" element={<WebinairesRedirect />} />
-          <Route path="/webinaires-eco" element={<WebinarPage variant="budget" />} />
+          <Route path="/webinaires-eco" element={<WebinairesRedirect />} />
+          <Route path="/webinaires-presentiel" element={<WebinairesRedirect />} />
           <Route path="/webinaires/*" element={<WebinairesRedirect />} />
           <Route path="/analyses/paiement" element={<AnalysisCheckoutPage />} />
           <Route path="/parcours" element={<ParcoursPage />} />
@@ -558,11 +552,6 @@ function Layout() {
                   <li>
                     <Link to="/learn" className="text-white/70 hover:text-brand-400 transition-colors">
                       Apprendre
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/webinaires-eco" className="text-white/70 hover:text-brand-400 transition-colors">
-                      Webinaires
                     </Link>
                   </li>
                   <li>

@@ -1,4 +1,4 @@
-import { TrendingUp, BookOpen, User, BarChart3, LogOut, LayoutDashboard, Activity, Users, Star, Video, Wallet } from 'lucide-react';
+import { TrendingUp, BookOpen, User, BarChart3, LogOut, LayoutDashboard, Activity, Users, Star, Wallet } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -243,15 +243,6 @@ export default function Header() {
             {/* Action Buttons (Login/Signup/Account/Logout) */}
             <div className="flex items-center gap-3 xl:gap-4 shrink-0">
 
-              {/* Bouton Webinaire - Desktop */}
-              <Link
-                to="/webinaires-eco"
-                className="hidden lg:flex items-center space-x-2 px-4 py-2 bg-brand-500 text-navy-900 rounded-lg hover:bg-brand-600 hover:text-white transition-colors font-bold text-sm"
-              >
-                <Video className="w-4 h-4" aria-hidden="true" />
-                <span>Webinaires</span>
-              </Link>
-
               {/* Portefeuille réel - Desktop (icône seule en lg, libellé en xl). Sur mobile : bascule en tête du dashboard. */}
               {!loading && isLoggedIn && (
                 <Link
@@ -472,15 +463,6 @@ export default function Header() {
                               <Wallet className="w-4 h-4 text-brand-500" aria-hidden="true" />
                               Portefeuille réel
                               {realPortfolioIsNew && <><span className="ml-auto w-2 h-2 rounded-full bg-brand-500" aria-hidden="true" /><span className="sr-only"> (nouveau)</span></>}
-                            </Link>
-                            <Link
-                              to="/webinaires-eco"
-                              role="menuitem"
-                              onClick={() => setMobileAccountOpen(false)}
-                              className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
-                            >
-                              <Video className="w-4 h-4 text-brand-500" aria-hidden="true" />
-                              Webinaires
                             </Link>
                             <div className="border-t border-slate-100 my-1" />
                             <button

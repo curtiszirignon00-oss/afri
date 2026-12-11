@@ -184,8 +184,10 @@
     }
   ],
   "redirects": [
-    { "source": "/webinaires", "destination": "/webinaires-eco", "permanent": true },
-    { "source": "/webinaires/:path*", "destination": "/webinaires-eco", "permanent": true }
+    { "source": "/webinaires", "destination": "/learn", "permanent": false },
+    { "source": "/webinaires-eco", "destination": "/learn", "permanent": false },
+    { "source": "/webinaires-presentiel", "destination": "/learn", "permanent": false },
+    { "source": "/webinaires/:path*", "destination": "/learn", "permanent": false }
   ],
   "rewrites": [
     {

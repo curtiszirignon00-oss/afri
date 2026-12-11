@@ -2163,24 +2163,6 @@ export default function LearnPage() {
                         </div>
                     )}
 
-                    {/* Webinaires */}
-                    <section className="mt-16 pt-10 border-t border-navy-700/10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                        <div>
-                            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-brand-700 mb-3">
-                                <span className="h-0.5 w-8 bg-brand-500" aria-hidden="true" />
-                                Formation live
-                            </p>
-                            <h3 className="text-2xl font-extrabold text-navy-700">Rejoignez nos webinaires de formation</h3>
-                            <p className="mt-1 text-slate-600">Des sessions en direct avec nos experts, pour aller plus loin.</p>
-                        </div>
-                        <Link
-                            to="/webinaires-eco"
-                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors"
-                        >
-                            Voir les webinaires
-                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                        </Link>
-                    </section>
                 </div>
             </div>
         </div>

@@ -32,7 +32,6 @@ import { useCanTrade } from '../hooks/useChallenge';
 import { useEmailVerificationPhase } from '../hooks/useEmailVerificationPhase';
 import EmailVerificationModal from './EmailVerificationModal';
 import SimbaPortfolioAdvisor, { SimbaFab } from './SimbaPortfolioAdvisor';
-import DashboardWebinarWidget from './dashboard/DashboardWebinarWidget';
 import DashboardCustomizer from './dashboard/DashboardCustomizer';
 import {
   accentSurface, glassBackground, lineOnWhite, loadDashboardTheme, saveDashboardTheme,
@@ -1443,10 +1442,7 @@ export default function DashboardPage() {
                 )}
               </section>
 
-              {/* Rendez-vous : webinaire (masqué une fois passé) + groupe WhatsApp */}
-              <div className={`${secPlain} empty:hidden`}>
-                <DashboardWebinarWidget />
-              </div>
+              {/* Rendez-vous : groupe WhatsApp (widget webinaire retiré, page webinaires fermée) */}
               <div className={sec}>
                 <WhatsAppGroupCTA placement="dashboard" variant="row" />
               </div>
