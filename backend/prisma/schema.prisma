@@ -1479,8 +1479,10 @@ model PageView {
 
 // Actions spécifiques des utilisateurs
 model UserActionTracking {
-  id        String @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String @db.ObjectId
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  // Null = visiteur non connecté : seuls les types de ANONYMOUS_ACTION_PREFIXES
+  // (analytics.controller.ts) sont acceptés sans compte, suivis par sessionId.
+  userId    String? @db.ObjectId
   sessionId String // ID de session
 
   action_type String // search_stock, add_to_watchlist, create_portfolio, simulate_trade, view_chart, use_ai_coach, etc.
@@ -1492,7 +1494,7 @@ model UserActionTracking {
 
   created_at DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([action_type])

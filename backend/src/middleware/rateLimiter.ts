@@ -223,3 +223,18 @@ export const reportLimiter = rateLimit({
     },
 });
 
+
+/**
+ * Événements analytics envoyés par des visiteurs non connectés (POST /analytics/action).
+ * Ne s'applique qu'aux requêtes sans utilisateur : à monter APRÈS optionalAuth.
+ * Clé = IP réelle via ipKeyGenerator(req.ip) (les autres limiteurs passent `req`, voir mémoire projet).
+ */
+export const anonymousTrackingLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    message: { error: 'Trop de requêtes. Veuillez ralentir.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req: any) => `anon-track:${ipKeyGenerator(req.ip ?? '')}`,
+    skip: (req: any) => !!req.user,
+});

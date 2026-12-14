@@ -17,7 +17,7 @@ router.post('/interest', auth, async (req: any, res, next) => {
   try {
     const tickers = Array.isArray(req.body?.tickers) ? req.body.tickers : [];
     if (tickers.length > MAX_INTEREST_VOTES) return res.status(400).json({ message: `${MAX_INTEREST_VOTES} actions maximum.` });
-    const saved = await saveInterestVotes(req.user.id, tickers);
+    const saved = await saveInterestVotes(req.user.id, tickers, req.body?.sessionId);
     res.json({ tickers: saved });
   } catch (e) { next(e); }
 });

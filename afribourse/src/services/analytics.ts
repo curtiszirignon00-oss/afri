@@ -224,6 +224,17 @@ export const ACTION_TYPES = {
   // News / Articles
   VIEW_ARTICLE: 'view_article',
 
+  // Sondage « Quelle action vous intéresse ? » (/news) — acceptés aussi sans compte
+  // (préfixe news_poll_, cf. ANONYMOUS_ACTION_PREFIXES côté backend).
+  // Le vote enregistré (news_poll_vote_saved) est tracé par le serveur.
+  NEWS_POLL_VIEWED: 'news_poll_viewed',
+  NEWS_POLL_OPTION_TOGGLED: 'news_poll_option_toggled',
+  NEWS_POLL_OTHER_OPENED: 'news_poll_other_opened',
+  NEWS_POLL_OTHER_ADDED: 'news_poll_other_added',
+  NEWS_POLL_SUBMIT_CLICKED: 'news_poll_submit_clicked',
+  NEWS_POLL_VOTE_FAILED: 'news_poll_vote_failed',
+  NEWS_POLL_EDIT_CLICKED: 'news_poll_edit_clicked',
+
   // IA
   USE_AI_COACH: 'use_ai_coach',
   USE_AI_ANALYST: 'use_ai_analyst',

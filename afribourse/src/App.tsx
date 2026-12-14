@@ -1,5 +1,5 @@
 // src/App.tsx
-import { HelmetProvider } from 'react-helmet-async';
+import { HelmetProvider, Helmet } from 'react-helmet-async';
 import { BrowserRouter, Routes, Route, useLocation, Navigate, Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -95,8 +95,9 @@ const CohortCheckoutPage = lazy(() => import('./pages/CohortCheckoutPage'));
 const CertificatePage = lazy(() => import('./pages/CertificatePage'));
 const FormationPremiumPage = lazy(() => import('./pages/FormationPremiumPage'));
 const ParcoursPage = lazy(() => import('./pages/ParcoursPage'));
-// Page webinaires retirée (déc. 2026) : le code de WebinarPage est conservé mais plus routé.
-// Toutes les anciennes URL webinaires renvoient vers l'Académie.
+const WebinarPage = lazy(() => import('./pages/WebinarPage'));
+// Page webinaires retirée de la navigation (déc. 2026) : seul le lien direct /webinaires-eco l'ouvre
+// (aucun menu, absente du sitemap, noindex). Les autres anciennes URL renvoient vers l'Académie.
 function WebinairesRedirect() {
   return <Navigate to="/learn" replace />;
 }
@@ -294,10 +295,16 @@ function Layout() {
           <Route path="/news" element={<NewsPage />} />
           {/* /learn (liste) · /learn/:slug (module) · /learn/:slug/quiz — une seule route : pas de remontage entre les vues */}
           <Route path="/learn/:slug?/:view?" element={<LearnPage />} />
-          {/* Page webinaires retirée : toutes ses URL renvoient vers /learn
-              (redirection temporaire côté Vercel dans vercel.json ; ce Navigate couvre la navigation interne). */}
+          {/* Page webinaires accessible par lien direct uniquement : /webinaires-eco (noindex, aucun lien dans le site).
+              Les autres anciennes URL renvoient vers /learn (redirection temporaire côté Vercel dans vercel.json). */}
           <Route path="/webinaires" element={<WebinairesRedirect />} />
-          <Route path="/webinaires-eco" element={<WebinairesRedirect />} />
+          <Route
+            path="/webinaires-eco"
+            element={<>
+              <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
+              <WebinarPage variant="budget" />
+            </>}
+          />
           <Route path="/webinaires-presentiel" element={<WebinairesRedirect />} />
           <Route path="/webinaires/*" element={<WebinairesRedirect />} />
           <Route path="/analyses/paiement" element={<AnalysisCheckoutPage />} />

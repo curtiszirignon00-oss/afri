@@ -1,12 +1,19 @@
 // Sondage de la barre latérale /news : « Quelle action vous intéresse le plus en ce moment ? »
 // Propositions = actions les plus consultées par l'utilisateur (sinon 3 au hasard) + « Autre ».
 // L'utilisateur est notifié dès qu'un article sur l'action choisie est publié.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { BellRing, Check, Plus, Search, X } from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
 import { useAuth } from '../../contexts/AuthContext';
+import { analytics, ACTION_TYPES } from '../../services/analytics';
+
+// Suivi du sondage (user_action_tracking, visiteurs anonymes compris : préfixe news_poll_
+// autorisé sans compte côté serveur). Le vote enregistré est tracé par le serveur
+// (news_poll_vote_saved), pas ici.
+const trackPoll = (type: string, name: string, meta: Record<string, unknown>) =>
+  analytics.trackAction(type, name, meta);
 
 type StockLite = { symbol: string; company_name: string };
 type Poll = {
@@ -34,6 +41,32 @@ export default function NewsInterestPoll() {
   const [otherOpen, setOtherOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const viewTracked = useRef(false);
+
+  // Affichage : une fois par montage, quand la moitié du bloc est visible à l'écran
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!poll || !el || viewTracked.current) return;
+    const send = () => {
+      if (viewTracked.current) return;
+      viewTracked.current = true;
+      trackPoll(ACTION_TYPES.NEWS_POLL_VIEWED, 'Sondage actualités affiché', {
+        logged_in: isLoggedIn,
+        already_voted: poll.myVotes.length > 0,
+        my_votes: poll.myVotes,
+        source: poll.source,
+        suggestions: poll.suggestions.map(s => s.symbol),
+        total_votes: poll.totalVotes,
+      });
+    };
+    if (typeof IntersectionObserver === 'undefined') { send(); return; }
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { send(); io.disconnect(); }
+    }, { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [poll, isLoggedIn]);
 
   // Votes déjà enregistrés : pré-cochés
   useEffect(() => {
@@ -44,8 +77,15 @@ export default function NewsInterestPoll() {
   }, [poll]);
 
   const save = useMutation({
-    mutationFn: async (tickers: string[]) => (await apiClient.post('/news/interest', { tickers })).data,
+    mutationFn: async (tickers: string[]) =>
+      (await apiClient.post('/news/interest', { tickers, sessionId: sessionStorage.getItem('analytics_session_id') })).data,
     onSuccess: () => { setEditing(false); qc.invalidateQueries({ queryKey: ['news-interest'] }); },
+    onError: (err: unknown, tickers) => {
+      const status = (err as { response?: { status?: number } } | null)?.response?.status ?? null;
+      trackPoll(ACTION_TYPES.NEWS_POLL_VOTE_FAILED, 'Sondage actualités : échec du vote', {
+        logged_in: isLoggedIn, tickers, status,
+      });
+    },
   });
 
   const max = poll?.maxVotes ?? 3;
@@ -64,21 +104,53 @@ export default function NewsInterestPoll() {
   }
 
   const hasVoted = poll.myVotes.length > 0 && !editing;
-  const toggle = (sym: string) =>
+  const toggle = (sym: string) => {
+    const on = !selected.includes(sym);
+    if (on && selected.length >= max) return;
+    const position = options.findIndex(o => o.symbol === sym);
+    trackPoll(ACTION_TYPES.NEWS_POLL_OPTION_TOGGLED, `Sondage actualités : ${on ? 'coche' : 'décoche'} ${sym}`, {
+      logged_in: isLoggedIn, ticker: sym, selected: on,
+      origin: poll.suggestions.some(s => s.symbol === sym) ? 'suggestion' : 'other',
+      position, suggestion_source: poll.source, editing,
+    });
     setSelected(cur => (cur.includes(sym) ? cur.filter(s => s !== sym) : cur.length < max ? [...cur, sym] : cur));
+  };
+  const openOther = () => {
+    trackPoll(ACTION_TYPES.NEWS_POLL_OTHER_OPENED, 'Sondage actualités : « Autre action » ouvert', {
+      logged_in: isLoggedIn, selected_count: selected.length,
+    });
+    setOtherOpen(true);
+  };
   const addOther = (s: StockLite) => {
+    trackPoll(ACTION_TYPES.NEWS_POLL_OTHER_ADDED, `Sondage actualités : ajout de ${s.symbol}`, {
+      logged_in: isLoggedIn, ticker: s.symbol, query: query.trim().slice(0, 40),
+    });
     setExtra(e => [...e, s]);
     if (selected.length < max) setSelected(cur => [...cur, s.symbol]);
     setQuery('');
     setOtherOpen(false);
   };
   const submit = () => {
+    trackPoll(ACTION_TYPES.NEWS_POLL_SUBMIT_CLICKED, 'Sondage actualités : validation', {
+      logged_in: isLoggedIn,
+      outcome: isLoggedIn ? 'save' : 'login_redirect',
+      tickers: selected,
+      previous: poll.myVotes,
+      editing,
+      from_suggestions: selected.filter(t => poll.suggestions.some(s => s.symbol === t)).length,
+    });
     if (!isLoggedIn) { navigate('/login?redirect=/news'); return; }
     save.mutate(selected);
   };
+  const startEdit = () => {
+    trackPoll(ACTION_TYPES.NEWS_POLL_EDIT_CLICKED, 'Sondage actualités : modifier mon choix', {
+      logged_in: isLoggedIn, previous: poll.myVotes,
+    });
+    setEditing(true);
+  };
 
   return (
-    <section aria-labelledby="news-poll-title" className="border-t border-navy-700/10 pt-5">
+    <section ref={sectionRef} aria-labelledby="news-poll-title" className="border-t border-navy-700/10 pt-5">
       <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700 mb-1">Sondage</p>
       <h2 id="news-poll-title" className="text-sm font-extrabold text-navy-700 leading-snug">
         Quelle action vous intéresse le plus en ce moment ?
@@ -114,7 +186,7 @@ export default function NewsInterestPoll() {
             <BellRing className="h-3.5 w-3.5 mt-0.5 shrink-0 text-brand-600" aria-hidden="true" />
             Vous serez notifié quand l'article sortira.
           </p>
-          <button type="button" onClick={() => setEditing(true)} className="mt-2 text-xs font-semibold text-navy-700 underline underline-offset-2 hover:text-brand-700">
+          <button type="button" onClick={startEdit} className="mt-2 text-xs font-semibold text-navy-700 underline underline-offset-2 hover:text-brand-700">
             Modifier mon choix
           </button>
         </div>
@@ -185,7 +257,7 @@ export default function NewsInterestPoll() {
           ) : (
             <button
               type="button"
-              onClick={() => setOtherOpen(true)}
+              onClick={openOther}
               disabled={selected.length >= max}
               className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-700 hover:text-brand-700 disabled:opacity-40"
             >

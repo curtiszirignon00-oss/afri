@@ -6948,7 +6948,6 @@ export async function sendSegmentCEmail({
 }: { email: string; name: string }): Promise<void> {
   const firstName = (name && name.trim()) ? name.trim().split(' ')[0] : 'Investisseur';
   const learnUrl    = `${config.app.frontendUrl}/learn`;
-  const webinairesUrl = `${config.app.frontendUrl}/webinaires-eco`;
 
   const html = `<!DOCTYPE html>
 <html lang="fr">
@@ -7013,16 +7012,14 @@ export async function sendSegmentCEmail({
           </td>
         </tr>
       </table>
-      <p style="margin:0 0 8px;font-size:15px;color:#1a2942;line-height:1.7;">La formation est gratuite sur AfriBourse. Les webinaires commencent le 4 juillet. Les deux ensemble = un avantage que peu d'investisseurs ont sur la BRVM.</p>
+      <p style="margin:0 0 8px;font-size:15px;color:#1a2942;line-height:1.7;">La formation est gratuite sur AfriBourse. Une méthode, c'est un avantage que peu d'investisseurs ont sur la BRVM.</p>
     </td>
   </tr>
 
   <tr>
     <td style="background:#ffffff;padding:16px 32px 32px;text-align:center;">
       <a href="${learnUrl}" style="display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#7C3AED,#6D28D9);color:#ffffff;text-decoration:none;border-radius:10px;font-weight:800;font-size:14px;margin-bottom:10px;">Démarrer ma formation →</a>
-      <br>
-      <a href="${webinairesUrl}" style="display:inline-block;padding:12px 28px;background:#F5F3FF;color:#5B21B6;text-decoration:none;border-radius:10px;font-weight:700;font-size:14px;border:1px solid #DDD6FE;">Voir les webinaires →</a>
-      <p style="margin:16px 0 0;font-size:12px;color:#8898AA;">Formation en accès libre · Webinaires à partir de 70 000 XOF</p>
+      <p style="margin:16px 0 0;font-size:12px;color:#8898AA;">Formation en accès libre</p>
     </td>
   </tr>
 
@@ -7043,7 +7040,7 @@ export async function sendSegmentCEmail({
     to: email,
     subject: `${firstName}, tes trades sont bons — voici comment les rendre redoutables`,
     html,
-    text: `${firstName},\n\nTu as déjà passé un ordre sur AfriBourse. C'est plus que 90% des inscrits.\n\nMais sans méthode, un bon trade est souvent de la chance. Avec la méthode, c'est un système reproductible.\n\nDémarre ta formation (accès libre) :\n${learnUrl}\n\nVoir les prochains webinaires (à partir de 70 000 XOF) :\n${webinairesUrl}\n\n— Curtis Zirignon\nFondateur AfriBourse · africbourse.com`,
+    text: `${firstName},\n\nTu as déjà passé un ordre sur AfriBourse. C'est plus que 90% des inscrits.\n\nMais sans méthode, un bon trade est souvent de la chance. Avec la méthode, c'est un système reproductible.\n\nDémarre ta formation (accès libre) :\n${learnUrl}\n\n— Curtis Zirignon\nFondateur AfriBourse · africbourse.com`,
   });
 }
 
@@ -7159,7 +7156,7 @@ export async function sendPerformanceEmail({
   const dashboardUrl  = `${config.app.frontendUrl}/dashboard`;
   const stockUrl      = `${config.app.frontendUrl}/stock/${ticker}`;
   const profileUrl    = `${config.app.frontendUrl}/profile`;
-  const webinairesUrl = `${config.app.frontendUrl}/webinaires-eco`;
+  const learnUrl      = `${config.app.frontendUrl}/learn`;
 
   const pct = Math.round(Math.abs(rendement));
   const isGain = rendement >= 0;
@@ -7236,8 +7233,8 @@ export async function sendPerformanceEmail({
       emoji: '📉',
       headline: `${companyName} recule de ${pct}%.`,
       subline: "Le marché parle. Apprends à l'écouter.",
-      body: `Ta position ${ticker} affiche <strong>-${rendement.toFixed(1)}%</strong>. C'est une baisse qui fait mal — et qui pose une vraie question : est-ce que tu comprends <em>pourquoi</em> ${ticker} baisse ?<br><br>Derrière chaque mouvement de marché significatif, il y a une information. Les investisseurs formés lisent ces signaux et prennent une décision éclairée. Les autres subissent.<br><br>Les prochaines sessions de formation abordent exactement ce type de situation : gestion du risque, lecture des signaux baissiers, décisions en situation de stress.`,
-      primaryCta: { label: 'Voir les prochaines sessions →', url: webinairesUrl, bg: 'linear-gradient(135deg,#EF4444,#DC2626)', color: '#ffffff' },
+      body: `Ta position ${ticker} affiche <strong>-${rendement.toFixed(1)}%</strong>. C'est une baisse qui fait mal — et qui pose une vraie question : est-ce que tu comprends <em>pourquoi</em> ${ticker} baisse ?<br><br>Derrière chaque mouvement de marché significatif, il y a une information. Les investisseurs formés lisent ces signaux et prennent une décision éclairée. Les autres subissent.<br><br>L'Académie AfriBourse aborde exactement ce type de situation : gestion du risque, lecture des signaux baissiers, décisions en situation de stress.`,
+      primaryCta: { label: 'Apprendre à lire ces signaux →', url: learnUrl, bg: 'linear-gradient(135deg,#EF4444,#DC2626)', color: '#ffffff' },
     },
   };
 

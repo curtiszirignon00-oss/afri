@@ -57,18 +57,31 @@ export const trackPageView = async (req: AuthRequest, res: Response) => {
   }
 };
 
+/** Types d'action acceptés sans compte (enregistrés avec userId null). */
+export const ANONYMOUS_ACTION_PREFIXES = ['news_poll_'];
+
 /**
- * Track une action utilisateur
+ * Track une action utilisateur (ou d'un visiteur pour ANONYMOUS_ACTION_PREFIXES)
  */
 export const trackAction = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.user?.id;
-
-    if (!userId) {
-      return res.status(401).json({ success: false, message: 'Non authentifié' });
-    }
-
+    const userId = req.user?.id ?? null;
     const { sessionId, actionType, actionName, pagePath, metadata } = req.body;
+
+    // Sans compte : seuls quelques types d'action sont acceptés (widgets vus surtout par des
+    // visiteurs, ex. le sondage de /news), avec des champs bornés.
+    if (!userId) {
+      const allowed = typeof actionType === 'string'
+        && ANONYMOUS_ACTION_PREFIXES.some(p => actionType.startsWith(p));
+      if (!allowed) {
+        return res.status(401).json({ success: false, message: 'Non authentifié' });
+      }
+      if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 64
+        || actionType.length > 64 || String(actionName ?? '').length > 200
+        || JSON.stringify(metadata ?? {}).length > 2000) {
+        return res.status(400).json({ success: false, message: 'Événement invalide' });
+      }
+    }
 
     await prisma.userActionTracking.create({
       data: {

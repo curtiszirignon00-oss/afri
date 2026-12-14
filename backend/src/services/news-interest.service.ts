@@ -79,7 +79,7 @@ export async function getInterestPoll(userId: string | null) {
   return { suggestions, source, myVotes, top, totalVotes, stocks, maxVotes: MAX_INTEREST_VOTES };
 }
 
-export async function saveInterestVotes(userId: string, tickers: string[]) {
+export async function saveInterestVotes(userId: string, tickers: string[], sessionId?: string) {
   const wanted = [...new Set(tickers.map(t => String(t).trim().toUpperCase()).filter(Boolean))].slice(0, MAX_INTEREST_VOTES);
   const valid = wanted.length
     ? (await prisma.stock.findMany({ where: { symbol: { in: wanted } }, select: { symbol: true } })).map(s => s.symbol)
@@ -98,6 +98,28 @@ export async function saveInterestVotes(userId: string, tickers: string[]) {
       update: {},
     });
   }
+
+  // Trace du vote : news_interests ne garde que le choix courant (un nouveau vote efface
+  // l'ancien), l'historique des votes vit donc dans user_action_tracking.
+  const previous = existing.map(e => e.ticker);
+  await prisma.userActionTracking.create({
+    data: {
+      userId,
+      sessionId: (typeof sessionId === 'string' && sessionId.slice(0, 64)) || 'server',
+      action_type: 'news_poll_vote_saved',
+      action_name: 'Sondage actualités : vote enregistré',
+      page_path: '/news',
+      metadata: {
+        tickers: valid,
+        added: toCreate,
+        removed: previous.filter(t => !valid.includes(t)),
+        previous,
+        is_first_vote: previous.length === 0,
+        rejected: wanted.filter(t => !valid.includes(t)),
+      },
+    },
+  }).catch(err => log.warn(`[NewsInterest] Trace du vote non enregistrée: ${err?.message ?? err}`));
+
   return valid;
 }
 

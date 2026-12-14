@@ -2,6 +2,12 @@
   "installCommand": "npm install --legacy-peer-deps --ignore-scripts",
   "headers": [
     {
+      "source": "/webinaires-eco",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Frame-Options", "value": "DENY" },
@@ -185,7 +191,6 @@
   ],
   "redirects": [
     { "source": "/webinaires", "destination": "/learn", "permanent": false },
-    { "source": "/webinaires-eco", "destination": "/learn", "permanent": false },
     { "source": "/webinaires-presentiel", "destination": "/learn", "permanent": false },
     { "source": "/webinaires/:path*", "destination": "/learn", "permanent": false }
   ],
