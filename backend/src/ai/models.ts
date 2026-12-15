@@ -55,7 +55,10 @@ function dedupe(routes: Route[]): Route[] {
 
 export const CHAINS = {
   /** Analyses, diagnostics, comparaisons : le meilleur modèle, puis des relais de qualité décroissante */
-  analysis: dedupe([ANALYST, ANALYST_FALLBACK, GEMINI, FAST]),
+  // qwen en DERNIER : testé le 15/12/2026 sur les questions de fondamentaux, il n'appelle pas les
+  // outils et invente des tableaux entiers (faux tickers, CA de SONATEL à 493 Mds au lieu de 1 923).
+  // gpt-oss-20b et Gemini, eux, consultent les outils. qwen ne sert que si tout le reste est indisponible.
+  analysis: dedupe([ANALYST, FAST, GEMINI, ANALYST_FALLBACK]),
   /** Questions courtes : même premier modèle (réflexion réduite), mais relais rapides d'abord */
   simple: dedupe([ANALYST, FAST, GEMINI, ANALYST_FALLBACK]),
   /** Tuteur pédagogique */

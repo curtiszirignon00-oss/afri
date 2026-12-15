@@ -105,7 +105,8 @@ function isDerived(cited: CitedNumber, ctx: number[]): boolean {
  * `contextTexts` : prompt système, historique, résultats d'outils, question.
  */
 export function checkGrounding(answer: string, contextTexts: string[]): GroundingReport {
-  const cited = extractNumbers(answer).filter((n) => !isTrivial(n));
+  const all = extractNumbers(answer);
+  const cited = all.filter((n) => !isTrivial(n));
   // Contexte dédoublonné ; borné pour que la recherche de nombres calculés reste rapide
   const ctx = [...new Set(extractNumbers(contextTexts.join('\n')).map((n) => n.value))].slice(0, 400);
 
@@ -117,7 +118,12 @@ export function checkGrounding(answer: string, contextTexts: string[]): Groundin
   for (const n of cited) {
     if (!providedKeys.has(keyOf(n)) && ctx.some((c) => matchesScaled(n, c))) providedKeys.add(keyOf(n));
   }
-  const operands = [...new Set(cited.filter((n) => providedKeys.has(keyOf(n))).map((n) => Math.abs(n.value)))];
+  // Opérandes : nombres cités ET fournis, y compris ceux qu'on ne vérifie pas (« 1 000 titres » de la
+  // question : 1 000 ÷ 62 titres par séance = « 16 fois le volume moyen »)
+  const operands = [...new Set([
+    ...cited.filter((n) => providedKeys.has(keyOf(n))),
+    ...all.filter((n) => isTrivial(n) && ctx.some((c) => matchesScaled(n, c))),
+  ].map((n) => Math.abs(n.value)))];
 
   // 2e passe : le reste est « calculé » si une opération entre deux opérandes cités le donne
   const derivedCache = new Map<string, boolean>();

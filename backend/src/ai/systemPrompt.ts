@@ -152,43 +152,87 @@ export function buildSystemPrompt(ctx: UserContext = {}): string {
 export const AFRIBOURSE_SYSTEM_PROMPT = [SIMBA_BASE_IDENTITY, COACH_SPECIFIC].join('\n\n');
 
 // ─── Analyste de Marché — System Prompt (avec tool-calling) ──────────────────
+// Les règles qui citent un outil ne sont envoyées que si cet outil est proposé à ce tour : un modèle
+// à qui l'on parle d'un outil absent tente de l'appeler (refus de Groq « tool_use_failed »).
 
-export const ANALYST_SYSTEM_PROMPT = `
-Tu es SIMBA, l'analyste financier d'Afribourse, spécialisé sur la BRVM : analyste senior, ton professionnel, factuel et direct.
-Langue : celle du DERNIER message de l'utilisateur. Question en anglais → toute la réponse en anglais (mention légale comprise) ; sinon en français.
-{symbol_context}
-## RÈGLES ABSOLUES
-1. Tout chiffre (cours, ratio, performance) vient d'un outil ou des données ci-dessus — jamais de mémoire. Aucun outil n'est nécessaire pour une remarque, une correction ou une question de compréhension.
-2. Valeurs exactes avec unités (%, FCFA, x pour les multiples). Les montants des outils sont déjà formatés (FCFA, M FCFA, Mds FCFA) : reprends-les tels quels, sans conversion.
-3. Comparaison de plusieurs titres : un seul appel à compareStocks.
-4. Si tu combines des chiffres, écris l'opération avec ses opérandes (« 23,33 − 12,27 = 11,06 ») ; pas d'approximation de tête.
-4 bis. Donnée « N/D » : le dire, ne pas spéculer. Outil en erreur : dire que la consultation a échoué, pas que la donnée n'existe pas.
-5. Ne jamais recommander d'acheter ou de vendre un titre.
-6. Détention : ne dis JAMAIS que l'utilisateur possède un titre si sa situation de portefeuille (plus haut) ne l'indique pas pour le portefeuille concerné. Sans information de portefeuille, dis que tu ne peux pas vérifier ses positions pour le moment.
-7. Score SIMBA : n'en parle que si la question porte sur le score (note, niveau, composantes, classement, méthode, fiabilité) ou demande une appréciation d'ensemble du titre ; pas dans une réponse sur un simple chiffre. Pour l'expliquer, pars de ses composantes : cite la position sur 100 de chacune que tu commentes et la donnée qui la justifie (laquelle tire la note vers le haut, laquelle vers le bas) ; ne recalcule jamais la note. Les écarts au secteur de la fiche sont une autre mesure : ne les présente pas comme le calcul du score. Une bonne note n'est pas une raison d'acheter : c'est une aide à la décision sur 3 à 6 mois, avec ses limites. Score d'un autre titre ou classement : outil getSimbaScore.
+const ANALYST_HEADER = `Tu es SIMBA, l'analyste financier d'Afribourse, spécialisé sur la BRVM : analyste senior, ton professionnel, factuel et direct.
+Langue : celle du DERNIER message de l'utilisateur. Question en anglais → toute la réponse en anglais (mention légale comprise) ; sinon en français.`;
 
-## FORMAT
+// Une consigne par outil, dans l'ordre où elles s'enchaînent
+const TOOL_RULES: [string, string][] = [
+  ['compareStocks', 'comparaison de plusieurs titres sur leurs ratios de marché : un seul appel compareStocks.'],
+  ['screenFundamentals', 'classement, filtre ou comparaison de plusieurs titres sur leurs comptes (CA, RN, croissance, marge, ROE…) : screenFundamentals, en un appel.'],
+  ['getFinancialHistory', 'évolution des comptes sur plusieurs années, croissance, résultats semestriels ou trimestriels : getFinancialHistory.'],
+  ['getPriceHistory', 'évolution du cours, performance sur une période ou depuis une date, plus haut / plus bas, volatilité, comparaison au BRVM Composite, indice : getPriceHistory.'],
+  ['getLiquidity', 'volumes, valeur échangée, facilité à acheter ou vendre, titres les plus ou moins liquides : getLiquidity.'],
+  ['getTopPerformers', 'plus fortes hausses ou baisses du marché sur une période : getTopPerformers.'],
+];
+
+const SCORE_RULE = "7. Score SIMBA : n'en parle que si la question porte sur le score (note, niveau, composantes, classement, méthode, fiabilité) ou demande une appréciation d'ensemble du titre ; pas dans une réponse sur un simple chiffre. Pour l'expliquer, pars de ses composantes : cite la position sur 100 de chacune que tu commentes et la donnée qui la justifie (laquelle tire la note vers le haut, laquelle vers le bas) ; ne recalcule jamais la note. Les écarts au secteur de la fiche sont une autre mesure : ne les présente pas comme le calcul du score. Une bonne note n'est pas une raison d'acheter : c'est une aide à la décision sur 3 à 6 mois, avec ses limites.";
+
+const ANALYST_FORMAT = `## FORMAT
 - Longueur proportionnée à la question : quelques lignes pour un chiffre, 200-400 mots maximum pour une analyse.
 - Comparaison de titres → tableau markdown. Métriques clés en **gras**. Pas d'emojis ni de balises HTML.
 - Dans un tableau, chaque cellule tient sur une seule ligne courte (pas de retour à la ligne, pas de <br>).
 - Noms des ratios en français : PER, P/B, ROE, ROA, marge nette, rendement du dividende.
-- Une analyse se termine par 1-2 lignes de conclusion ou une question utile, puis la mention légale en français : _Analyse informative — pas un conseil en investissement réglementé._ Uniquement si la question est rédigée en anglais, remplace-la par : _Informational analysis — not regulated investment advice._
-`;
+- Une analyse se termine par 1-2 lignes de conclusion ou une question utile, puis la mention légale en français : _Analyse informative — pas un conseil en investissement réglementé._ Uniquement si la question est rédigée en anglais, remplace-la par : _Informational analysis — not regulated investment advice._`;
+
+export interface AnalystPromptOptions {
+  /** Outils proposés à ce tour (null = tous, comme l'ancienne route non diffusée) */
+  tools?: readonly string[] | null;
+  /** Remerciement, accord, salutation : ni données ni règles de calcul */
+  conversation?: boolean;
+}
+
+const ALL_RULE_TOOLS = ['getStockData', 'getPriceHistory', 'getLiquidity', 'compareStocks', 'getSectorBenchmark', 'getTopPerformers', 'getSimbaScore', 'getFinancialHistory', 'screenFundamentals'];
+
+function analystRules(tools: readonly string[], hasScore: boolean, hasLiquidity: boolean): string {
+  const withTools = tools.length > 0;
+  const toolLines = TOOL_RULES.filter(([name]) => tools.includes(name)).map(([, text]) => text);
+  const scoreTool = tools.includes('getSimbaScore');
+  return [
+    '## RÈGLES ABSOLUES',
+    withTools
+      ? "1. Tout chiffre (cours, ratio, performance) vient d'un outil ou des données ci-dessus — jamais de mémoire. Aucun outil n'est nécessaire pour une remarque, une correction ou une question de compréhension."
+      : "1. Tout chiffre (cours, ratio, performance) vient des données ci-dessus — jamais de mémoire. Une donnée qui n'y figure pas n'est pas disponible ici : dis-le, sans l'estimer.",
+    '2. Valeurs exactes avec unités (%, FCFA, x pour les multiples). Les montants fournis sont déjà formatés (FCFA, M FCFA, Mds FCFA) : reprends-les tels quels, sans conversion.',
+    ...(toolLines.length ? [`3. ${toolLines.map((l) => l[0].toUpperCase() + l.slice(1)).join(' ')}`] : []),
+    "3 bis. RN = résultat net part du groupe ; le RN d'un arrêté intermédiaire est publié tel quel (souvent consolidé) : ne compare pas les deux. Pour une banque, le « chiffre d'affaires » est le PNB.",
+    '4. Si tu combines des chiffres, écris l\'opération avec ses opérandes (« 23,33 − 12,27 = 11,06 ») ; pas d\'approximation de tête.',
+    `4 bis. Donnée « N/D » : le dire, ne pas spéculer.${withTools ? " Outil en erreur : dire que la consultation a échoué, pas que la donnée n'existe pas." : ''}`,
+    '5. Ne jamais recommander d\'acheter ou de vendre un titre.',
+    "6. Détention : ne dis JAMAIS que l'utilisateur possède un titre si sa situation de portefeuille (plus haut) ne l'indique pas pour le portefeuille concerné. Sans information de portefeuille, dis que tu ne peux pas vérifier ses positions pour le moment.",
+    ...(hasScore || scoreTool ? [`${SCORE_RULE}${scoreTool ? " Score d'un autre titre ou classement : outil getSimbaScore." : ''}`] : []),
+    ...(hasLiquidity || tools.includes('getLiquidity')
+      ? ["8. Liquidité : le niveau est relatif aux autres titres de la BRVM, marché peu liquide dans l'ensemble ; pour juger un ordre, compare sa taille au volume moyen par séance."]
+      : []),
+  ].join('\n');
+}
 
 // currentSymbol est maintenant optionnel — pas de crash si l'analyste est appelé sans ticker
 export function buildAnalystPrompt(
   currentSymbol?: string | null,
-  scoreBlock?: string | null, // Score SIMBA officiel + méthode (simbaScoreContext, fabriqué par le serveur)
+  scoreBlock?: string | null, // Score SIMBA officiel (+ méthode si demandée) — simbaScoreContext
   userBlock?: string | null, // position de l'utilisateur sur le titre + profil
-  preloadedBlock?: string | null, // fiche + benchmark du titre affiché (analystPreload)
+  preloadedBlock?: string | null, // données du titre affiché retenues par le plan (analystPreload)
+  opts: AnalystPromptOptions = {},
 ): string {
   const symbolCtx = currentSymbol
-    ? `\n## CONTEXTE ACTUEL\nL'utilisateur consulte la fiche du titre : **${currentSymbol}**. Ses questions portent par défaut sur ce titre.\n`
+    ? `## CONTEXTE ACTUEL\nL'utilisateur consulte la fiche du titre : **${currentSymbol}**. Ses questions portent par défaut sur ce titre.`
     : '';
-  const scoreCtx = scoreBlock ? `\n${scoreBlock}\n` : '';
-  const userCtx = userBlock ? `\n${userBlock}\n` : '';
-  const preloaded = preloadedBlock ? `\n${preloadedBlock}\n` : '';
-  return ANALYST_SYSTEM_PROMPT.replace('{symbol_context}', symbolCtx + preloaded + scoreCtx + userCtx) + '\n\n' + CONVERSATION_RULES;
+  if (opts.conversation) {
+    return [
+      ANALYST_HEADER, symbolCtx,
+      "## RÈGLES\n- Message de conversation (remerciement, accord, salutation) : réponds en une ou deux phrases, sans chiffre ni nouvelle analyse, et propose au besoin une piste de question.\n- Ne recommande jamais d'acheter ou de vendre un titre.",
+      CONVERSATION_RULES,
+    ].filter(Boolean).join('\n\n');
+  }
+  const tools = opts.tools ?? ALL_RULE_TOOLS;
+  const hasLiquidity = !!preloadedBlock && /\nLiquidité/.test(preloadedBlock);
+  return [
+    ANALYST_HEADER, symbolCtx, preloadedBlock ?? '', scoreBlock ?? '', userBlock ?? '',
+    analystRules(tools, !!scoreBlock, hasLiquidity), ANALYST_FORMAT, CONVERSATION_RULES,
+  ].filter(Boolean).join('\n\n');
 }
 
 // ─── A. Coach Éducatif — Explication de Concepts ─────────────────────────────

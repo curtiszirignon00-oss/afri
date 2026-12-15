@@ -1,5 +1,5 @@
 /**
- * Analyst Tools — Définitions des 5 outils function-calling pour SIMBA Analyste
+ * Analyst Tools — définitions des outils (function calling) de SIMBA Analyste et Conseiller
  * Compatible avec l'API Groq (format OpenAI tool_calls)
  *
  * Ce schéma est renvoyé au modèle à CHAQUE tour de la boucle d'outils : descriptions
@@ -8,8 +8,10 @@
  */
 import type Groq from 'groq-sdk';
 
-const PERIODS = ['1W', '1M', '3M', '6M', '1Y', '3Y', '5Y'];
+const PRICE_PERIODS = ['1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y', 'MAX', null];
 
+// Paramètres facultatifs typés [type, 'null'] : les modèles envoient parfois null pour un filtre
+// inutilisé, et Groq rejette alors l'appel entier (constaté le 15/12/2026 avec gpt-oss-20b).
 export const ANALYST_TOOLS: Groq.Chat.Completions.ChatCompletionTool[] = [
   {
     type: 'function',
@@ -26,15 +28,33 @@ export const ANALYST_TOOLS: Groq.Chat.Completions.ChatCompletionTool[] = [
   {
     type: 'function',
     function: {
-      name: 'getHistoricalPerformance',
-      description: "Performance d'un titre sur une période : cours début/fin, variation %, plus haut/bas, écart avec le BRVM Composite.",
+      name: 'getPriceHistory',
+      description: "Évolution du cours d'un titre ou d'un indice (BRVM COMPOSITE, BRVM 30…) : performances de 1 semaine à 5 ans, écart avec le BRVM Composite, plus haut/bas 52 semaines, volatilité, plus forte baisse, moyennes mobiles, années civiles ; avec period ou since, série de cours détaillée.",
       parameters: {
         type: 'object',
         properties: {
-          symbol: { type: 'string' },
-          period: { type: 'string', enum: PERIODS },
+          symbol: { type: 'string', description: 'Symbole BRVM ou nom d\'indice' },
+          period: { type: ['string', 'null'], enum: PRICE_PERIODS, description: 'Période à détailler (série de cours)' },
+          since: { type: ['string', 'null'], description: 'Date de début AAAA-MM-JJ, à la place de period' },
         },
-        required: ['symbol', 'period'],
+        required: ['symbol'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'getLiquidity',
+      description: "Liquidité : valeur et volume échangés par séance (1, 3, 12 mois), séances sans échange, rotation du capital, rang sur le marché ; pour un titre, plusieurs titres, ou classement des plus / moins liquides.",
+      parameters: {
+        type: 'object',
+        properties: {
+          symbol: { type: ['string', 'null'] },
+          symbols: { type: ['array', 'null'], items: { type: 'string' }, description: 'Comparer plusieurs titres' },
+          ranking: { type: ['string', 'null'], enum: ['most', 'least', null], description: 'Classement si aucun titre' },
+          sector: { type: ['string', 'null'] },
+          limit: { type: ['integer', 'null'], description: 'défaut 10' },
+        },
       },
     },
   },
@@ -48,7 +68,7 @@ export const ANALYST_TOOLS: Groq.Chat.Completions.ChatCompletionTool[] = [
         properties: {
           symbols: { type: 'array', items: { type: 'string' } },
           metrics: {
-            type: 'array',
+            type: ['array', 'null'],
             description: 'Optionnel : toutes les métriques par défaut.',
             items: {
               type: 'string',
@@ -80,10 +100,10 @@ export const ANALYST_TOOLS: Groq.Chat.Completions.ChatCompletionTool[] = [
       parameters: {
         type: 'object',
         properties: {
-          period: { type: 'string', enum: ['1W', '1M', '3M', '6M', '1Y'] },
-          sector: { type: 'string', description: 'ex. Services Financiers' },
-          limit: { type: 'integer', description: 'défaut 5, max 10' },
-          direction: { type: 'string', enum: ['top', 'bottom'] },
+          period: { type: 'string', enum: ['1W', '1M', '3M', '6M', 'YTD', '1Y'] },
+          sector: { type: ['string', 'null'], description: 'ex. Services Financiers' },
+          limit: { type: ['integer', 'null'], description: 'défaut 5, max 10' },
+          direction: { type: ['string', 'null'], enum: ['top', 'bottom', null] },
         },
         required: ['period'],
       },
@@ -97,10 +117,43 @@ export const ANALYST_TOOLS: Groq.Chat.Completions.ChatCompletionTool[] = [
       parameters: {
         type: 'object',
         properties: {
-          symbols: { type: 'array', items: { type: 'string' }, description: 'Titres à consulter ; vide = classement' },
-          ranking: { type: 'string', enum: ['top', 'bottom'], description: 'Classement : mieux ou moins bien notés' },
-          limit: { type: 'integer', description: 'défaut 5, max 10' },
-          sector: { type: 'string', description: 'Filtrer le classement par secteur' },
+          symbols: { type: ['array', 'null'], items: { type: 'string' }, description: 'Titres à consulter ; vide = classement' },
+          ranking: { type: ['string', 'null'], enum: ['top', 'bottom', null], description: 'Classement : mieux ou moins bien notés' },
+          limit: { type: ['integer', 'null'], description: 'défaut 5, max 10' },
+          sector: { type: ['string', 'null'], description: 'Filtrer le classement par secteur' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'getFinancialHistory',
+      description: "Historique d'un titre sur plusieurs exercices : CA (PNB pour les banques), RN part du groupe, croissances, marges, ROE, ROA, capitaux propres, dettes, croissance moyenne sur 3 ans, PER et P/B au cours du jour, et dernier arrêté intermédiaire (T1, S1, 9 mois) comparé à l'an passé.",
+      parameters: {
+        type: 'object',
+        properties: {
+          symbol: { type: 'string' },
+          years: { type: ['integer', 'null'], description: 'Nombre d\'exercices, défaut 5, max 12' },
+        },
+        required: ['symbol'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'screenFundamentals',
+      description: "Tableau des fondamentaux de toutes les valeurs (ou d'un secteur, ou d'une liste) trié par un critère : CA, RN, croissances, marge, ROE, PER, P/B, dette. Pour classer, filtrer ou comparer plusieurs titres sur leurs comptes.",
+      parameters: {
+        type: 'object',
+        properties: {
+          sort_by: { type: ['string', 'null'], enum: ['ca', 'rn', 'croissance_ca', 'croissance_rn', 'croissance_ca_3ans', 'croissance_rn_3ans', 'marge_nette', 'roe', 'per', 'p_b', 'dette_fonds_propres', null] },
+          order: { type: ['string', 'null'], enum: ['desc', 'asc', null], description: 'desc par défaut' },
+          sector: { type: ['string', 'null'], description: 'ex. Services Financiers' },
+          symbols: { type: ['array', 'null'], items: { type: 'string' }, description: 'Limiter à ces titres' },
+          year: { type: ['integer', 'null'], description: 'Exercice ; défaut : dernier publié' },
+          limit: { type: ['integer', 'null'], description: 'défaut 10, max 48' },
         },
       },
     },
@@ -109,8 +162,23 @@ export const ANALYST_TOOLS: Groq.Chat.Completions.ChatCompletionTool[] = [
 
 export type AnalystToolName =
   | 'getStockData'
-  | 'getHistoricalPerformance'
+  | 'getPriceHistory'
+  | 'getLiquidity'
   | 'compareStocks'
   | 'getSectorBenchmark'
   | 'getTopPerformers'
-  | 'getSimbaScore';
+  | 'getSimbaScore'
+  | 'getFinancialHistory'
+  | 'screenFundamentals';
+
+export const ALL_ANALYST_TOOL_NAMES = ANALYST_TOOLS.map((t) => t.function.name as AnalystToolName);
+
+/**
+ * Sous-ensemble des outils, dans l'ordre de la liste complète. Chaque outil proposé est renvoyé
+ * au modèle à chaque tour : n'offrir que ceux dont la question peut avoir besoin allège la requête
+ * et évite les consultations inutiles.
+ */
+export function toolsByName(names: readonly AnalystToolName[]): Groq.Chat.Completions.ChatCompletionTool[] {
+  const wanted = new Set(names);
+  return ANALYST_TOOLS.filter((t) => wanted.has(t.function.name as AnalystToolName));
+}

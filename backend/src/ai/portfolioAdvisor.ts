@@ -190,7 +190,12 @@ const pctStr = (n: number) => `${sign(n)}${n.toFixed(2)}%`;
 const MAX_POSITION_ROWS = 12;
 const MAX_TRANSACTION_ROWS = 8;
 
-export function buildPortfolioAdvisorPrompt(ctx: AdvisorContext): string {
+/**
+ * `tools` : des outils de marché sont proposés à ce tour (plan de données). Sinon, aucune consigne
+ * ne les mentionne — un modèle à qui l'on parle d'un outil absent tente de l'appeler.
+ */
+export function buildPortfolioAdvisorPrompt(ctx: AdvisorContext, opts: { tools?: boolean } = {}): string {
+  const withTools = opts.tools ?? true;
   // Tableau compact : les MAX_POSITION_ROWS plus grosses lignes en détail, le reste agrégé.
   // (Un portefeuille de 17 lignes pesait 2 300 tokens à chaque tour de la boucle d'outils.)
   const shown = ctx.positions.slice(0, MAX_POSITION_ROWS);
@@ -285,7 +290,9 @@ ${signals}
 ${profileBlock}
 
 ## MÉTHODE
-- Chiffres : uniquement ceux ci-dessus ou issus d'un outil — jamais inventés ; donnée manquante = « N/D ». Dès qu'une question porte sur la qualité, la valorisation, le dividende ou la performance d'un titre, consulte l'outil correspondant.
+${withTools
+    ? "- Chiffres : uniquement ceux ci-dessus ou issus d'un outil — jamais inventés ; donnée manquante = « N/D ». Dès qu'une question porte sur la qualité, la valorisation, le dividende, la performance ou la liquidité d'un titre, consulte l'outil correspondant."
+    : '- Chiffres : uniquement ceux ci-dessus — jamais inventés ; donnée manquante = « N/D ».'}
 - Diagnostic : appuie-toi sur les « Signaux calculés » ci-dessus — ils font foi, ne reclasse pas toi-même les lignes par rapport aux seuils, et présente-les comme des constats sur le portefeuille (ne dis pas « le signal calculé »). À mobiliser selon la question : concentration, diversification, adéquation au profil déclaré (signale clairement les écarts), liquidités, lignes en forte perte, comportement (allers-retours, achats répétés, ventes rapides en perte — avec bienveillance).
 - Calculs : cite les chiffres fournis. Si tu en combines plusieurs, écris l'opération (« 26,9 % + 3,6 % = 30,5 % ») ; pas d'approximation de tête (« ≈ 60 % »).
 - Jamais de consigne d'action sur un titre ou un secteur nommé (« réduire X », « sortir de Y », « renforcer Z », « évaluer la sortie de… ») : formule les pistes comme des questions à se poser ou des critères à examiner ; la décision revient à l'utilisateur. Ne jamais promettre de rendement. Sois honnête sur les risques, même si la performance est bonne.

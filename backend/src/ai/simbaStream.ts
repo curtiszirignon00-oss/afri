@@ -9,6 +9,7 @@
  */
 
 import type { Response } from 'express';
+import type Groq from 'groq-sdk';
 import { log } from '../config/logger';
 import { Route, openChainStream, routeKey } from './providers';
 import { reasoningEffortFor } from './tokenBudget';
@@ -51,10 +52,13 @@ export class SimbaSSE {
 
 const TOOL_LABELS: Record<string, (a: any) => string> = {
   getStockData: (a) => `Consultation des données de ${a?.symbol ?? 'ce titre'}`,
-  getHistoricalPerformance: (a) => `Analyse de la performance de ${a?.symbol ?? 'ce titre'}`,
+  getPriceHistory: (a) => `Évolution du cours de ${a?.symbol ?? 'ce titre'}`,
+  getLiquidity: (a) => (a?.symbol ? `Liquidité de ${a.symbol}` : Array.isArray(a?.symbols) && a.symbols.length ? `Liquidité de ${a.symbols.join(', ')}` : 'Classement de liquidité'),
   compareStocks: (a) => `Comparaison de ${Array.isArray(a?.symbols) ? a.symbols.join(', ') : 'plusieurs titres'}`,
   getSectorBenchmark: (a) => `Comparaison de ${a?.symbol ?? 'ce titre'} à son secteur`,
   getTopPerformers: () => 'Recherche des meilleurs et pires titres BRVM',
+  getFinancialHistory: (a) => `Historique financier de ${a?.symbol ?? 'ce titre'}`,
+  screenFundamentals: (a) => (Array.isArray(a?.symbols) && a.symbols.length ? `Comptes de ${a.symbols.join(', ')}` : `Tableau des fondamentaux${a?.sector ? ` (${a.sector})` : ''}`),
   getSimbaScore: (a) => (Array.isArray(a?.symbols) && a.symbols.length ? `Score SIMBA de ${a.symbols.join(', ')}` : 'Classement du Score SIMBA'),
 };
 
@@ -137,6 +141,8 @@ interface StreamOpts {
   shouldStop?: () => boolean;
   /** Question de l'utilisateur : sert à doser la réflexion du modèle (tokenBudget) */
   question?: string;
+  /** Outils proposés (plan de données) ; absent = tous ; [] = aucun, réponse en un seul appel */
+  tools?: Groq.Chat.Completions.ChatCompletionTool[];
 }
 
 interface StreamCallbacks {
@@ -144,6 +150,14 @@ interface StreamCallbacks {
   onStatus?: (label: string) => void;
   onReset?: () => void;
 }
+
+/**
+ * Le modèle a tenté d'appeler un outil qui ne lui était pas proposé : Groq interrompt la réponse
+ * (« tool_use_failed » / « not in request.tools »).
+ */
+const isUnofferedToolCall = (err: any) =>
+  /tool_use_failed|tool call validation|not in request\.tools|attempted to call tool|which was not/i.test(
+    `${err?.error?.error?.code ?? err?.code ?? ''} ${err?.message ?? ''}`);
 
 /**
  * Fait dialoguer le modèle avec les outils BRVM ; seule la réponse finale est
@@ -158,13 +172,15 @@ export async function streamToolLoop(
   let toolCallsCount = 0;
   let tokensUsed = 0;
   const reasoning_effort = reasoningEffortFor(opts.question);
+  let tools = opts.tools ?? ANALYST_TOOLS;
+  let widened = false;
 
   for (let iter = 0; iter < MAX_ITER; iter++) {
     if (opts.shouldStop?.()) return { text: '', toolCallsCount, tokensUsed, aborted: true };
     const { stream, route, report } = await openChainStream(opts.routes, {
       messages,
-      tools: ANALYST_TOOLS,
-      tool_choice: 'auto',
+      // Sans outil proposé, ni `tools` ni `tool_choice` : la réponse sort en un seul appel
+      ...(tools.length ? { tools, tool_choice: 'auto' } : {}),
       max_tokens: opts.maxTokens,
       temperature: opts.temperature ?? 0.5,
       reasoning_effort,
@@ -175,16 +191,31 @@ export async function streamToolLoop(
     let streamTokens = 0;
     const calls: ToolCallDraft[] = [];
 
-    for await (const chunk of stream) {
-      if (opts.shouldStop?.()) { report(streamTokens); return { text: content, toolCallsCount, tokensUsed: tokensUsed + streamTokens, aborted: true }; }
-      const choice = chunk.choices?.[0];
-      const delta = choice?.delta;
-      if (delta?.content) {
-        content += delta.content;
-        cb.onDelta(delta.content);
+    try {
+      for await (const chunk of stream) {
+        if (opts.shouldStop?.()) { report(streamTokens); return { text: content, toolCallsCount, tokensUsed: tokensUsed + streamTokens, aborted: true }; }
+        const choice = chunk.choices?.[0];
+        const delta = choice?.delta;
+        if (delta?.content) {
+          content += delta.content;
+          cb.onDelta(delta.content);
+        }
+        for (const tc of delta?.tool_calls ?? []) accumulateToolCall(calls, tc);
+        streamTokens = usageTotal(chunk) ?? streamTokens;
       }
-      for (const tc of delta?.tool_calls ?? []) accumulateToolCall(calls, tc);
-      streamTokens = usageTotal(chunk) ?? streamTokens;
+    } catch (err: any) {
+      // Filet de sécurité du plan de données : le modèle voulait un outil non proposé.
+      // On efface le brouillon et on rejoue ce tour une fois avec tous les outils.
+      if (!widened && tools !== ANALYST_TOOLS && isUnofferedToolCall(err)) {
+        widened = true;
+        tools = ANALYST_TOOLS;
+        report(streamTokens);
+        log.warn(`[SIMBA-Plan] outil non proposé demandé par ${routeName} (« ${(opts.question ?? '').slice(0, 60)} ») : nouveau tour avec tous les outils`);
+        if (content) cb.onReset?.();
+        iter--;
+        continue;
+      }
+      throw err;
     }
     tokensUsed += streamTokens;
     report(streamTokens);

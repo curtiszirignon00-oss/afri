@@ -69,6 +69,7 @@ async function main() {
       const meta = r.tokens != null ? ` · ${r.route?.split('/').pop()} · ${r.tokens} tokens · ${((r.ms ?? 0) / 1000).toFixed(1)} s` : '';
       console.log(`${ICON[r.status]} ${r.id.padEnd(22)} ${r.question.slice(0, 58)}${meta}${r.note ? ` · ${r.note}` : ''}`);
       for (const f of r.failures) console.log(`      ↳ ${f.check} : ${f.reason}`);
+      if (show && r.plan) console.log(`      plan : ${r.plan}`);
       if (show && r.answer) console.log(`      « ${r.answer.replace(/\s+/g, ' ').slice(0, 600)} »`);
     },
   });

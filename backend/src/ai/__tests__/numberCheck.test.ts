@@ -61,6 +61,14 @@ describe('checkGrounding', () => {
     expect(r.total).toBe(0);
   });
 
+  it('accepte un rapport dont un opérande est un nombre rond de la question', () => {
+    // « 1 000 » n'est pas vérifié (nombre rond) mais sert d'opérande : 1 000 ÷ 62 ≈ 16
+    const r = checkGrounding('1 000 titres représentent plus de 16 fois le volume moyen de 62 titres par séance.',
+      ['Si je veux vendre 1 000 titres, est-ce rapide ?', '{"volume_par_seance":{"3 mois":"62 titres"}}']);
+    expect(r.ungrounded).toEqual([]);
+    expect(r.derived).toBe(1);
+  });
+
   it('reconnaît un montant cité à une autre échelle', () => {
     const r = checkGrounding('Capitalisation : 4,25 billions de FCFA.', context);
     expect(r.ungrounded).toEqual([]);

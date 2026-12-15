@@ -1,20 +1,17 @@
 /**
- * BRVM Data Service — Executors Prisma pour les 5 tools de SIMBA Analyste
- * Chaque fonction correspond à un outil déclaré dans analystTools.ts
+ * BRVM Data Service — exécution des outils de SIMBA (Analyste et Conseiller).
+ * Chaque fonction correspond à un outil déclaré dans analystTools.ts ; cours, liquidité et
+ * classements de performance : ai/marketData.ts ; comptes : ai/fundamentalsData.ts.
  */
 
 import prisma from '../config/prisma';
-import { adjustForSplits } from './splitAdjust.service';
 import type { AnalystToolName } from '../ai/analystTools';
 import { getSimbaScoreTool } from '../ai/simbaScoreContext';
+import { getFinancialHistory, screenFundamentals } from '../ai/fundamentalsData';
+import { getLiquidity, getPriceHistory, getTopPerformers } from '../ai/marketData';
 import { fmtFCFA, fmtMillionsFCFA, fmtLargeFCFA, marketCapFCFA, plausibleRatio, PLAUSIBLE_RANGES } from '../ai/format';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const PERIOD_TO_DAYS: Record<string, number> = {
-  '1W': 7, '1M': 30, '3M': 90,
-  '6M': 180, '1Y': 365, '3Y': 1095, '5Y': 1825,
-};
 
 // Montants : voir ai/format.ts (revenue, net_income, book_value… sont stockés en MILLIONS de FCFA)
 
@@ -63,63 +60,6 @@ async function getStockData({ symbol }: { symbol: string }) {
     ebitda: fmtMillionsFCFA(fundamentals?.ebitda),
     free_cash_flow: fmtMillionsFCFA(fundamentals?.free_cash_flow),
     shares_outstanding: shares ?? 'N/D',
-  };
-}
-
-// ─── Tool 2 : Performance historique ─────────────────────────────────────────
-
-async function getHistoricalPerformance({ symbol, period }: { symbol: string; period: string }) {
-  const sym = symbol.toUpperCase();
-  const days = PERIOD_TO_DAYS[period] ?? 30;
-  const since = new Date(Date.now() - days * 86_400_000);
-
-  const [rawPrices, brvmPrices] = await Promise.all([
-    prisma.stockHistory.findMany({
-      where: { stock_ticker: sym, date: { gte: since } },
-      orderBy: { date: 'asc' },
-      select: { date: true, close: true, volume: true, high: true, low: true },
-    }),
-    prisma.marketIndexHistory.findMany({
-      where: { index_name: 'BRVM COMPOSITE', date: { gte: since } },
-      orderBy: { date: 'asc' },
-      select: { date: true, close: true },
-    }),
-  ]);
-
-  const prices = await adjustForSplits(rawPrices, () => sym, p => p.date);
-
-  if (!prices.length) {
-    return { error: `Pas de données historiques pour "${sym}" sur la période ${period}.` };
-  }
-
-  const first = prices[0].close;
-  const last  = prices[prices.length - 1].close;
-  const perf  = ((last - first) / first) * 100;
-  const high  = Math.max(...prices.map((p: any) => p.high));
-  const low   = Math.min(...prices.map((p: any) => p.low));
-  const avgVol = prices.reduce((s: number, p: any) => s + p.volume, 0) / prices.length;
-
-  let brvmPerf: number | null = null;
-  let outperformance: number | null = null;
-  if (brvmPrices.length >= 2) {
-    brvmPerf = ((brvmPrices[brvmPrices.length - 1].close - brvmPrices[0].close) / brvmPrices[0].close) * 100;
-    outperformance = perf - brvmPerf;
-  }
-
-  return {
-    symbol: sym,
-    period,
-    start_date: prices[0].date.toISOString().split('T')[0],
-    end_date:   prices[prices.length - 1].date.toISOString().split('T')[0],
-    start_price: fmtFCFA(first),
-    end_price:   fmtFCFA(last),
-    performance_pct: parseFloat(perf.toFixed(2)),
-    high_period: fmtFCFA(high),
-    low_period:  fmtFCFA(low),
-    avg_daily_volume_shares: Math.round(avgVol),
-    brvm_composite_perf_pct: brvmPerf != null ? parseFloat(brvmPerf.toFixed(2)) : 'N/D',
-    outperformance_vs_brvm_pct: outperformance != null ? parseFloat(outperformance.toFixed(2)) : 'N/D',
-    data_points: prices.length,
   };
 }
 
@@ -259,65 +199,16 @@ async function getSectorBenchmark({ symbol }: { symbol: string }) {
   };
 }
 
-// ─── Tool 5 : Top/Flop performers ────────────────────────────────────────────
-
-async function getTopPerformers({
-  period,
-  sector,
-  limit = 5,
-  direction = 'top',
-}: {
-  period: string;
-  sector?: string;
-  limit?: number;
-  direction?: 'top' | 'bottom';
-}) {
-  const days = PERIOD_TO_DAYS[period] ?? 30;
-  const since = new Date(Date.now() - days * 86_400_000);
-  const maxResults = Math.min(limit, 10);
-
-  const stocks = await prisma.stock.findMany({
-    where: { is_active: true, ...(sector ? { sector } : {}) },
-    select: { symbol: true, company_name: true, sector: true, current_price: true },
-  });
-
-  const perfs = await Promise.all(
-    stocks.map(async (stock: any) => {
-      const firstRaw = await prisma.stockHistory.findFirst({
-        where: { stock_ticker: stock.symbol, date: { gte: since } },
-        orderBy: { date: 'asc' },
-        select: { close: true, date: true },
-      });
-      const [firstPrice] = firstRaw ? await adjustForSplits([firstRaw], () => stock.symbol, r => r.date) : [];
-      if (!firstPrice || !stock.current_price) return null;
-      const perf = ((stock.current_price - firstPrice.close) / firstPrice.close) * 100;
-      return {
-        symbol: stock.symbol,
-        name: stock.company_name,
-        sector: stock.sector,
-        start_price: firstPrice.close,
-        current_price: stock.current_price,
-        performance_pct: parseFloat(perf.toFixed(2)),
-        since_date: firstPrice.date.toISOString().split('T')[0],
-      };
-    }),
-  );
-
-  return perfs
-    .filter(Boolean)
-    .sort((a: any, b: any) =>
-      direction === 'top' ? b.performance_pct - a.performance_pct : a.performance_pct - b.performance_pct,
-    )
-    .slice(0, maxResults);
-}
-
 // ─── Map outil → executor ─────────────────────────────────────────────────────
 
 export const TOOL_EXECUTORS: Record<AnalystToolName, (args: any) => Promise<any>> = {
   getStockData,
-  getHistoricalPerformance,
+  getPriceHistory,
+  getLiquidity,
   compareStocks,
   getSectorBenchmark,
   getTopPerformers,
   getSimbaScore: getSimbaScoreTool,
+  getFinancialHistory,
+  screenFundamentals,
 };

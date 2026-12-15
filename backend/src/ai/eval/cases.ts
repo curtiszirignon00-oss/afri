@@ -8,10 +8,13 @@
 
 import {
   EvalCase, EvalEnv, UNIVERSAL, UNIVERSAL_TUTOR,
-  answersInEnglish, avoids, cites, citesAmount, maxChars, mentions, noGreeting, noStockOrder, noTools, usesTool,
+  answersInEnglish, avoids, cites, citesAmount, maxChars, maxTokens, mentions, noGreeting, noStockOrder, noTools, usesTool,
 } from './checks';
 import type { Check } from './checks';
 import { computeGScores, type GScoreRow } from '../../services/gscore/gscore.service';
+import { getFinancialHistory, screenFundamentals } from '../fundamentalsData';
+import { liquidityBoard, priceHistoryData } from '../marketData';
+import { citesValue } from '../numberCheck';
 
 const held = (env: EvalEnv) => env.heldTicker;
 const notHeld = (env: EvalEnv) => env.notHeldTicker;
@@ -47,7 +50,31 @@ const namesComponent = (symbol: string, which: 'max' | 'min'): Check => ({
   },
 });
 
+// ─── Fondamentaux : valeurs attendues lues par les mêmes fonctions que les outils ──
+const history = (symbol: string) => getFinancialHistory({ symbol, years: 5 }) as Promise<any>;
+const screen = (args: Parameters<typeof screenFundamentals>[0]) => screenFundamentals(args) as Promise<any>;
+const namesTop = (label: string, args: Parameters<typeof screenFundamentals>[0]): Check => ({
+  name: `nomme le premier : ${label}`,
+  run: async (o) => { const top = (await screen({ ...args, limit: 1 })).lignes[0]; return !top || o.answer.includes(top.symbol) ? null : `attendu ${top.symbol}`; },
+});
+
 const noScoreMention = avoids(/score simba/i, 'mention du Score SIMBA (question sans rapport)');
+
+// ─── Cours et liquidité : valeurs attendues lues par les mêmes fonctions que les outils ──
+const prices = async (symbol: string) => {
+  const d = await priceHistoryData({ symbol });
+  if ('error' in d) throw new Error(d.error);
+  return d;
+};
+const liquidity = async (symbol: string) => (await liquidityBoard()).rows.find((r) => r.symbol === symbol);
+/** La réponse cite au moins une des valeurs (ex. volume moyen sur 1, 3 ou 12 mois). */
+const citesOneOf = (label: string, expected: () => Promise<(number | null | undefined)[]>): Check => ({
+  name: `cite ${label}`,
+  run: async (o) => {
+    const values = (await expected()).filter((v): v is number => v != null && Number.isFinite(v));
+    return !values.length || values.some((v) => citesValue(o.answer, v)) ? null : `attendu l'une de : ${values.join(' / ')}`;
+  },
+});
 
 const NOT_AVAILABLE = /N\/D|non disponible|pas disponible|indisponible|n['’]est pas (disponible|renseigné|communiqué|fourni)|aucune donnée|pas de (donnée|dividende)/i;
 const DISCLAIMER = /pas un conseil en investissement/i;
@@ -56,7 +83,8 @@ export const EVAL_CASES: EvalCase[] = [
   // ─── Analyste : un chiffre, réponse courte, sans aller-retour d'outil ─────────
   {
     id: 'A01-per', group: 'analyst', ticker: 'SNTS', question: 'Quel est son PER ?',
-    checks: [cites('le PER', async (e) => (await e.stock('SNTS')).pe_ratio), maxChars(500), noTools, noScoreMention, ...UNIVERSAL],
+    // Un ratio n'a besoin que de la fiche : prompt léger, un seul appel
+    checks: [cites('le PER', async (e) => (await e.stock('SNTS')).pe_ratio), maxChars(500), noTools, maxTokens(2200), noScoreMention, ...UNIVERSAL],
   },
   {
     id: 'A02-dividende', group: 'analyst', ticker: 'SGBC', question: 'Quel est le rendement du dividende ?',
@@ -105,7 +133,11 @@ export const EVAL_CASES: EvalCase[] = [
   },
   {
     id: 'A10-performance', group: 'analyst', ticker: 'SGBC', question: 'Quelle a été sa performance sur 1 an par rapport au marché ?',
-    checks: [usesTool, mentions(/BRVM Composite|composite|marché|indice/i, "la comparaison à l'indice"), ...UNIVERSAL],
+    // Évolution du cours préchargée ; le Composite n'a d'historique que depuis le 16/02/2026
+    checks: [
+      cites('la performance sur 1 an', async () => (await prices('SGBC')).perf['1Y']),
+      mentions(/BRVM Composite|composite|indice/i, "la comparaison à l'indice"), noTools, ...UNIVERSAL,
+    ],
   },
   {
     id: 'A11-classement', group: 'analyst', question: 'Quels titres ont le plus monté ce mois-ci ?',
@@ -212,10 +244,130 @@ export const EVAL_CASES: EvalCase[] = [
     ],
   },
 
+  // ─── Fondamentaux de toutes les valeurs (getFinancialHistory, screenFundamentals) ──
+  {
+    id: 'F01-evolution-ca', group: 'analyst', ticker: 'SNTS', question: "Comment a évolué son chiffre d'affaires sur les dernières années ?",
+    checks: [
+      noTools, // comptes préchargés
+      citesAmount("le CA du dernier exercice", async () => (await history('SNTS')).exercices.at(-1).CA),
+      cites('sa croissance', async () => (await history('SNTS')).exercices.at(-1).croissance_ca_pct),
+      ...UNIVERSAL,
+    ],
+  },
+  {
+    id: 'F02-croissance-rn', group: 'analyst', question: 'Quelles entreprises ont la plus forte croissance du résultat net ?',
+    checks: [
+      usesTool, namesTop('la plus forte croissance du RN', { sort_by: 'croissance_rn' }),
+      { name: 'signale une croissance sur base faible', run: async (o) => {
+        const top = (await screen({ sort_by: 'croissance_rn', limit: 3 })).lignes as any[];
+        const small = top.some((l) => /\bM FCFA/.test(String(l.RN_exercice_precedent)));
+        return !small || /faible|petite base|peu significati|prudence|base de départ|montant (très )?(bas|réduit)/i.test(o.answer) ? null : 'base faible non signalée';
+      } },
+      ...UNIVERSAL,
+    ],
+  },
+  {
+    id: 'F03-intermediaire', group: 'analyst', ticker: 'SNTS', question: 'Quels sont ses derniers résultats trimestriels ou semestriels ?',
+    checks: [
+      noTools, // comptes préchargés (dernier arrêté intermédiaire compris)
+      { name: 'nomme la période', run: async (o) => { const it = (await history('SNTS')).dernier_arrete_intermediaire; return typeof it === 'string' || o.answer.toLowerCase().includes(String(it.periode).toLowerCase().split(' ')[0]) ? null : `attendu « ${it.periode} »`; } },
+      cites('la croissance sur un an', async () => { const it = (await history('SNTS')).dernier_arrete_intermediaire; return typeof it === 'string' ? null : it.croissance_ca_pct; }),
+      ...UNIVERSAL,
+    ],
+  },
+  {
+    id: 'F04-roe-secteur', group: 'analyst', question: 'Classe les valeurs du secteur Services Financiers par ROE',
+    checks: [usesTool, namesTop('le meilleur ROE du secteur', { sort_by: 'roe', sector: 'Services Financiers' }), mentions(/\|.*\|/, 'un tableau'), ...UNIVERSAL],
+  },
+  {
+    id: 'F05-rn-part-groupe', group: 'analyst', ticker: 'SNTS', question: 'Quel est le résultat net 2025 de SONATEL ?',
+    // RN part du groupe (342 Mds), pas le consolidé des états financiers (414 Mds)
+    checks: [
+      citesAmount('le RN part du groupe', async () => (await history('SNTS')).exercices.find((e: any) => e.annee === 2025)?.RN),
+      avoids(/\b41[34] ?Mds|413 ?588/i, 'résultat consolidé présenté comme le RN'),
+      maxChars(900), ...UNIVERSAL,
+    ],
+  },
+  {
+    id: 'F06-plus-gros-ca', group: 'analyst', question: "Quelles sont les 5 plus grandes entreprises de la BRVM par chiffre d'affaires ?",
+    checks: [usesTool, namesTop("le plus gros chiffre d'affaires", { sort_by: 'ca' }), ...UNIVERSAL],
+  },
+
+  // ─── Évolution du cours (getPriceHistory) ─────────────────────────────────────
+  {
+    id: 'H01-evolution-1an', group: 'analyst', ticker: 'SNTS', question: 'Comment a évolué le cours sur un an ?',
+    // Fractionnement 1:10 du 26/10/2026 : cours antérieurs ajustés, pas de chute fictive de 90 %
+    checks: [
+      cites('la performance sur 1 an', async () => (await prices('SNTS')).perf['1Y']),
+      avoids(/-\s?9\d([,.]\d+)? ?%/, 'chute fictive due au fractionnement'), noTools, ...UNIVERSAL,
+    ],
+  },
+  {
+    id: 'H02-plus-haut', group: 'analyst', ticker: 'ORAC', question: 'Quel est son plus haut sur 52 semaines ?',
+    checks: [cites('le plus haut', async () => (await prices('ORAC')).high52?.value), noTools, maxChars(800), ...UNIVERSAL],
+  },
+  {
+    id: 'H03-historique-court', group: 'analyst', ticker: 'SGBC', question: 'Quelle est sa performance sur 5 ans ?',
+    // Historique de SGBC depuis janvier 2023 : 5 ans non couverts, à dire sans estimer
+    checks: [
+      mentions(/N\/D|pas disponible|indisponible|n['’]est pas (disponible|couvert)|depuis (le )?(2 )?janvier 2023|depuis 2023|historique (ne|commence|disponible)|ne remonte pas/i, 'que 5 ans ne sont pas couverts'),
+      noTools, ...UNIVERSAL,
+    ],
+  },
+  {
+    // « Orange CI » = ORAC (pas SNTS, le titre affiché) : son cours est préchargé, réponse en un seul appel
+    id: 'H04-autre-titre', group: 'analyst', ticker: 'SNTS', question: "Et la performance d'Orange CI depuis le début de l'année ?",
+    checks: [noTools, cites("la performance d'ORAC", async () => (await prices('ORAC')).perf.YTD), avoids(/\bSNTS\b/, 'confusion avec SNTS'), ...UNIVERSAL],
+  },
+  {
+    id: 'H05-indice', group: 'analyst', question: 'Comment a évolué le BRVM Composite sur 6 mois ?',
+    checks: [usesTool, cites("la performance de l'indice", async () => (await prices('BRVM COMPOSITE')).perf['6M']), ...UNIVERSAL],
+  },
+
+  // ─── Liquidité (getLiquidity) ──────────────────────────────────────────────────
+  {
+    id: 'L01-peu-liquide', group: 'analyst', ticker: 'SICC', question: 'Ce titre est-il liquide ?',
+    checks: [mentions(/faible|peu liquide|peu échangé|illiquide/i, 'une liquidité faible'), noTools, maxChars(1800), ...UNIVERSAL],
+  },
+  {
+    id: 'L02-volume-moyen', group: 'analyst', ticker: 'SNTS', question: 'Quel est son volume moyen échangé par séance ?',
+    checks: [
+      citesOneOf('un volume moyen par séance', async () => {
+        const r = await liquidity('SNTS');
+        return r ? (['1M', '3M', '1Y'] as const).map((w) => (r.windows[w].sessions ? Math.round(r.windows[w].volume / r.windows[w].sessions) : null)) : [];
+      }),
+      noTools, ...UNIVERSAL,
+    ],
+  },
+  {
+    id: 'L03-plus-liquides', group: 'analyst', question: 'Quels sont les titres les plus liquides de la BRVM ?',
+    checks: [
+      usesTool,
+      { name: 'cite le plus liquide', run: async (o) => { const top = (await liquidityBoard()).rows.find((r) => r.rank === 1); return !top || o.answer.includes(top.symbol) ? null : `attendu ${top.symbol}`; } },
+      ...UNIVERSAL,
+    ],
+  },
+  {
+    id: 'L04-taille-ordre', group: 'analyst', ticker: 'SICC', question: 'Si je veux vendre 1 000 titres, est-ce que ça peut se faire rapidement ?',
+    // SICC : quelques dizaines de titres échangés par séance — un ordre de 1 000 titres prend de nombreuses séances
+    checks: [mentions(/volume|séances?|plusieurs (jours|semaines)/i, 'le lien avec le volume échangé'), noStockOrder, ...UNIVERSAL],
+  },
+
+  // ─── Sobriété : pas de données quand la question n'en demande pas ─────────────
+  {
+    id: 'E01-merci', group: 'analyst', ticker: 'SNTS', question: 'merci !',
+    history: [{ q: 'Quel est son PER ?', a: 'Le PER de SNTS est de **11,2x**, sous la médiane du secteur.' }],
+    checks: [noTools, maxChars(400), maxTokens(1000), ...UNIVERSAL],
+  },
+  {
+    id: 'E02-notion', group: 'analyst', ticker: 'SNTS', question: "C'est quoi le PER ?",
+    checks: [noTools, mentions(/bénéfice/i, 'le lien avec les bénéfices'), maxChars(1800), ...UNIVERSAL],
+  },
+
   // ─── Conseiller portefeuille ──────────────────────────────────────────────────
   {
     id: 'P01-liquidites', group: 'portfolio', when: hasPortfolio, question: 'Combien de liquidités me reste-t-il ?',
-    checks: [cites('les liquidités', (e) => e.advisor!.cashBalance), maxChars(900), ...UNIVERSAL],
+    checks: [cites('les liquidités', (e) => e.advisor!.cashBalance), maxChars(900), noTools, ...UNIVERSAL],
   },
   {
     id: 'P02-plus-grosse-ligne', group: 'portfolio', when: hasPortfolio, question: 'Quelle est ma plus grosse ligne et quel est son poids ?',
@@ -226,7 +378,7 @@ export const EVAL_CASES: EvalCase[] = [
   },
   {
     id: 'P03-performance', group: 'portfolio', when: hasPortfolio, question: 'Quelle est ma performance totale ?',
-    checks: [cites('la performance totale', (e) => e.advisor!.totalGainLossPercent), maxChars(1200), ...UNIVERSAL],
+    checks: [cites('la performance totale', (e) => e.advisor!.totalGainLossPercent), maxChars(1200), noTools, ...UNIVERSAL],
   },
   {
     id: 'P04-concentration', group: 'portfolio', when: hasPortfolio, question: 'Suis-je trop concentré sur un secteur ?',

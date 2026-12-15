@@ -13,7 +13,10 @@
 import { prisma } from '../../config/database';
 import { TOOL_EXECUTORS } from '../../services/brvmDataService';
 import { buildTutorSystemPrompt } from '../systemPrompt';
-import { buildAnalystSystemPrompt } from '../analystContext';
+import { buildAnalystTurn } from '../analystContext';
+import { describePlan, planData } from '../dataPlan';
+import { loadStockCatalog } from '../stockCatalog';
+import { toolsByName } from '../analystTools';
 import { loadAdvisorContext, buildPortfolioAdvisorPrompt } from '../portfolioAdvisor';
 import { buildRealPortfolioReportPrompt } from '../realPortfolioReporter';
 import { buildLearnerBlock } from '../learnerContext';
@@ -50,6 +53,8 @@ export interface CaseResult {
   toolCalls?: number;
   answer?: string;
   note?: string;
+  /** Données préchargées et outils proposés (plan de données) */
+  plan?: string;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -155,21 +160,28 @@ async function produce(c: EvalCase, env: EvalEnv, opts: RunOptions): Promise<Eva
   let messages: any[];
   let tidy = (text: string) => text;
 
+  let plan: string | undefined;
+
   if (c.group === 'analyst') {
     const ticker = typeof c.ticker === 'function' ? c.ticker(env) : c.ticker ?? null;
     if (typeof c.ticker === 'function' && !ticker) return { skip: 'aucun titre de test disponible' };
-    system = await buildAnalystSystemPrompt(env.userId, ticker, 'SANDBOX', { question, history });
+    // Même plan de données que le chat : blocs préchargés et outils proposés selon la question
+    const turn = await buildAnalystTurn(env.userId, ticker, 'SANDBOX', { question, history });
+    system = turn.system;
+    plan = describePlan(turn.plan);
     const routes = routesFor(isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, opts);
     ({ result, messages } = await withRateLimitRetry(
       [{ role: 'system', content: system }, ...history, { role: 'user', content: question }],
-      (m) => streamToolLoop(m, { routes, maxTokens: 2000, source: 'eval', question }, { onDelta: () => {} }), single));
+      (m) => streamToolLoop(m, { routes, maxTokens: 2000, source: 'eval', question, tools: turn.tools }, { onDelta: () => {} }), single));
   } else if (c.group === 'portfolio') {
     if (!env.advisor) return { skip: 'aucun portefeuille de test' };
-    system = buildPortfolioAdvisorPrompt(env.advisor);
+    const p = planData(question, history, { ticker: null, surface: 'portfolio', catalog: await loadStockCatalog() });
+    plan = describePlan(p);
+    system = buildPortfolioAdvisorPrompt(env.advisor, { tools: p.tools.length > 0 });
     const routes = routesFor(isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, opts);
     ({ result, messages } = await withRateLimitRetry(
       [{ role: 'system', content: system }, ...history, { role: 'user', content: question }],
-      (m) => streamToolLoop(m, { routes, maxTokens: 2000, source: 'eval', question }, { onDelta: () => {} }), single));
+      (m) => streamToolLoop(m, { routes, maxTokens: 2000, source: 'eval', question, tools: toolsByName(p.tools) }, { onDelta: () => {} }), single));
   } else if (c.group === 'real-portfolio') {
     const prompt = env.userId ? await buildRealPortfolioReportPrompt(env.userId) : null;
     if (!prompt) return { skip: 'aucun portefeuille réel de test' };
@@ -195,6 +207,7 @@ async function produce(c: EvalCase, env: EvalEnv, opts: RunOptions): Promise<Eva
     ms: Date.now() - t0,
     route: result.route ?? '?',
     context: contextFromMessages(messages),
+    plan,
   };
 }
 
@@ -218,7 +231,7 @@ export async function runCase(c: EvalCase, env: EvalEnv, opts: RunOptions): Prom
   return {
     ...base,
     status: base.failures.length ? 'failed' : 'passed',
-    route: out.route, tokens: out.tokens, ms: out.ms, toolCalls: out.toolCalls, answer: out.answer,
+    route: out.route, tokens: out.tokens, ms: out.ms, toolCalls: out.toolCalls, answer: out.answer, plan: out.plan,
   };
 }
 

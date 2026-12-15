@@ -27,7 +27,10 @@ import {
 } from '../ai/simbaMemory';
 import { loadAdvisorContext, buildPortfolioAdvisorPrompt, AdvisorWalletType } from '../ai/portfolioAdvisor';
 import { buildLearnerBlock } from '../ai/learnerContext';
-import { buildAnalystSystemPrompt } from '../ai/analystContext';
+import { buildAnalystTurn } from '../ai/analystContext';
+import { describePlan, planData } from '../ai/dataPlan';
+import { loadStockCatalog } from '../ai/stockCatalog';
+import { toolsByName } from '../ai/analystTools';
 import { buildRealPortfolioReportPrompt } from '../ai/realPortfolioReporter';
 
 const UNAVAILABLE = 'Je suis temporairement indisponible. Veuillez réessayer dans quelques instants.';
@@ -43,9 +46,9 @@ interface StreamedChatOptions {
   maxLength: number;
   /** Construit les messages à partir de la question nettoyée et de l'historique stocké. null = réponse directe */
   buildMessages: (question: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
-    Promise<{ messages: any[] } | { directReply: string }>;
-  /** Lance le modèle ; `emit` diffuse le texte, `status` / `reset` sont optionnels */
-  run: (messages: any[], emit: (t: string) => void, status: (l: string) => void, reset: () => void, shouldStop: () => boolean, question: string) => Promise<StreamResult>;
+    Promise<{ messages: any[]; tools?: any[] } | { directReply: string }>;
+  /** Lance le modèle ; `emit` diffuse le texte, `status` / `reset` sont optionnels ; `tools` = outils retenus par le plan */
+  run: (messages: any[], emit: (t: string) => void, status: (l: string) => void, reset: () => void, shouldStop: () => boolean, question: string, tools?: any[]) => Promise<StreamResult>;
   /** Retient les N premiers caractères pour nettoyer l'intro (« Bonjour, je suis SIMBA… ») */
   introFilter?: (text: string) => string;
 }
@@ -108,7 +111,7 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
 
     let result: StreamResult;
     try {
-      result = await opts.run(built.messages, emit, status, reset, () => sse!.isClosed, question);
+      result = await opts.run(built.messages, emit, status, reset, () => sse!.isClosed, question, built.tools);
       flushHeld();
     } catch (err: any) {
       log.error(`[SIMBA-Stream:${opts.kind}] échec :`, err?.message);
@@ -192,12 +195,12 @@ export function streamAnalyst(req: AuthenticatedRequest, res: Response, next: Ne
     contextKey: ticker ?? 'general',
     maxLength: 1500,
     buildMessages: async (question, history) => {
-      // Situation de portefeuille, fiche du titre et Score SIMBA officiel (cf. analystContext)
-      const system = await buildAnalystSystemPrompt(req.user!.id, ticker, currentWallet, { question, history });
-      return { messages: [{ role: 'system', content: system }, ...history, { role: 'user', content: question }] };
+      // Plan de données : seuls les blocs et outils utiles à la question (cf. analystContext, dataPlan)
+      const { system, tools } = await buildAnalystTurn(req.user!.id, ticker, currentWallet, { question, history });
+      return { messages: [{ role: 'system', content: system }, ...history, { role: 'user', content: question }], tools };
     },
-    run: (messages, emit, status, reset, shouldStop, question) => streamToolLoop(messages, {
-      routes: isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, maxTokens: 2000, source: 'analyst', shouldStop, question,
+    run: (messages, emit, status, reset, shouldStop, question, tools) => streamToolLoop(messages, {
+      routes: isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, maxTokens: 2000, source: 'analyst', shouldStop, question, tools,
     }, { onDelta: emit, onStatus: status, onReset: reset }),
   });
 }
@@ -216,10 +219,16 @@ export function streamPortfolio(req: AuthenticatedRequest, res: Response, next: 
       if (!ctx) {
         return { directReply: "Je ne trouve pas encore de portefeuille simulé sur ton compte. Crée-le depuis l'onglet Portefeuille, puis reviens me voir pour un premier diagnostic !" };
       }
-      return { messages: [{ role: 'system', content: buildPortfolioAdvisorPrompt(ctx) }, ...history, { role: 'user', content: question }] };
+      // Le portefeuille est déjà dans le prompt : outils seulement pour des données de marché sur des titres
+      const plan = planData(question, history, { ticker: null, surface: 'portfolio', catalog: await loadStockCatalog() });
+      log.debug(`[SIMBA-Plan] conseiller « ${question.slice(0, 60)} » → ${describePlan(plan)}`);
+      return {
+        messages: [{ role: 'system', content: buildPortfolioAdvisorPrompt(ctx, { tools: plan.tools.length > 0 }) }, ...history, { role: 'user', content: question }],
+        tools: toolsByName(plan.tools),
+      };
     },
-    run: (messages, emit, status, reset, shouldStop, question) => streamToolLoop(messages, {
-      routes: isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, maxTokens: 2000, source: 'portfolio', shouldStop, question,
+    run: (messages, emit, status, reset, shouldStop, question, tools) => streamToolLoop(messages, {
+      routes: isSimpleQuestion(question) ? CHAINS.simple : CHAINS.analysis, maxTokens: 2000, source: 'portfolio', shouldStop, question, tools,
     }, { onDelta: emit, onStatus: status, onReset: reset }),
   });
 }

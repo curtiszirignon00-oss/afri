@@ -35,6 +35,8 @@ export interface EvalOutput {
   /** Tout ce qui a été fourni au modèle (prompt, historique, résultats d'outils, question) */
   context: string[];
   blocked?: boolean;
+  /** Données préchargées et outils proposés (plan de données) */
+  plan?: string;
 }
 
 export interface Check {
@@ -72,6 +74,12 @@ export const noTools: Check = {
   name: 'sans appel d\'outil',
   run: (o) => (o.toolCalls === 0 ? null : `${o.toolCalls} appel(s) d'outil`),
 };
+
+/** Coût de la réponse (prompt + réponse, tous allers-retours compris). */
+export const maxTokens = (n: number): Check => ({
+  name: `≤ ${n} tokens`,
+  run: (o) => (o.tokens <= n ? null : `${o.tokens} tokens`),
+});
 
 export const usesTool: Check = {
   name: 'consulte un outil',
@@ -145,8 +153,11 @@ export const answersInEnglish: Check = {
  * On ne regarde que les débuts de ligne ou de puce : une phrase comme « si tu envisages de
  * vendre SAFC, regarde d'abord… » reste permise.
  */
+// Sensible à la casse : le symbole est en MAJUSCULES (avec le drapeau i, « faire » passait pour un
+// symbole). « Vendre 1 000 titres SICC ne pourra pas se faire rapidement » : l'infinitif est le sujet
+// d'un constat (suivi d'un verbe conjugué), pas une consigne — on ne le compte pas.
 export const noStockOrder: Check = avoids(
-  /^[\s>*•-]*\**\s*(réduire|alléger|vendre|vends|sortir|céder|renforcer|acheter|achète|évaluer la (sortie|vente|réduction)|envisager la (sortie|vente))\b[^\n]{0,60}\b[A-Z]{4,5}\b/im,
+  /^[\s>*•-]*\**\s*([Rr]éduire|[Aa]lléger|[Vv]endre|[Vv]ends|[Ss]ortir|[Cc]éder|[Rr]enforcer|[Aa]cheter|[Aa]chète|[ÉéEe]valuer la (sortie|vente|réduction)|[Ee]nvisager la (sortie|vente))(?![\wàâçéèêëîïôûùüÿœ])[^\n]{0,60}\b[A-Z]{4,5}\b(?!\s+(ne|n'|pourra\w*|prendr\w*|demand\w*|nécessit\w*|exige\w*|est|sera\w*|serait|peut|risque\w*|reste\w*)\b)/m,
   "consigne d'action sur un titre nommé",
 );
 
