@@ -14,6 +14,7 @@ import { adjustHistoryRows } from './splitAdjust.service';
 import { chatService, StockData } from './ai-coach.service';
 import { SIMBA_ANALYST_MODEL } from '../ai/models';
 import { marketCapFCFA } from '../ai/format';
+import { withAnalysisMention } from '../ai/analysisMention';
 
 // À incrémenter quand le prompt ou les calculs changent : les analyses en cache
 // générées avec l'ancienne version sont alors ignorées et régénérées.
@@ -131,7 +132,8 @@ export async function buildStockData(ticker: string): Promise<{ data: StockData;
 export async function getCachedAnalysis(ticker: string, maxAgeMs = CACHE_TTL_MS): Promise<StockAnalysisResult | null> {
   const row = await prisma.stockAIAnalysis.findUnique({ where: { stock_ticker: ticker } });
   if (!row || row.model !== cacheTag() || Date.now() - row.generated_at.getTime() > maxAgeMs) return null;
-  return { text: row.content, generatedAt: row.generated_at, cached: true, dataWarnings: row.data_warnings };
+  // Les analyses déjà en cache finissaient par « Investir comporte des risques… » : nettoyées à la lecture
+  return { text: withAnalysisMention(row.content), generatedAt: row.generated_at, cached: true, dataWarnings: row.data_warnings };
 }
 
 // Évite deux générations simultanées du même titre (visiteurs concurrents / cron)
@@ -149,19 +151,20 @@ export function generateAndStore(ticker: string): Promise<StockAnalysisResult | 
     const result = await chatService.analyzeMarket(built.data);
     if (!result.success || !result.text) return null;
 
+    const text = withAnalysisMention(result.text);
     const generatedAt = new Date();
     await prisma.stockAIAnalysis.upsert({
       where: { stock_ticker: ticker },
       create: {
-        stock_ticker: ticker, content: result.text, model: cacheTag(),
+        stock_ticker: ticker, content: text, model: cacheTag(),
         data_warnings: built.warnings, generated_at: generatedAt,
       },
       update: {
-        content: result.text, model: cacheTag(),
+        content: text, model: cacheTag(),
         data_warnings: built.warnings, generated_at: generatedAt,
       },
     });
-    return { text: result.text, generatedAt, cached: false, dataWarnings: built.warnings };
+    return { text, generatedAt, cached: false, dataWarnings: built.warnings };
   })().finally(() => inFlight.delete(ticker));
 
   inFlight.set(ticker, job);

@@ -273,7 +273,7 @@ export const PAGE_CONFIGS: Record<string, PageOGData> = {
     category: 'Formation',
     icon: 'graduation-cap',
     accentColor: ORANGE,
-    features: ['20 modules de débutant à avancé', 'Quiz interactifs & tuteur IA', 'Certificat à la clé'],
+    features: ['20 modules de débutant à avancé', 'Un quiz corrigé par module', 'Certificat à la clé'],
   },
   glossary: {
     title: "Glossaire de l'investisseur",

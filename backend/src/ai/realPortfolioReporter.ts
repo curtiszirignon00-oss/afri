@@ -9,13 +9,11 @@
  */
 import { getDashboard, getTransactions } from '../services/real-portfolio/real-portfolio.service';
 import { CONVERSATION_RULES } from './systemPrompt';
+import { ANALYSIS_MENTION } from './analysisMention';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
 const pct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)} %`;
 const sgn = (n: number) => (n >= 0 ? '+' : '−');
-
-export const REAL_PORTFOLIO_DISCLAIMER =
-  '_Reporting factuel sur données déclarées — ne constitue ni un conseil en investissement ni une recommandation personnalisée._';
 
 export async function buildRealPortfolioReportPrompt(userId: string): Promise<string | null> {
   const d = await getDashboard(userId);
@@ -71,7 +69,7 @@ ${txLines}
 ## FORMAT
 - Français, tutoiement, ton neutre et précis ; commence directement par la réponse
 - 120-300 mots ; chiffres clés en **gras** ; listes à tirets ; tableau markdown de 4 colonnes max si utile
-- Termine par cette ligne exacte en italique : ${REAL_PORTFOLIO_DISCLAIMER}
+- Termine par cette ligne exacte : ${ANALYSIS_MENTION} C'est la seule mention : pas d'autre avertissement.
 
 ${CONVERSATION_RULES}`;
 }

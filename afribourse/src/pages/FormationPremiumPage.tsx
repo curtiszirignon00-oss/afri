@@ -171,7 +171,6 @@ export default function FormationPremiumPage() {
           {[
             `${FORMATION_PREMIUM_COUNT} modules avancés (${FORMATION_PREMIUM_RANGE})`,
             'Un quiz par module pour valider vos acquis',
-            'Le tuteur SIMBA pour poser vos questions',
             'Les mises à jour du programme incluses',
           ].map(f => (
             <li key={f} className="flex items-start gap-2.5"><Check className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" aria-hidden="true" />{f}</li>

@@ -166,7 +166,6 @@ const SimbaPortfolioAdvisor: React.FC<SimbaPortfolioAdvisorProps> = ({ walletTyp
                   <Send className="w-4 h-4" />
                 </button>
               </div>
-              <p className="mt-1.5 text-center text-[10px] text-slate-400">Analyse éducative sur portefeuille simulé, pas un conseil en investissement réglementé</p>
             </>
           )}
         </div>

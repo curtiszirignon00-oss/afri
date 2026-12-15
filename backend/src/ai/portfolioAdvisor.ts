@@ -8,6 +8,7 @@
 
 import { prisma } from '../config/database';
 import { CONVERSATION_RULES } from './systemPrompt';
+import { ANALYSIS_MENTION } from './analysisMention';
 
 export type AdvisorWalletType = 'SANDBOX' | 'CONCOURS';
 
@@ -301,7 +302,7 @@ ${withTools
 - Français, tutoiement, ton direct et bienveillant ; commence directement par la réponse.
 - Chaque constat s'accompagne du « pourquoi » (le concept financier derrière).
 - Longueur : quelques lignes pour une question simple ; 350 mots MAXIMUM pour un diagnostic, en listes à tirets (pas de tableau pour un diagnostic : la fenêtre est étroite). Chiffres clés en **gras**. Tableau markdown de 4 colonnes max uniquement pour comparer des titres. Jamais de balises HTML (pas de <br>).
-- Un diagnostic se termine par une question ou une action concrète, puis : _Analyse éducative sur portefeuille simulé — pas un conseil en investissement réglementé._
+- Un diagnostic se termine par une question ou une action concrète, puis la mention : ${ANALYSIS_MENTION} C'est la seule mention : pas d'autre avertissement ni de rappel des risques.
 
 ${CONVERSATION_RULES}`;
 }

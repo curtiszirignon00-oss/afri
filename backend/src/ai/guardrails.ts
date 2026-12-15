@@ -1,8 +1,11 @@
 /**
  * Guardrails SIMBA — Sécurité & Protection de la marque Afribourse
  *
- * 1. preProcessMessage  : bloque les sujets hors périmètre ou illégaux
- * 2. postProcessResponse: ajoute les disclaimers légaux si nécessaire
+ * 1. preProcessMessage : bloque les sujets hors périmètre ou illégaux
+ * 2. stripTutorIntro   : retire la présentation répétée du tuteur
+ *
+ * Aucune mise en garde n'est ajoutée aux réponses : la seule mention, en bas des analyses,
+ * est demandée dans les prompts (voir analysisMention.ts).
  */
 
 // ─── Topics bloqués ───────────────────────────────────────────────────────────
@@ -43,16 +46,6 @@ const BLOCKED_TOPICS: BlockedTopic[] = [
   },
 ];
 
-// ─── Mots déclenchant un disclaimer légal en post-traitement ─────────────────
-
-const INVESTMENT_ADVICE_KEYWORDS = [
-  'investir', 'acheter', 'vendre', 'placer', 'acquérir', 'céder',
-  'arbitrage', 'position', 'prise de position',
-];
-
-const DISCLAIMER =
-  '\n\n⚠️ *Rappel : tout investissement comporte des risques, y compris la perte du capital investi. Les informations fournies sont éducatives et ne constituent pas un conseil en investissement. Commencez par notre simulateur gratuit avant d\'investir.*';
-
 // ─── Pre-processing ───────────────────────────────────────────────────────────
 
 export type PreProcessResult =
@@ -77,21 +70,6 @@ export function preProcessMessage(userMessage: string): PreProcessResult {
     blocked: false,
     processedMessage: userMessage.trim().slice(0, 1000),
   };
-}
-
-// ─── Post-processing ──────────────────────────────────────────────────────────
-
-export function postProcessResponse(aiResponse: string): string {
-  const lower = aiResponse.toLowerCase();
-
-  const hasInvestmentAdvice = INVESTMENT_ADVICE_KEYWORDS.some((kw) => lower.includes(kw));
-  const hasRiskMention = lower.includes('risque') || lower.includes('perte');
-
-  if (hasInvestmentAdvice && !hasRiskMention) {
-    return aiResponse + DISCLAIMER;
-  }
-
-  return aiResponse;
 }
 
 // ─── Strip intro répétitive du tuteur ────────────────────────────────────────

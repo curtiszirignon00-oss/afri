@@ -21,7 +21,7 @@ import { loadAdvisorContext, buildPortfolioAdvisorPrompt } from '../portfolioAdv
 import { buildRealPortfolioReportPrompt } from '../realPortfolioReporter';
 import { buildLearnerBlock } from '../learnerContext';
 import { buildContextBlock, buildKnowledgeBase } from '../tutorRAG';
-import { preProcessMessage, postProcessResponse, stripTutorIntro } from '../guardrails';
+import { preProcessMessage, stripTutorIntro } from '../guardrails';
 import { CHAINS, stripReasoning } from '../models';
 import { Route } from '../providers';
 import { streamCompletion, streamToolLoop, StreamResult } from '../simbaStream';
@@ -199,7 +199,7 @@ async function produce(c: EvalCase, env: EvalEnv, opts: RunOptions): Promise<Eva
     tidy = stripTutorIntro;
   }
 
-  const answer = postProcessResponse(tidy(stripReasoning(result.text)));
+  const answer = tidy(stripReasoning(result.text));
   return {
     answer,
     toolCalls: result.toolCallsCount,

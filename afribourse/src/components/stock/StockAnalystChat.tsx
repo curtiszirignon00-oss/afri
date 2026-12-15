@@ -164,7 +164,6 @@ export const StockAnalystChat: React.FC<StockAnalystChatProps> = ({ stock, isOpe
                 <Send className="w-4 h-4" />
               </button>
             </div>
-            <p className="mt-1.5 text-center text-[10px] text-slate-400">Analyse IA — pas un conseil financier réglementé</p>
           </>
         )}
       </div>

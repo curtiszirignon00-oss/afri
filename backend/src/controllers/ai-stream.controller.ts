@@ -15,7 +15,7 @@ import { Response, NextFunction } from 'express';
 import { log } from '../config/logger';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { buildTutorSystemPrompt, TutorUserContext } from '../ai/systemPrompt';
-import { preProcessMessage, postProcessResponse, stripTutorIntro } from '../ai/guardrails';
+import { preProcessMessage, stripTutorIntro } from '../ai/guardrails';
 import { trackAICall } from '../ai/aiAnalytics.service';
 import { buildContextBlock } from '../ai/tutorRAG';
 import { CHAINS, stripReasoning } from '../ai/models';
@@ -141,18 +141,13 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
       finalText = 'La requête est trop complexe. Reformulez ou posez une question plus ciblée.';
       sse.send('delta', { text: finalText });
     }
-    // Disclaimer légal éventuel : ajouté en fin de flux
-    const safe = postProcessResponse(finalText);
-    if (safe.length > finalText.length && safe.startsWith(finalText)) {
-      sse.send('delta', { text: safe.slice(finalText.length) });
-    }
 
     sse.send('done', { messageId, toolCallsCount: result.toolCallsCount });
     sse.end();
 
     // Seuls les échanges réellement aboutis entrent dans la mémoire : une question restée
     // sans vraie réponse pousserait le modèle à y répondre au tour suivant.
-    if (answered) await appendExchange(userId, opts.kind, opts.contextKey, question, safe, messageId);
+    if (answered) await appendExchange(userId, opts.kind, opts.contextKey, question, finalText, messageId);
 
     // Contrôle des chiffres : la réponse est déjà partie (rien n'est bloqué), on mesure seulement.
     // `built.messages` contient tout ce que le modèle a reçu, résultats d'outils compris.

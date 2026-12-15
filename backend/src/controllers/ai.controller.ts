@@ -12,7 +12,7 @@ import {
 } from '../services/ai-coach.service';
 import { UserContext, buildAnalystPrompt, TutorUserContext, buildTutorSystemPrompt } from '../ai/systemPrompt';
 import { getUserContext } from '../ai/userContext';
-import { preProcessMessage, postProcessResponse, stripTutorIntro } from '../ai/guardrails';
+import { preProcessMessage, stripTutorIntro } from '../ai/guardrails';
 import { trackAICall, trackAIFeedback, getAISummary } from '../ai/aiAnalytics.service';
 import { getAIHealth } from '../ai/aiHealth';
 import { getCachedAnalysis, getOrGenerateAnalysis } from '../services/stock-ai-analysis.service';
@@ -213,10 +213,9 @@ export async function coachIA(req: AuthenticatedRequest, res: Response, next: Ne
     const result = await chatService.chat(cleanMessage, history, userCtx);
     const responseTimeMs = Date.now() - t0;
 
-    // 4. Guardrail post-processing (disclaimer légal si nécessaire)
-    const safeReply = postProcessResponse(result.text || 'Désolé, je n\'ai pas pu générer de réponse.');
+    const reply = result.text || 'Désolé, je n\'ai pas pu générer de réponse.';
 
-    // 5. Analytics (fire-and-forget)
+    // 4. Analytics (fire-and-forget)
     const sessionId = String(req.id ?? req.ip ?? 'unknown');
     trackAICall({
       userId: req.user!.id,
@@ -236,7 +235,7 @@ export async function coachIA(req: AuthenticatedRequest, res: Response, next: Ne
     return res.json({
       success: true,
       data: {
-        reply: safeReply,
+        reply,
         provider: result.provider,
         messageId,                          // Utilisé par le frontend pour le feedback
         responseTimeMs,
@@ -518,7 +517,6 @@ export async function coachAnalyst(req: AuthenticatedRequest, res: Response, nex
       finalText = 'La requête est trop complexe. Reformulez ou posez des questions plus ciblées.';
     }
 
-    const safeReply = postProcessResponse(finalText);
     const responseTimeMs = Date.now() - t0;
     const messageId = `${req.user!.id}-analyst-${Date.now()}`;
 
@@ -537,7 +535,7 @@ export async function coachAnalyst(req: AuthenticatedRequest, res: Response, nex
     return res.json({
       success: true,
       data: {
-        reply: safeReply,
+        reply: finalText,
         provider: 'groq',
         messageId,
         toolCallsCount,
@@ -623,7 +621,7 @@ export async function portfolioAdvisorIA(req: AuthenticatedRequest, res: Respons
       });
     }
 
-    const safeReply = postProcessResponse(finalText || "Désolé, je n'ai pas pu analyser ton portefeuille. Reformule ta question.");
+    const reply = finalText || "Désolé, je n'ai pas pu analyser ton portefeuille. Reformule ta question.";
     const responseTimeMs = Date.now() - t0;
     const messageId = `portfolio-advisor-${req.user!.id}-${Date.now()}`;
 
@@ -641,7 +639,7 @@ export async function portfolioAdvisorIA(req: AuthenticatedRequest, res: Respons
 
     return res.json({
       success: true,
-      data: { reply: safeReply, provider: 'groq', messageId, toolCallsCount, responseTimeMs },
+      data: { reply, provider: 'groq', messageId, toolCallsCount, responseTimeMs },
     });
   } catch (error) {
     next(error);

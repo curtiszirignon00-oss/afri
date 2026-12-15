@@ -17,8 +17,6 @@ import {
     TrendingUp,
     Star,
     XCircle,
-    MessageSquarePlus,
-    HelpCircle,
     BarChart3,
     ChevronLeft,
     ChevronRight,
@@ -53,8 +51,6 @@ import { API_BASE_URL, authFetch } from '../config/api';
 import { useCreatePost } from '../hooks/useSocial';
 import confetti from 'canvas-confetti';
 import PremiumPaywall from './PremiumPaywall';
-import { AITutor } from './AITutor';
-import SilentErrorBoundary from './SilentErrorBoundary';
 import { toUserMessage } from '../lib/userFacingError';
 import LessonRenderer from './lesson/LessonRenderer';
 import { ContentBlock } from '../data/brvm2026News';
@@ -200,8 +196,6 @@ export default function LearnPage() {
     const completingRef = useRef(false);
     const [quizPassingScore, setQuizPassingScore] = useState(70);
 
-    const [showAITutor, setShowAITutor] = useState(false);
-    const [isMotivationMode, setIsMotivationMode] = useState(false);
     const [showModulePaywall, setShowModulePaywall] = useState(false);
     const [showCertificate, setShowCertificate] = useState(false);
     const [showCertPaywall, setShowCertPaywall] = useState(false);
@@ -220,17 +214,6 @@ export default function LearnPage() {
     const isPremiumModule = (orderIndex: number) => isFormationPremiumModule(orderIndex);
     const userHasPremium = FORMATION_UNLOCK_TIERS.includes(userProfile?.subscriptionTier ?? '');
     const userHasInvestisseurPlus = ['investisseur-plus', 'premium', 'pro', 'max'].includes(userProfile?.subscriptionTier ?? '');
-
-    // Ouvre SIMBA en mode motivation après le premier module complété (une seule fois par compte)
-    const triggerSimbaMotivation = useCallback(() => {
-      const key = `simba_motivation_shown_${userProfile?.id ?? 'anon'}`;
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, 'true');
-      setTimeout(() => {
-        setIsMotivationMode(true);
-        setShowAITutor(true);
-      }, 2500);
-    }, [userProfile?.id]);
 
     const [readingProgress, setReadingProgress] = useState(0);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -575,11 +558,9 @@ export default function LearnPage() {
                 // la fenêtre de félicitations du parcours est alors la seule affichée.
                 const journeyEndsHere = onboardingRef.current.isActive && onboardingRef.current.steps.achat && !onboardingRef.current.steps.cours;
                 const completedBefore = progress.filter(p => p.is_completed && p.quiz_score != null).length;
-                const isFirstCompletion = progress.filter(p => p.is_completed).length === 0;
                 if (journeyEndsHere) {
                     // rien : CelebrationModal prend le relais
                 } else {
-                if (isFirstCompletion) triggerSimbaMotivation();
                 if (completedBefore === 0) {
                     // Tout premier quiz validé de la carrière
                     triggerMilestone('first_quiz', { xp: xpGained });
@@ -649,7 +630,7 @@ export default function LearnPage() {
             submittingQuizRef.current = false;
             setQuizSubmitting(false);
         }
-    }, [selectedModule, quizState.answers, loadData, progress, triggerSimbaMotivation, trackAction]);
+    }, [selectedModule, quizState.answers, loadData, progress, trackAction]);
 
     const retryQuiz = useCallback(() => {
         if (selectedModule) {
@@ -738,7 +719,6 @@ export default function LearnPage() {
         const completedModules = previousProgress.filter(p => p.is_completed).length;
         if (completedModules === 0 && !journeyEndsHere) {
             triggerMilestone('first_module', { xp: 200 });
-            triggerSimbaMotivation();
         }
 
         if (onboardingRef.current.isActive && !onboardingRef.current.steps.cours) {
@@ -809,7 +789,7 @@ export default function LearnPage() {
         } finally {
             completingRef.current = false;
         }
-    }, [isLoggedIn, loadData, selectedModule, trackAction, triggerSimbaMotivation, progress, allModules]);
+    }, [isLoggedIn, loadData, selectedModule, trackAction, progress, allModules]);
 
     useEffect(() => {
         if (selectedModule && (selectedModule.order_index ?? 0) >= 1 && (selectedModule.order_index ?? 0) !== 13) {
@@ -1010,35 +990,12 @@ export default function LearnPage() {
                             })}
                         </ol>
                     </nav>
-
-                    <button
-                        type="button"
-                        onClick={() => setShowAITutor(true)}
-                        className="flex items-center gap-2 pt-6 border-t border-navy-700/10 w-full text-sm font-semibold text-navy-700 hover:text-brand-700 transition-colors cursor-pointer"
-                    >
-                        <HelpCircle className="w-4 h-4 text-brand-600" aria-hidden="true" />
-                        Une question ? Demander au tuteur IA
-                    </button>
                 </div>
             </aside>
         );
 
         const sharedOverlays = (
             <>
-                {/* Composant AI Tutor — fermé pendant le quiz. Isolé : un crash du tuteur ne doit pas emporter la leçon. */}
-                <SilentErrorBoundary name="AITutor">
-                    <AITutor
-                        userContext={{
-                            currentModule: selectedModule.title,
-                            currentLesson: selectedModule.slug,
-                            level: (selectedModule.difficulty_level as any) ?? 'débutant',
-                            lastQuizScore: moduleProgress?.quiz_score ?? undefined,
-                        }}
-                        motivationMode={isMotivationMode}
-                        isOpen={showAITutor && !quizState.isActive}
-                        onClose={() => { setShowAITutor(false); setIsMotivationMode(false); }}
-                    />
-                </SilentErrorBoundary>
                 <PremiumPaywall
                     isOpen={showModulePaywall}
                     onClose={() => setShowModulePaywall(false)}
@@ -1156,11 +1113,6 @@ export default function LearnPage() {
                                 <Link to={`/learn/${selectedModule.slug}`} className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors">
                                     Relire le module
                                 </Link>
-                                {!quizState.passed && (
-                                    <button type="button" onClick={() => setShowAITutor(true)} className="inline-flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-bold text-navy-700 hover:text-brand-700 transition-colors cursor-pointer">
-                                        <HelpCircle className="w-4 h-4 text-brand-600" aria-hidden="true" /> Revoir mes erreurs avec le tuteur
-                                    </button>
-                                )}
                             </div>
                             {!quizState.passed && (
                                 <p className="-mt-3 mb-6 text-xs text-slate-500">2 tentatives toutes les 8 heures.</p>
@@ -1581,16 +1533,6 @@ export default function LearnPage() {
                                     </div>
                                 </section>
 
-                                {/* Tuteur (mobile) */}
-                                <button
-                                    type="button"
-                                    onClick={() => setShowAITutor(true)}
-                                    className="lg:hidden mt-6 flex items-center gap-2 text-sm font-semibold text-navy-700 hover:text-brand-700 transition-colors cursor-pointer"
-                                >
-                                    <HelpCircle className="w-4 h-4 text-brand-600" aria-hidden="true" />
-                                    Je ne comprends pas quelque chose — demander au tuteur IA
-                                </button>
-
                                 {/* Commentaires — key : repartir de zéro à chaque module */}
                                 <div className="mt-12">
                                     <ArticleInteractions key={selectedModule.id} articleId={selectedModule.id} />
@@ -1626,18 +1568,6 @@ export default function LearnPage() {
 
                     {sidebar}
                 </div>
-
-                {/* Tuteur IA flottant (mobile) */}
-                {canRead && !showAITutor && (
-                    <button
-                        type="button"
-                        onClick={() => setShowAITutor(true)}
-                        aria-label="Ouvrir le tuteur IA"
-                        className="lg:hidden fixed bottom-20 right-4 z-40 rounded-full bg-navy-700 p-3.5 text-white shadow-xl shadow-navy-900/30 hover:bg-navy-800 transition-colors"
-                    >
-                        <MessageSquarePlus className="w-5 h-5" aria-hidden="true" />
-                    </button>
-                )}
 
                 {sharedOverlays}
             </div>
@@ -1720,13 +1650,13 @@ export default function LearnPage() {
         <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
             <Helmet>
                 <title>Formation Investissement BRVM — 20 Modules, 9 Gratuits | AfriBourse</title>
-                <meta name="description" content="Apprenez à investir sur la BRVM avec 20 modules structurés, des quiz, un tuteur IA et des certificats. 9 modules gratuits pour démarrer, puis la Formation Complète en accès à vie." />
+                <meta name="description" content="Apprenez à investir sur la BRVM avec 20 modules structurés, des quiz et des certificats. 9 modules gratuits pour démarrer, puis la Formation Complète en accès à vie." />
                 <meta name="keywords" content="brvm, formation brvm, apprendre brvm, investir brvm, brvm formation gratuite, cours brvm gratuit, brvm bourse débutant, comment investir brvm, brvm action formation, bourse afrique formation, UEMOA investissement formation, éducation financière Afrique" />
                 <link rel="canonical" href={`${SITE_URL}/learn`} />
                 <meta property="og:type" content="website" />
                 <meta property="og:site_name" content="AfriBourse" />
                 <meta property="og:title" content="Formation Investissement BRVM — 20 Modules, 9 Gratuits | AfriBourse" />
-                <meta property="og:description" content="20 modules sur l'investissement BRVM dont 9 gratuits, avec quiz, tuteur IA et certificats." />
+                <meta property="og:description" content="20 modules sur l'investissement BRVM dont 9 gratuits, avec quiz et certificats." />
                 <meta property="og:image" content={OG_IMAGE} />
                 <meta property="og:image:width" content="1200" />
                 <meta property="og:image:height" content="630" />
@@ -1734,7 +1664,7 @@ export default function LearnPage() {
                 <meta name="twitter:card" content="summary_large_image" />
                 <meta name="twitter:site" content="@AfriBourse" />
                 <meta name="twitter:title" content="Formation BRVM — 9 Modules Gratuits | AfriBourse" />
-                <meta name="twitter:description" content="20 modules sur l'investissement BRVM, dont 9 gratuits. Quiz, tuteur IA, certificats." />
+                <meta name="twitter:description" content="20 modules sur l'investissement BRVM, dont 9 gratuits. Quiz et certificats." />
                 <meta name="twitter:image" content={OG_IMAGE} />
                 <script type="application/ld+json">{JSON.stringify({
                   "@context": "https://schema.org",

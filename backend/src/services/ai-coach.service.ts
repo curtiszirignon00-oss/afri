@@ -14,6 +14,7 @@ import {
   EDUCATIONAL_PROMPT,
   PORTFOLIO_ANALYSIS_PROMPT,
   QUIZ_GENERATION_PROMPT,
+  STOCK_CARD_SYSTEM_PROMPT,
   PortfolioHolding,
   QuizQuestion,
 } from '../ai/systemPrompt';
@@ -43,6 +44,7 @@ export interface ChatOptions {
   source?: string;             // libellé pour la surveillance de santé (aiHealth)
   jsonMode?: boolean;          // activer response_format json_object (Groq)
   skipRag?: boolean;           // désactiver l'enrichissement RAG (quiz, portfolio…)
+  systemPrompt?: string;       // remplace le prompt du coach (carte d'analyse de la fiche titre)
 }
 
 class AfribourseChatService {
@@ -88,7 +90,7 @@ class AfribourseChatService {
     userContext: UserContext = {},
     options: ChatOptions = {},
   ): Promise<ChatResult> {
-    const systemPrompt = buildSystemPrompt(userContext);
+    const systemPrompt = options.systemPrompt ?? buildSystemPrompt(userContext);
 
     // Enrichissement RAG : injecte les données BRVM pertinentes dans le message
     const augmentedMessage = options.skipRag
@@ -232,7 +234,8 @@ Fournis une analyse structurée en 4 points (carte affichée sur la fiche titre 
 1. **Tendance de marché** : lecture du prix actuel vs 52 semaines et la variation journalière.
 2. **Santé financière** : commentaire sur les revenus, la rentabilité (ROE/marge) et l'évolution sur 3 ans.
 3. **Point de vigilance** : un risque concret identifié à partir des données ci-dessus.
-4. **Indicateur clé** : l'indicateur le plus pertinent à surveiller pour cette action et pourquoi.`;
+4. **Indicateur clé** : l'indicateur le plus pertinent à surveiller pour cette action et pourquoi.
+Arrête-toi après le point 4 : pas de conclusion, de question, de rappel des risques ni de mention légale.`;
 
     return this.chat(prompt, [], {}, {
       maxTokens: 1500,          // modèle de raisonnement : la réflexion masquée consomme aussi des tokens
@@ -240,6 +243,9 @@ Fournis une analyse structurée en 4 points (carte affichée sur la fiche titre 
       analyst: true,
       source: 'market-analysis',
       skipRag: true, // RAG déjà injecté manuellement ci-dessus
+      // Prompt d'analyste dédié : celui du coach faisait finir chaque carte par « Investir comporte
+      // des risques… simulateur… ? ». La mention est placée par withAnalysisMention.
+      systemPrompt: STOCK_CARD_SYSTEM_PROMPT,
     });
   }
 }

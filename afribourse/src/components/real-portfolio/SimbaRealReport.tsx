@@ -63,18 +63,15 @@ export default function SimbaRealReport() {
 
       {isOpen && (
         <>
-          <div className="flex items-center justify-between gap-2 px-4 py-1.5 border-y border-white/10">
-            <p className="text-[11px] text-white/50">
-              Reporting factuel sur données déclarées — ni conseil en investissement, ni recommandation personnalisée.
-            </p>
-            {hasConversation && (
+          {hasConversation && (
+            <div className="flex justify-end px-4 py-1.5 border-t border-white/10">
               <button onClick={resetConversation} className="flex items-center gap-1 text-[11px] text-brand-400 hover:text-brand-400 whitespace-nowrap">
                 <RotateCcw className="w-3 h-3" /> Nouvelle conversation
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="h-96 overflow-y-auto p-4 space-y-4 bg-black/10">
+          <div className="h-96 overflow-y-auto p-4 space-y-4 bg-black/10 border-t border-white/10">
             <SimbaMessageList messages={messages} accent="indigo" status={status} onRate={rate} paywallVerb="continuer" thinkingLabel="SIMBA calcule..." />
             <div ref={endRef} />
           </div>

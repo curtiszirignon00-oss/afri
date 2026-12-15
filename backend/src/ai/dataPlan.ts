@@ -274,7 +274,7 @@ export function detectPricePeriod(raw: string, now = new Date()): PricePeriod | 
 
 /** Dernière proposition de SIMBA (« Veux-tu que je compare… ? »), pour comprendre un « oui ». */
 function lastOffer(answer: string): string | null {
-  const body = answer.replace(/_?(analyse informative|informational analysis|analyse educative)[^\n]*$/i, '');
+  const body = answer.replace(/_?(analyse informative|informational analysis|analyse [ée]ducative)[^\n]*$/i, '');
   const questions = body.slice(-400).match(/[^.!?\n]*\?/g);
   return questions?.length ? questions.slice(-2).join(' ') : null;
 }
