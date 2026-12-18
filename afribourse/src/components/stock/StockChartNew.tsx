@@ -4,6 +4,7 @@ import { Loader2, Maximize2, Minimize2, TrendingUp as Indicator, Lock, Share2, I
 import { useStockChart } from '../../hooks/useStockChart';
 import { useIntradayHistory, useStockDividends, useStockPublications } from '../../hooks/useStockDetails';
 import { buildPublicationMarkers, describePublication, PUBLICATION_MARKER_COLOR } from '../../utils/publicationMarkers';
+import { buildOperationMarkers, describeOperation, operationLabel, OPERATION_MARKER_COLOR } from '../../utils/operationMarkers';
 import { reconstructCloseOnlyCandles, isReconstructedBar } from '../../utils/closeOnlyCandles';
 import { buildDividendMarkers, describeDividend, DIVIDEND_MARKER_COLORS, type BarDividendInfo } from '../../utils/dividendMarkers';
 import { useAuth } from '../../contexts/AuthContext';
@@ -254,9 +255,14 @@ export default function StockChartNew({
     if (pubs.length === 0 || !displayData?.length) return { markers: [], byBar: new Map<string, ResultPublication[]>() };
     return buildPublicationMarkers(pubs, displayData.map(d => d.time), markerMode);
   }, [showResults, publicationsResp, displayData, markerMode]);
+  // ── Opérations sur titres : toujours visibles, elles expliquent le changement d'échelle ──
+  const operationMarks = useMemo(() => {
+    if (!splits.length || !displayData?.length) return { markers: [], byBar: new Map<string, StockSplit[]>() };
+    return buildOperationMarkers(splits, displayData.map(d => d.time), markerMode);
+  }, [splits, displayData, markerMode]);
   const chartMarkers = useMemo(
-    () => [...dividendMarks.markers, ...publicationMarks.markers],
-    [dividendMarks, publicationMarks],
+    () => [...operationMarks.markers, ...dividendMarks.markers, ...publicationMarks.markers],
+    [operationMarks, dividendMarks, publicationMarks],
   );
   /** Prochain détachement annoncé (pas encore de bougie pour le porter) */
   const nextDividend = useMemo(() => {
@@ -411,10 +417,11 @@ export default function StockChartNew({
     const change = prev && prev.close ? (bar.close / prev.close - 1) * 100 : null;
     const dividends = dividendMarks.byBar.get(String(bar.time)) ?? [];
     const publications = publicationMarks.byBar.get(String(bar.time)) ?? [];
+    const operations = operationMarks.byBar.get(String(bar.time)) ?? [];
     // Bougie de la période « clôture seule » : ouverture (et donc haut / bas) reconstituée
     const rebuilt = !hasIntraday && isReconstructedBar(bar.time, displayData[idx + 1]?.time, reconstructed.zones);
-    return { bar, change, dividends, publications, rebuilt };
-  }, [hoverBar, displayData, dividendMarks, publicationMarks, hasIntraday, reconstructed.zones]);
+    return { bar, change, dividends, publications, operations, rebuilt };
+  }, [hoverBar, displayData, dividendMarks, publicationMarks, operationMarks, hasIntraday, reconstructed.zones]);
 
   // Toggle indicateur
   const toggleIndicator = (indicator: string) => {
@@ -865,6 +872,18 @@ export default function StockChartNew({
               </span>
             ))}
             {/* Publications de résultats portées par la bougie survolée */}
+            {/* Opérations sur titres portées par la bougie survolée */}
+            {legend.operations.map((op, i) => (
+              <span key={`op-${i}`} className={`basis-full flex items-start gap-1.5 font-medium ${theme === 'dark' ? 'text-slate-200' : 'text-slate-700'}`}>
+                <span
+                  className="mt-[1px] inline-flex h-3.5 shrink-0 items-center justify-center rounded-sm px-1 text-[9px] font-bold text-white whitespace-nowrap"
+                  style={{ background: OPERATION_MARKER_COLOR }}
+                >
+                  {operationLabel(op)}
+                </span>
+                <span className="whitespace-normal">{describeOperation(op, adjusted)}</span>
+              </span>
+            ))}
             {legend.publications.map((p, i) => (
               <span key={`pub-${i}`} className={`basis-full flex items-start gap-1.5 font-medium ${theme === 'dark' ? 'text-slate-200' : 'text-slate-700'}`}>
                 <span

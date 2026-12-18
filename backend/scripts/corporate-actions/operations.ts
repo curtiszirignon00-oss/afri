@@ -35,6 +35,7 @@ const avis = (f: string) => `https://www.brvm.org/sites/default/files/${f}`;
 
 export const OPERATIONS: Operation[] = [
   // ── Fractionnements (brvm.org/fr/esv/fractionnement) ──────────────────────
+  { ticker: 'SLBC', type: 'SPLIT', date: '2024-09-30', ratio: 10, parity: '10 pour 1', source: "AGE du 11/09/2024 (division du nominal par 10, 16 460 840 actions dont 3 062 240 cotées à partir du 30/09/2024) — Sika Finance / Daba Finance ; absent de brvm.org/fr/esv/fractionnement" },
   { ticker: 'SNTS', type: 'SPLIT', date: '2026-10-26', ratio: 10, parity: '10 pour 1', source: 'Avis BRVM n°304-2026' },
   { ticker: 'PRSC', type: 'SPLIT', date: '2019-10-25', ratio: 64, parity: '64 pour 1', source: avis('20191010_-_avis_ndeg162_brvmdg_-_fractionnement_tmci.pdf') },
   { ticker: 'SMBC', type: 'SPLIT', date: '2019-02-25', ratio: 4, parity: '4 pour 1', source: avis('20190211_-_avis_ndeg016_brvmdg_-_fractionnement_smb_ci.pdf') },
@@ -81,7 +82,7 @@ export const OPERATIONS: Operation[] = [
   },
 
   // ── Attributions gratuites (brvm.org/fr/esv/augmentation-de-capital + avis lus) ──
-  { ticker: 'SIBC', type: 'BONUS', date: '2024-11-15', ratio: 2, parity: '1 nouvelle pour 1 ancienne', source: avis('20241030_-_avis_ndeg273_brvmdg_-_augmentation_de_capital_-_sib_ci.pdf') + ' (fermeture des registres le 19/11/2024 ; ex-droit deux séances avant)' },
+  { ticker: 'SIBC', type: 'BONUS', date: '2024-11-14', ratio: 2, parity: '1 nouvelle pour 1 ancienne', source: avis('20241030_-_avis_ndeg273_brvmdg_-_augmentation_de_capital_-_sib_ci.pdf') + ' (fermeture des registres le 19/11/2024 ; ex-droit le 14/11 selon les cours)' },
   { ticker: 'BOAC', type: 'BONUS', date: '2024-10-25', ratio: 2, parity: '1 nouvelle pour 1 ancienne', source: avis('20241015_-_avis_ndeg257_brvmdg_-_augmentation_de_capital_-_boa_ci.pdf') + ' (fermeture des registres le 29/10/2024 ; ex-droit deux séances avant)' },
   { ticker: 'BOAN', type: 'BONUS', date: '2024-09-04', ratio: 1.6, parity: '3 nouvelles pour 5 anciennes', source: avis('20240823_-_avis_ndeg205_brvmdg_-_augmentation_de_capital_-_boa_niger.pdf') + ' (fermeture des registres le 06/09/2024 ; ex-droit deux séances avant)' },
   { ticker: 'BOAB', type: 'BONUS', date: '2024-09-03', ratio: 2, parity: '1 nouvelle pour 1 ancienne', source: avis('20240822_-_avis_ndeg204_brvmdg_-_augmentation_de_capital_-_boa_benin.pdf') },
