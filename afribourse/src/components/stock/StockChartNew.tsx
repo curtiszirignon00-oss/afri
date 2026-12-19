@@ -274,6 +274,26 @@ export default function StockChartNew({
     if (!splits.length || !displayData?.length) return { markers: [], byBar: new Map<string, StockSplit[]>() };
     return buildOperationMarkers(splits, displayData.map(d => d.time), markerMode);
   }, [splits, displayData, markerMode]);
+  /** Trait vertical + étiquette par opération : visible à tout zoom, contrairement aux flèches */
+  const eventLines = useMemo(
+    () => Array.from(operationMarks.byBar.entries()).map(([time, ops]) => ({
+      time: hasIntraday ? Number(time) : time,
+      label: ops.map(operationLabel).join(' · '),
+      title: ops.map(op => describeOperation(op, adjusted)).join('\n'),
+    })),
+    [operationMarks, hasIntraday, adjusted],
+  );
+  // Échelle log automatique quand la vue Brut affiche les deux côtés d'un changement d'échelle
+  // (≥ ×1,5) ; l'utilisateur peut la forcer dans un sens ou dans l'autre.
+  const [logPref, setLogPref] = useState<boolean | null>(null);
+  const autoLog = useMemo(() => {
+    if (!rawView || hasIntraday || !displayData?.length) return false;
+    const first = String(displayData[0].time).slice(0, 10);
+    const last = String(displayData[displayData.length - 1].time).slice(0, 10);
+    const jump = splits.reduce((f, s) => (s.ex_date > first && s.ex_date <= last ? f * Math.max(s.ratio, 1 / s.ratio) : f), 1);
+    return jump >= 1.5;
+  }, [rawView, hasIntraday, displayData, splits]);
+  const logScale = logPref ?? autoLog;
   const chartMarkers = useMemo(
     () => [...operationMarks.markers, ...dividendMarks.markers, ...publicationMarks.markers],
     [operationMarks, dividendMarks, publicationMarks],
@@ -296,7 +316,7 @@ export default function StockChartNew({
   );
 
   const {
-    chartContainerRef, oscillatorContainerRef, hasOscillator, isReady, takeScreenshot, hoverBar, indicatorReadout,
+    chartContainerRef, oscillatorContainerRef, hasOscillator, isReady, takeScreenshot, hoverBar, indicatorReadout, eventLineXs,
     drawings, activeTool, continuousMode, setContinuousMode, canUndo,
     selectedDrawing, setSelectedDrawing,
     cancelActiveDrawing, startDrawing, deleteSelectedTools, removeDrawingById,
@@ -315,6 +335,8 @@ export default function StockChartNew({
     disableShortcuts: showTextModal || showFibModal,
     markers: chartMarkers,
     indicatorData,
+    logScale,
+    eventLines,
   });
 
   // Synchroniser l'état isFullscreen avec le vrai état du navigateur
@@ -733,6 +755,17 @@ export default function StockChartNew({
                     {value ? 'Ajusté' : 'Brut'}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  aria-pressed={logScale}
+                  onClick={() => setLogPref(!logScale)}
+                  title={`Échelle logarithmique : une même variation en % occupe la même hauteur, avant comme après un fractionnement.${logPref === null ? ' Activée automatiquement en vue Brut quand un fractionnement est affiché.' : ''}`}
+                  className={`ml-0.5 h-8 px-2 rounded-md text-[13px] font-semibold transition-colors ${
+                    logScale ? 'bg-navy-700/[0.08] text-navy-700' : 'text-slate-500 hover:text-navy-700'
+                  }`}
+                >
+                  Log
+                </button>
               </div>
             </>
           )}
@@ -848,6 +881,25 @@ export default function StockChartNew({
             backgroundColor: theme === 'dark' ? '#1f2937' : '#F9FAFB'
           }}
         />
+
+        {/* Opérations sur titres : trait pointillé à la frontière + étiquette, à tout niveau de zoom */}
+        {isReady && eventLineXs.length > 0 && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[5]" style={{ height: mainHeight }} aria-hidden="true">
+            {eventLineXs.map(l => (
+              <div key={String(l.time)} className="absolute top-0" style={{ left: l.x, bottom: hasOscillator ? 2 : 28 /* axe du temps, masqué sous un oscillateur */ }}>
+                <div
+                  className={`absolute inset-y-0 left-0 border-l border-dashed ${theme === 'dark' ? 'border-slate-400/70' : 'border-slate-600/60'}`}
+                />
+                <span
+                  title={l.title}
+                  className="pointer-events-auto absolute bottom-1 left-0 -translate-x-1/2 whitespace-nowrap rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow-sm"
+                >
+                  ▼ {l.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Légende OHLC — bougie survolée, sinon la dernière — puis légende des indicateurs */}
         {legend && data.length > 0 && isReady && (

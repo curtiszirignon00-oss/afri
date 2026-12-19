@@ -9,6 +9,7 @@ import {
   HistogramSeriesPartialOptions,
   ColorType,
   CrosshairMode,
+  PriceScaleMode,
 } from 'lightweight-charts-line-tools';
 import type {
   ChartType,
@@ -64,6 +65,23 @@ interface UseStockChartProps {
    *  calculés dessus (pas de faux krach au fractionnement) ; les courbes du panneau des cours
    *  sont ensuite ramenées à l'échelle de `data` bougie par bougie. */
   indicatorData?: OHLCVData[];
+  /** Échelle des prix logarithmique (vue Brut à cheval sur un fractionnement) */
+  logScale?: boolean;
+  /** Traits verticaux posés AVANT la bougie `time` (opérations sur titres). Contrairement aux
+   *  repères de la librairie, ils restent visibles quel que soit le zoom. */
+  eventLines?: ChartEventLine[];
+}
+
+/** Trait vertical à la frontière entre la bougie `time` et la précédente */
+export interface ChartEventLine {
+  time: string | number;
+  label: string;
+  title?: string;
+}
+
+/** Position à l'écran d'un trait vertical (x en px depuis le bord gauche du tracé) */
+export interface ChartEventLineX extends ChartEventLine {
+  x: number;
 }
 
 /** Repère sur une bougie (sous-ensemble de SeriesMarker de lightweight-charts) */
@@ -96,7 +114,7 @@ const CHART_COLORS: ChartColors = {
 
 export const useStockChart = ({
   chartType, theme, data, indicators, defaultVisibleBars, isIntraday, symbol, disableShortcuts, markers,
-  indicatorSettings, skipIdleSessions = true, indicatorData,
+  indicatorSettings, skipIdleSessions = true, indicatorData, logScale = false, eventLines,
 }: UseStockChartProps) => {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const oscillatorContainerRef = useRef<HTMLDivElement>(null);
@@ -193,8 +211,9 @@ export const useStockChart = ({
   const [canUndo, setCanUndo] = useState(false);
 
   // Utiliser une clé pour détecter les vrais changements de données
+  // La 1re clôture distingue aussi la vue Brut de la vue Ajusté (mêmes bougies, autre échelle)
   const dataKey = data.length > 0
-    ? `${data.length}-${data[0]?.time}-${data[data.length - 1]?.time}`
+    ? `${data.length}-${data[0]?.time}-${data[data.length - 1]?.time}-${data[0]?.close}`
     : 'empty';
   const prevDataKeyRef = useRef<string>('');
   const prevChartTypeRef = useRef<ChartType>(chartType);
@@ -660,6 +679,59 @@ export const useStockChart = ({
       console.warn('[markers]', e);
     }
   }, [markersKey, isReady, chartType, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Échelle logarithmique : de part et d'autre d'un fractionnement 10:1, une hausse de 10 %
+  // occupe la même hauteur à 95 000 qu'à 9 500 — les cours d'après ne sont plus écrasés.
+  useEffect(() => {
+    if (!isReady || !chartRef.current) return;
+    try {
+      chartRef.current.priceScale('right').applyOptions({
+        mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
+      });
+    } catch (e) {
+      console.warn('[échelle]', e);
+    }
+  }, [logScale, isReady]);
+
+  // Traits verticaux des opérations sur titres : position recalculée à chaque défilement / zoom
+  const [eventLineXs, setEventLineXs] = useState<ChartEventLineX[]>([]);
+  const eventLinesKey = JSON.stringify(eventLines ?? []);
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!isReady || !chart || !eventLines?.length || !data.length) {
+      setEventLineXs([]);
+      return;
+    }
+    const indexOf = new Map(data.map((d, i) => [String(d.time), i]));
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const ts = chart.timeScale() as any;
+      const width: number = ts.width?.() ?? chartContainerRef.current?.clientWidth ?? 0;
+      const out: ChartEventLineX[] = [];
+      for (const line of eventLines) {
+        const i = indexOf.get(String(line.time));
+        if (i === undefined) continue;
+        // À mi-chemin entre la dernière séance d'avant et la première d'après
+        const x: number | null = i > 0 && ts.logicalToCoordinate
+          ? ts.logicalToCoordinate(i - 0.5)
+          : ts.timeToCoordinate(line.time);
+        if (x == null || x < 0 || x > width) continue;
+        out.push({ ...line, x });
+      }
+      setEventLineXs(prev => (JSON.stringify(prev) === JSON.stringify(out) ? prev : out));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    schedule();
+    chart.timeScale().subscribeVisibleLogicalRangeChange(schedule);
+    const ro = new ResizeObserver(schedule);
+    if (chartContainerRef.current) ro.observe(chartContainerRef.current);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(schedule);
+      ro.disconnect();
+    };
+  }, [eventLinesKey, isReady, dataKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mise à jour du thème
   useEffect(() => {
@@ -1563,6 +1635,7 @@ export const useStockChart = ({
     isReady,
     takeScreenshot,
     hoverBar,
+    eventLineXs,
     // Dessins
     drawings,
     activeTool,
