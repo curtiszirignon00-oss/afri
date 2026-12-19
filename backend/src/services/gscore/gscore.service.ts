@@ -30,8 +30,10 @@ function refPct(q: number[], v: number): number {
   const frac = q[hi] > q[lo] ? (v - q[lo]) / (q[hi] - q[lo]) : 0;
   return (lo + frac) / (q.length - 1);
 }
-/** Position absolue centrée (−0,5 … +0,5) ; absente → 0 (neutre). */
-const absPos = (key: RefKey, v: number | null) => (v == null ? 0 : refPct((reference.quantiles as Record<RefKey, number[]>)[key], v) - 0.5);
+/** Position absolue centrée (−0,5 … +0,5) ; absente → null. */
+const absPos = (key: RefKey, v: number | null) => (v == null ? null : refPct((reference.quantiles as Record<RefKey, number[]>)[key], v) - 0.5);
+/** Moyenne des seules valeurs présentes ; null si aucune. */
+const meanPresent = (xs: (number | null)[]) => { const p = xs.filter((x): x is number => x != null); return p.length ? p.reduce((a, b) => a + b, 0) / p.length : null; };
 
 const DAY = 86_400_000;
 const CACHE_TTL = 60 * 60 * 1000;
@@ -96,7 +98,7 @@ export async function computeGScores(force = false): Promise<GScoreBoard> {
   for (const p of pubs) if (!lastPub.has(p.stock_ticker)) lastPub.set(p.stock_ticker, { at: p.published_at, title: p.title });
 
   type Raw = { s: (typeof stocks)[number]; price: number; fund: number | null; ratios: GScoreRow['components']['fondamentaux']['ratios']; lastYear: number | null;
-    notes: { dcf: number | null; ddm: number | null; multiples: number | null }; period: string | null; revYoY: number | null; niYoY: number | null; implied: number | null; ret6m: number | null; zeroVol: number | null };
+    notes: { dcf: number | null; ddm: number | null; multiples: number | null }; dcfNegative: boolean; period: string | null; revYoY: number | null; niYoY: number | null; implied: number | null; ret6m: number | null; zeroVol: number | null };
   const raws: Raw[] = [];
   for (const s of stocks) {
     const b = bars.get(s.symbol);
@@ -136,7 +138,8 @@ export async function computeGScores(force = false): Promise<GScoreBoard> {
     const w3 = b.filter((x) => x.t > b[b.length - 1].t - 91 * DAY);
     raws.push({
       s, price, fund, ratios, lastYear: lastAn?.year ?? lastFy?.year ?? null,
-      notes: valuation.get(s.symbol) ?? { dcf: null, ddm: null, multiples: null },
+      notes: (() => { const v = valuation.get(s.symbol); return { dcf: v?.dcf ?? null, ddm: v?.ddm ?? null, multiples: v?.multiples ?? null }; })(),
+      dcfNegative: valuation.get(s.symbol)?.dcfNegative ?? false,
       period: li ? `${PERIOD_LABEL[li.period]} ${li.year}` : null,
       revYoY: li && prevSame && num(prevSame.revenue) && num(li.revenue) != null ? li.revenue! / prevSame.revenue! - 1 : null,
       niYoY: li && prevSame && num(prevSame.net_income) && prevSame.net_income! > 0 && num(li.net_income) != null ? li.net_income! / prevSame.net_income! - 1 : null,
@@ -146,24 +149,26 @@ export async function computeGScores(force = false): Promise<GScoreBoard> {
     });
   }
 
-  // Positions ABSOLUES : contre les 3 dernières années de tout le marché, pas contre les titres du jour
+  // Positions ABSOLUES : contre les 3 dernières années de tout le marché, pas contre les titres du jour.
+  // Données absentes (méthode V2, backend/ml/missing_data_test.py, déc. 2026) : chaque composante est la
+  // moyenne de ses seuls sous-critères présents (une banque n'est pas pénalisée faute de DCF) ; le score
+  // est la somme des composantes présentes divisée par (nombre présent + 1) — une composante neutre
+  // fictive ramène vers 50 les titres peu documentés. Même formule que ml/export_gscore_track.py.
   const blocks = raws.map((r) => ({
     fond: absPos('score_fund', r.fund),
-    valo: (absPos('note_dcf', r.notes.dcf) + absPos('note_ddm', r.notes.ddm) + absPos('note_mult', r.notes.multiples)) / 3,
-    res: (absPos('int_ni_yoy', r.niYoY) + absPos('int_rev_yoy', r.revYoY) + absPos('implied_rev_growth', r.implied)) / 3,
+    valo: meanPresent([absPos('note_dcf', r.notes.dcf), absPos('note_ddm', r.notes.ddm), absPos('note_mult', r.notes.multiples)]),
+    res: meanPresent([absPos('int_ni_yoy', r.niYoY), absPos('int_rev_yoy', r.revYoY), absPos('implied_rev_growth', r.implied)]),
     mom: absPos('ret_26w', r.ret6m)
   }));
-  const g = blocks.map((x) => (x.fond + x.valo + x.res + x.mom) / 4);
+  const g = blocks.map((x) => { const p = [x.fond, x.valo, x.res, x.mom].filter((v): v is number => v != null); return p.reduce((a, b) => a + b, 0) / (p.length + 1); });
   const notes = g.map((x) => Math.max(0, Math.min(100, Math.round(refPct(reference.gQuantiles, x) * 100))));
-  const pct = (vals: number[], present: boolean[]) => vals.map((v, i) => toPercentile(v, present[i]));
   const has = {
-    fond: raws.map((r) => r.fund != null),
-    valo: raws.map((r) => r.notes.dcf != null || r.notes.ddm != null || r.notes.multiples != null),
-    res: raws.map((r) => r.niYoY != null || r.revYoY != null || r.implied != null),
-    mom: raws.map((r) => r.ret6m != null)
+    fond: blocks.map((x) => x.fond != null), valo: blocks.map((x) => x.valo != null),
+    res: blocks.map((x) => x.res != null), mom: blocks.map((x) => x.mom != null)
   };
-  const pFond = pct(blocks.map((x) => x.fond), has.fond), pValo = pct(blocks.map((x) => x.valo), has.valo);
-  const pRes = pct(blocks.map((x) => x.res), has.res), pMom = pct(blocks.map((x) => x.mom), has.mom);
+  const pct = (vals: (number | null)[]) => vals.map((v) => (v == null ? null : toPercentile(v, true)));
+  const pFond = pct(blocks.map((x) => x.fond)), pValo = pct(blocks.map((x) => x.valo));
+  const pRes = pct(blocks.map((x) => x.res)), pMom = pct(blocks.map((x) => x.mom));
 
   const rows: GScoreRow[] = raws.map((r, i) => {
     const note = notes[i];
@@ -171,7 +176,8 @@ export async function computeGScores(force = false): Promise<GScoreBoard> {
     const missing = [!has.fond[i] && 'fondamentaux', !has.valo[i] && 'valorisation', !has.res[i] && 'derniers résultats', !has.mom[i] && 'tendance'].filter(Boolean) as string[];
     const days = pub ? Math.round((Date.now() - pub.at.getTime()) / DAY) : null;
     const warnings: string[] = [];
-    if (missing.length) warnings.push(`${missing.length} composante(s) sans donnée, comptée(s) neutre(s) : ${missing.join(', ')}`);
+    if (missing.length) warnings.push(`note sur ${4 - missing.length} composante(s) sur 4, ramenée vers 50 faute de données : ${missing.join(', ')} absent(s)`);
+    if (r.dcfNegative) warnings.push(`DCF négatif (valeur d'entreprise inférieure à la dette nette) : non utilisé dans la note`);
     if (r.zeroVol != null && r.zeroVol > 0.3) warnings.push(`titre peu liquide : aucun échange sur ${Math.round(r.zeroVol * 100)} % des séances des 3 derniers mois`);
     if (days != null && days > 200) warnings.push(`dernière publication il y a ${days} jours`);
     return {

@@ -36,6 +36,7 @@ import { ARROW_MARKS } from '../utils/drawingTools';
 import {
   INDICATOR_BY_ID, OSCILLATOR_IDS, resolveParams, computeIndicator, type IndicatorParams,
 } from '../utils/indicatorRegistry';
+import { displayFactors } from '../utils/splitScale';
 
 interface UseStockChartProps {
   chartType: ChartType;
@@ -59,6 +60,10 @@ interface UseStockChartProps {
   /** Repères posés sur la série principale (dividendes : A = annonce, D = détachement).
    *  `time` doit être exactement celui d'une bougie affichée. */
   markers?: ChartMarker[];
+  /** Vue « Brut » : mêmes bougies que `data`, mais aux cours ajustés. Les indicateurs sont
+   *  calculés dessus (pas de faux krach au fractionnement) ; les courbes du panneau des cours
+   *  sont ensuite ramenées à l'échelle de `data` bougie par bougie. */
+  indicatorData?: OHLCVData[];
 }
 
 /** Repère sur une bougie (sous-ensemble de SeriesMarker de lightweight-charts) */
@@ -91,7 +96,7 @@ const CHART_COLORS: ChartColors = {
 
 export const useStockChart = ({
   chartType, theme, data, indicators, defaultVisibleBars, isIntraday, symbol, disableShortcuts, markers,
-  indicatorSettings, skipIdleSessions = true,
+  indicatorSettings, skipIdleSessions = true, indicatorData,
 }: UseStockChartProps) => {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const oscillatorContainerRef = useRef<HTMLDivElement>(null);
@@ -730,7 +735,12 @@ export const useStockChart = ({
     }
 
     // 2. Créer les séries manquantes, puis (re)calculer : données, réglages ou unité de temps ont pu changer
-    const bars = data.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close, volume: d.volume }));
+    const toBar = (d: OHLCVData) => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close, volume: d.volume });
+    const bars = data.map(toBar);
+    // Vue « Brut » : cours et oscillateurs calculés sur les cours ajustés, puis les courbes posées
+    // sur les cours remises à l'échelle affichée (× ratio avant chaque opération sur titres)
+    const factors = indicatorData ? displayFactors(data, indicatorData) : new Map<string, number>();
+    const calcBars = factors.size > 0 && indicatorData ? indicatorData.map(toBar) : bars;
     // Les deux graphiques sont synchronisés par numéro de barre : dans le panneau inférieur, chaque
     // série doit couvrir toutes les séances (points vides là où l'indicateur n'a pas de valeur),
     // sinon un RSI 14 serait décalé de 14 barres par rapport aux cours.
@@ -778,10 +788,15 @@ export const useStockChart = ({
       }
 
       const params = resolveParams(def, indicatorSettings?.[id]);
-      const out = computeIndicator(def, bars, params, { skipIdle: skipIdleSessions, isIntraday: !!isIntraday });
+      // Volumes : toujours ceux affichés ; cours et oscillateurs : série de calcul (ajustée en vue Brut)
+      const out = computeIndicator(def, def.pane === 'volume' ? bars : calcBars, params, { skipIdle: skipIdleSessions, isIntraday: !!isIntraday });
+      const rescale = def.pane === 'price' && calcBars !== bars;
       entry.values = new Map();
       for (const o of def.outputs) {
-        const points = out[o.key] ?? [];
+        const rawPoints = out[o.key] ?? [];
+        const points = rescale
+          ? rawPoints.map(pt => (pt.value === undefined ? pt : { ...pt, value: pt.value * (factors.get(String(pt.time)) ?? 1) }))
+          : rawPoints;
         // Indexer AVANT setData : la librairie réécrit les dates des points qu'on lui passe
         entry.values.set(o.key, new Map(points.filter(pt => pt.value !== undefined).map(pt => [String(pt.time), pt.value as number])));
         entry.series.get(o.key)?.setData((def.pane === 'osc' ? padToBars(points) : points) as any);
@@ -851,7 +866,7 @@ export const useStockChart = ({
       chartRef.current.removeSeries(volumeSeriesRef.current);
       volumeSeriesRef.current = null;
     }
-  }, [indicatorsKey, indicatorSettingsKey, skipIdleSessions, isReady, dataKey, lastCloseKey, chartType, hasOscillator]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [indicatorsKey, indicatorSettingsKey, skipIdleSessions, isReady, dataKey, lastCloseKey, chartType, hasOscillator, indicatorData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const takeScreenshot = async (symbol?: string): Promise<string | null> => {
     if (!chartRef.current) return null;

@@ -33,7 +33,7 @@ function ComponentRow({ c }: { c: Comp }) {
         </div>
         <span className="w-8 flex-shrink-0 text-right font-mono text-[12px] font-semibold" style={{ color }}>{c.position ?? '—'}</span>
       </div>
-      <div className="mt-1 text-[12px] text-slate-600">{c.position == null ? 'Donnée absente : composante comptée neutre.' : c.detail}</div>
+      <div className="mt-1 text-[12px] text-slate-600">{c.position == null ? 'Donnée absente : composante non utilisée, la note repose sur les autres et revient vers 50.' : c.detail}</div>
     </div>
   );
 }

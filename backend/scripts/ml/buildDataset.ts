@@ -295,6 +295,8 @@ function techAt(b: Bar[], i: number, cache?: Map<string, (number | null)[]>) {
         // score actuel et valorisation
         score: score.score, score_tech: score.subScores.technical, score_fund: score.subScores.fundamental, score_growth: score.subScores.growth,
         up_dcf: up(val?.dcf), up_ddm: up(val?.ddm), up_mult: up(val?.multiples),
+        // Valeur calculée mais négative (actif économique < dette nette) : ce n'est pas une donnée absente
+        dcf_neg: val && val.dcf != null && val.dcf <= 0 ? 1 : 0, ddm_neg: val && val.ddm != null && val.ddm <= 0 ? 1 : 0,
         // cibles
         tgt_ret_13w: target(H.h13), tgt_ret_26w: target(H.h26),
         tgt_mkt_13w: mTarget(H.h13), tgt_mkt_26w: mTarget(H.h26)

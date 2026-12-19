@@ -124,9 +124,17 @@ export default function StockDetailPageEnhanced() {
 
   // Hooks React Query pour charger les données
   // enabled: !!symbol empêche les requêtes si symbol est vide
-  // Cours ajustés aux fractionnements (défaut) ou bruts, tels que cotés
-  const [priceAdjusted, setPriceAdjusted] = useState(true);
-  const { data: historyData, isLoading: historyLoading } = useStockHistory(symbol || '', selectedPeriod, priceAdjusted);
+  // Vue du graphique : cours bruts, tels que cotés (défaut — le fractionnement se voit sur les
+  // bougies) ou ajustés à la base actuelle. L'historique est toujours chargé AJUSTÉ : les
+  // performances et l'analyse en dépendent ; la vue Brut est reconstituée par le graphique.
+  const [priceAdjusted, setPriceAdjustedState] = useState(() => {
+    try { return localStorage.getItem('afb_chart_price_view') === 'adjusted'; } catch { return false; }
+  });
+  const setPriceAdjusted = (v: boolean) => {
+    setPriceAdjustedState(v);
+    try { localStorage.setItem('afb_chart_price_view', v ? 'adjusted' : 'raw'); } catch { /* navigation privée */ }
+  };
+  const { data: historyData, isLoading: historyLoading } = useStockHistory(symbol || '', selectedPeriod, true);
   // Derniers fractionnements connus : la bascule reste affichée pendant le rechargement
   const splitsRef = useRef<StockSplit[]>([]);
   const splitsSymbolRef = useRef<string | undefined>(symbol);

@@ -37,9 +37,15 @@ def trailing_pct(values):
         out[now] = np.where(np.isnan(v), np.nan, np.searchsorted(hist, v, side='right') / len(hist))
     return out
 
-P = {c: pd.Series(trailing_pct(df[c].values.astype(float))).sub(0.5).fillna(0) for c in FEATS}
-df['G'] = (P['score_fund'] + (P['note_dcf'] + P['note_ddm'] + P['note_mult']) / 3
-           + (P['int_ni_yoy'] + P['int_rev_yoy'] + P['implied_rev_growth']) / 3 + P['ret_26w']) / 4
+P = {c: pd.Series(trailing_pct(df[c].values.astype(float))).sub(0.5) for c in FEATS}   # absents conservés (NaN)
+# Données absentes (méthode V2, ml/missing_data_test.py, déc. 2026) : chaque composante est la moyenne de
+# ses seuls sous-critères présents ; le score est la somme des composantes présentes divisée par
+# (nombre présent + 1) — une composante neutre fictive ramène vers 50 les titres peu documentés.
+B = pd.concat([P['score_fund'],
+               pd.concat([P['note_dcf'], P['note_ddm'], P['note_mult']], axis=1).mean(axis=1),
+               pd.concat([P['int_ni_yoy'], P['int_rev_yoy'], P['implied_rev_growth']], axis=1).mean(axis=1),
+               P['ret_26w']], axis=1)
+df['G'] = (B.sum(axis=1) / (B.notna().sum(axis=1) + 1)).values
 df['note'] = trailing_pct(df['G'].values) * 100
 ok = df[(df['date'] >= '2019-01-01') & df['note'].notna()].copy()
 LEVELS = [('très favorable', 80, 101), ('favorable', 60, 80), ('neutre', 40, 60), ('défavorable', 20, 40), ('très défavorable', 0, 20)]
@@ -80,7 +86,7 @@ hold = ok[ok['date'] >= '2024-01-01']
 track = {
     'generatedAt': date.today().isoformat(),
     'name': 'Score SIMBA',
-    'method': 'Moyenne à poids égaux de quatre composantes (fondamentaux, valorisation, derniers résultats, tendance 6 mois), chacune placée dans la distribution des 3 dernières années de tout le marché ; note = centile de cette moyenne dans ses 3 années précédentes.',
+    'method': 'Moyenne à poids égaux des composantes disponibles (fondamentaux, valorisation, derniers résultats, tendance 6 mois), chacune placée dans la distribution des 3 dernières années de tout le marché, plus une composante neutre fictive ; note = centile de ce score dans ses 3 années précédentes.',
     'sample': {'from': str(ok['date'].min().date()), 'to': str(ok['date'].max().date()), 'stocks': int(ok['symbol'].nunique()), 'rows': int(len(ok))},
     'outOfSample': {'from': '2024-01-01', 'note': 'La méthode a été choisie sur 2019-2023 ; 2024-2026 n\'a pas servi au choix.', 'h13': stats(hold, 13), 'h26': stats(hold, 26)},
     'fullPeriod': {'note': 'Inclut la période de choix 2019-2023 : chiffres un peu flatteurs.', 'h13': stats(ok, 13), 'h26': stats(ok, 26)},
@@ -97,7 +103,7 @@ track = {
         'Horizon de 3 à 6 mois : la note ne dit rien de la séance de demain.',
         'Même bien notée, une action peut baisser : environ 1 fois sur 5 à 3 mois sur 2024-2026.',
         'Les envolées spéculatives des petites valeurs peu liquides (2021, 2e semestre 2025) échappent au score.',
-        'Les composantes sans donnée sont comptées neutres : vérifier la fiabilité affichée.',
+        'Une composante sans donnée n\'est pas utilisée : la note repose sur les autres et revient vers 50 d\'autant plus que les données manquent (voir la fiabilité affichée).',
         'Performances passées, hors frais de garde et impôts ; 1 % de frais par sens pour les portefeuilles.'
     ]
 }

@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-11-25",
+ "generatedAt": "2026-12-19",
  "name": "Score SIMBA",
- "method": "Moyenne à poids égaux de quatre composantes (fondamentaux, valorisation, derniers résultats, tendance 6 mois), chacune placée dans la distribution des 3 dernières années de tout le marché ; note = centile de cette moyenne dans ses 3 années précédentes.",
+ "method": "Moyenne à poids égaux des composantes disponibles (fondamentaux, valorisation, derniers résultats, tendance 6 mois), chacune placée dans la distribution des 3 dernières années de tout le marché, plus une composante neutre fictive ; note = centile de ce score dans ses 3 années précédentes.",
  "sample": {
   "from": "2019-01-04",
-  "to": "2026-11-24",
-  "stocks": 48,
-  "rows": 16966
+  "to": "2026-12-18",
+  "stocks": 49,
+  "rows": 17111
  },
  "outOfSample": {
   "from": "2024-01-01",
@@ -15,97 +15,97 @@
    "levels": [
     {
      "level": "très favorable",
-     "observations": 1564,
-     "upShare": 0.79,
-     "beatMedianShare": 0.605,
-     "medianReturn": 0.1187,
-     "medianExcess": 0.0261
+     "observations": 1368,
+     "upShare": 0.757,
+     "beatMedianShare": 0.596,
+     "medianReturn": 0.1185,
+     "medianExcess": 0.0259
     },
     {
      "level": "favorable",
-     "observations": 1496,
-     "upShare": 0.773,
-     "beatMedianShare": 0.529,
-     "medianReturn": 0.1052,
-     "medianExcess": 0.0092
+     "observations": 1556,
+     "upShare": 0.798,
+     "beatMedianShare": 0.566,
+     "medianReturn": 0.1046,
+     "medianExcess": 0.0163
     },
     {
      "level": "neutre",
-     "observations": 1055,
-     "upShare": 0.682,
-     "beatMedianShare": 0.472,
-     "medianReturn": 0.0733,
-     "medianExcess": -0.0063
+     "observations": 1261,
+     "upShare": 0.676,
+     "beatMedianShare": 0.474,
+     "medianReturn": 0.0695,
+     "medianExcess": -0.0082
     },
     {
      "level": "défavorable",
-     "observations": 1229,
-     "upShare": 0.655,
-     "beatMedianShare": 0.448,
-     "medianReturn": 0.0561,
-     "medianExcess": -0.0142
+     "observations": 1264,
+     "upShare": 0.631,
+     "beatMedianShare": 0.44,
+     "medianReturn": 0.0455,
+     "medianExcess": -0.0193
     },
     {
      "level": "très défavorable",
-     "observations": 945,
-     "upShare": 0.56,
-     "beatMedianShare": 0.35,
-     "medianReturn": 0.0185,
-     "medianExcess": -0.0458
+     "observations": 984,
+     "upShare": 0.535,
+     "beatMedianShare": 0.345,
+     "medianReturn": 0.0123,
+     "medianExcess": -0.0539
     }
    ],
-   "allUpShare": 0.707,
-   "rankCorrelation": 0.172,
-   "tStat": 3.5,
-   "weeks": 138
+   "allUpShare": 0.692,
+   "rankCorrelation": 0.179,
+   "tStat": 3.8,
+   "weeks": 141
   },
   "h26": {
    "levels": [
     {
      "level": "très favorable",
-     "observations": 1415,
-     "upShare": 0.899,
-     "beatMedianShare": 0.601,
-     "medianReturn": 0.2435,
-     "medianExcess": 0.0401
+     "observations": 1200,
+     "upShare": 0.88,
+     "beatMedianShare": 0.585,
+     "medianReturn": 0.2437,
+     "medianExcess": 0.0329
     },
     {
      "level": "favorable",
-     "observations": 1382,
-     "upShare": 0.823,
-     "beatMedianShare": 0.506,
-     "medianReturn": 0.2094,
-     "medianExcess": 0.0019
+     "observations": 1466,
+     "upShare": 0.874,
+     "beatMedianShare": 0.565,
+     "medianReturn": 0.2197,
+     "medianExcess": 0.0374
     },
     {
      "level": "neutre",
-     "observations": 918,
-     "upShare": 0.754,
-     "beatMedianShare": 0.484,
-     "medianReturn": 0.1818,
-     "medianExcess": -0.005
+     "observations": 1134,
+     "upShare": 0.732,
+     "beatMedianShare": 0.45,
+     "medianReturn": 0.1733,
+     "medianExcess": -0.0282
     },
     {
      "level": "défavorable",
-     "observations": 1070,
-     "upShare": 0.74,
-     "beatMedianShare": 0.448,
-     "medianReturn": 0.19,
-     "medianExcess": -0.0235
+     "observations": 1121,
+     "upShare": 0.724,
+     "beatMedianShare": 0.473,
+     "medianReturn": 0.1864,
+     "medianExcess": -0.0119
     },
     {
      "level": "très défavorable",
-     "observations": 880,
-     "upShare": 0.63,
-     "beatMedianShare": 0.38,
-     "medianReturn": 0.0864,
-     "medianExcess": -0.0937
+     "observations": 888,
+     "upShare": 0.602,
+     "beatMedianShare": 0.347,
+     "medianReturn": 0.0668,
+     "medianExcess": -0.1268
     }
    ],
-   "allUpShare": 0.785,
-   "rankCorrelation": 0.133,
-   "tStat": 1.6,
-   "weeks": 125
+   "allUpShare": 0.777,
+   "rankCorrelation": 0.153,
+   "tStat": 1.9,
+   "weeks": 128
   }
  },
  "fullPeriod": {
@@ -114,191 +114,191 @@
    "levels": [
     {
      "level": "très favorable",
-     "observations": 3777,
-     "upShare": 0.673,
-     "beatMedianShare": 0.564,
-     "medianReturn": 0.0654,
-     "medianExcess": 0.0144
+     "observations": 3474,
+     "upShare": 0.655,
+     "beatMedianShare": 0.566,
+     "medianReturn": 0.0619,
+     "medianExcess": 0.0151
     },
     {
      "level": "favorable",
-     "observations": 3472,
-     "upShare": 0.683,
-     "beatMedianShare": 0.541,
-     "medianReturn": 0.0665,
-     "medianExcess": 0.0105
+     "observations": 3557,
+     "upShare": 0.687,
+     "beatMedianShare": 0.54,
+     "medianReturn": 0.066,
+     "medianExcess": 0.0096
     },
     {
      "level": "neutre",
-     "observations": 2662,
-     "upShare": 0.623,
-     "beatMedianShare": 0.488,
-     "medianReturn": 0.0443,
-     "medianExcess": -0.0002
+     "observations": 2979,
+     "upShare": 0.635,
+     "beatMedianShare": 0.511,
+     "medianReturn": 0.0466,
+     "medianExcess": 0.0034
     },
     {
      "level": "défavorable",
-     "observations": 3101,
-     "upShare": 0.61,
-     "beatMedianShare": 0.492,
-     "medianReturn": 0.0418,
-     "medianExcess": 0.0
+     "observations": 3175,
+     "upShare": 0.587,
+     "beatMedianShare": 0.48,
+     "medianReturn": 0.0339,
+     "medianExcess": -0.0022
     },
     {
      "level": "très défavorable",
-     "observations": 3280,
-     "upShare": 0.451,
-     "beatMedianShare": 0.366,
-     "medianReturn": -0.0065,
-     "medianExcess": -0.0385
+     "observations": 3251,
+     "upShare": 0.454,
+     "beatMedianShare": 0.361,
+     "medianReturn": -0.0049,
+     "medianExcess": -0.0411
     }
    ],
-   "allUpShare": 0.61,
-   "rankCorrelation": 0.133,
-   "tStat": 3.6,
-   "weeks": 399
+   "allUpShare": 0.605,
+   "rankCorrelation": 0.142,
+   "tStat": 4.0,
+   "weeks": 402
   },
   "h26": {
    "levels": [
     {
      "level": "très favorable",
-     "observations": 3628,
-     "upShare": 0.759,
-     "beatMedianShare": 0.555,
-     "medianReturn": 0.1429,
-     "medianExcess": 0.02
+     "observations": 3306,
+     "upShare": 0.744,
+     "beatMedianShare": 0.559,
+     "medianReturn": 0.135,
+     "medianExcess": 0.021
     },
     {
      "level": "favorable",
-     "observations": 3358,
-     "upShare": 0.729,
-     "beatMedianShare": 0.552,
-     "medianReturn": 0.1229,
-     "medianExcess": 0.0212
+     "observations": 3467,
+     "upShare": 0.757,
+     "beatMedianShare": 0.558,
+     "medianReturn": 0.1353,
+     "medianExcess": 0.0242
     },
     {
      "level": "neutre",
-     "observations": 2525,
-     "upShare": 0.668,
+     "observations": 2852,
+     "upShare": 0.658,
      "beatMedianShare": 0.487,
-     "medianReturn": 0.0934,
-     "medianExcess": -0.0011
+     "medianReturn": 0.0855,
+     "medianExcess": -0.0002
     },
     {
      "level": "défavorable",
-     "observations": 2942,
-     "upShare": 0.657,
-     "beatMedianShare": 0.488,
-     "medianReturn": 0.1001,
-     "medianExcess": -0.0013
+     "observations": 3032,
+     "upShare": 0.646,
+     "beatMedianShare": 0.49,
+     "medianReturn": 0.0926,
+     "medianExcess": -0.0002
     },
     {
      "level": "très défavorable",
-     "observations": 3215,
-     "upShare": 0.478,
-     "beatMedianShare": 0.375,
-     "medianReturn": -0.005,
-     "medianExcess": -0.0627
+     "observations": 3155,
+     "upShare": 0.477,
+     "beatMedianShare": 0.366,
+     "medianReturn": -0.0047,
+     "medianExcess": -0.069
     }
    ],
-   "allUpShare": 0.661,
-   "rankCorrelation": 0.136,
-   "tStat": 2.3,
-   "weeks": 386
+   "allUpShare": 0.659,
+   "rankCorrelation": 0.149,
+   "tStat": 2.7,
+   "weeks": 389
   }
  },
  "byYear": [
   {
    "year": 2019,
-   "rankCorrelation": 0.199,
-   "topUpShare": 0.389,
-   "bottomUpShare": 0.237,
-   "topLevelMedianExcess": 0.0103,
-   "bottomLevelMedianExcess": -0.0873
+   "rankCorrelation": 0.22,
+   "topUpShare": 0.421,
+   "bottomUpShare": 0.2,
+   "topLevelMedianExcess": 0.02,
+   "bottomLevelMedianExcess": -0.1047
   },
   {
    "year": 2020,
-   "rankCorrelation": -0.046,
-   "topUpShare": 0.515,
-   "bottomUpShare": 0.55,
-   "topLevelMedianExcess": 0.0004,
-   "bottomLevelMedianExcess": -0.0116
+   "rankCorrelation": -0.033,
+   "topUpShare": 0.525,
+   "bottomUpShare": 0.589,
+   "topLevelMedianExcess": 0.0027,
+   "bottomLevelMedianExcess": 0.003
   },
   {
    "year": 2021,
-   "rankCorrelation": -0.027,
-   "topUpShare": 0.875,
-   "bottomUpShare": 0.721,
-   "topLevelMedianExcess": -0.0105,
-   "bottomLevelMedianExcess": -0.0565
+   "rankCorrelation": -0.021,
+   "topUpShare": 0.872,
+   "bottomUpShare": 0.714,
+   "topLevelMedianExcess": -0.0014,
+   "bottomLevelMedianExcess": -0.0391
   },
   {
    "year": 2022,
-   "rankCorrelation": 0.176,
-   "topUpShare": 0.667,
-   "bottomUpShare": 0.36,
-   "topLevelMedianExcess": 0.0158,
-   "bottomLevelMedianExcess": -0.0234
+   "rankCorrelation": 0.197,
+   "topUpShare": 0.548,
+   "bottomUpShare": 0.345,
+   "topLevelMedianExcess": -0.047,
+   "bottomLevelMedianExcess": -0.0272
   },
   {
    "year": 2023,
-   "rankCorrelation": 0.264,
-   "topUpShare": 0.674,
-   "bottomUpShare": 0.411,
-   "topLevelMedianExcess": 0.0416,
-   "bottomLevelMedianExcess": -0.0406
+   "rankCorrelation": 0.248,
+   "topUpShare": 0.678,
+   "bottomUpShare": 0.425,
+   "topLevelMedianExcess": 0.0376,
+   "bottomLevelMedianExcess": -0.0385
   },
   {
    "year": 2024,
-   "rankCorrelation": 0.251,
-   "topUpShare": 0.733,
-   "bottomUpShare": 0.5,
-   "topLevelMedianExcess": 0.0335,
-   "bottomLevelMedianExcess": -0.0583
+   "rankCorrelation": 0.269,
+   "topUpShare": 0.691,
+   "bottomUpShare": 0.464,
+   "topLevelMedianExcess": 0.0466,
+   "bottomLevelMedianExcess": -0.0693
   },
   {
    "year": 2025,
-   "rankCorrelation": 0.099,
-   "topUpShare": 0.836,
-   "bottomUpShare": 0.718,
-   "topLevelMedianExcess": 0.015,
-   "bottomLevelMedianExcess": -0.0232
+   "rankCorrelation": 0.097,
+   "topUpShare": 0.842,
+   "bottomUpShare": 0.739,
+   "topLevelMedianExcess": 0.0169,
+   "bottomLevelMedianExcess": -0.0173
   },
   {
    "year": 2026,
-   "rankCorrelation": 0.161,
-   "topUpShare": 0.792,
-   "bottomUpShare": 0.463,
-   "topLevelMedianExcess": 0.0492,
-   "bottomLevelMedianExcess": -0.0418
+   "rankCorrelation": 0.167,
+   "topUpShare": 0.696,
+   "bottomUpShare": 0.359,
+   "topLevelMedianExcess": 0.0308,
+   "bottomLevelMedianExcess": -0.0642
   }
  ],
  "marketTemperature": {
-  "correlationNextQuarter": 0.35,
+  "correlationNextQuarter": 0.29,
   "quarters": 31,
   "bands": [
    {
     "band": "élevée",
     "from": 60,
     "to": 101,
-    "weeks": 89,
-    "medianMarketReturn13w": 0.0266,
-    "upShare": 0.573
+    "weeks": 73,
+    "medianMarketReturn13w": -0.0372,
+    "upShare": 0.438
    },
    {
     "band": "moyenne",
     "from": 45,
     "to": 60,
-    "weeks": 190,
-    "medianMarketReturn13w": 0.1163,
-    "upShare": 0.874
+    "weeks": 209,
+    "medianMarketReturn13w": 0.1278,
+    "upShare": 0.885
    },
    {
     "band": "basse",
     "from": 0,
     "to": 45,
     "weeks": 120,
-    "medianMarketReturn13w": 0.006,
+    "medianMarketReturn13w": 0.0061,
     "upShare": 0.567
    }
   ],
@@ -331,7 +331,7 @@
   "Horizon de 3 à 6 mois : la note ne dit rien de la séance de demain.",
   "Même bien notée, une action peut baisser : environ 1 fois sur 5 à 3 mois sur 2024-2026.",
   "Les envolées spéculatives des petites valeurs peu liquides (2021, 2e semestre 2025) échappent au score.",
-  "Les composantes sans donnée sont comptées neutres : vérifier la fiabilité affichée.",
+  "Une composante sans donnée n'est pas utilisée : la note repose sur les autres et revient vers 50 d'autant plus que les données manquent (voir la fiabilité affichée).",
   "Performances passées, hors frais de garde et impôts ; 1 % de frais par sens pour les portefeuilles."
  ]
 }

@@ -6,6 +6,7 @@ import { useIntradayHistory, useStockDividends, useStockPublications } from '../
 import { buildPublicationMarkers, describePublication, PUBLICATION_MARKER_COLOR } from '../../utils/publicationMarkers';
 import { buildOperationMarkers, describeOperation, operationLabel, OPERATION_MARKER_COLOR } from '../../utils/operationMarkers';
 import { reconstructCloseOnlyCandles, isReconstructedBar } from '../../utils/closeOnlyCandles';
+import { toRawBars } from '../../utils/splitScale';
 import { buildDividendMarkers, describeDividend, DIVIDEND_MARKER_COLORS, type BarDividendInfo } from '../../utils/dividendMarkers';
 import { useAuth } from '../../contexts/AuthContext';
 import type { ChartType, TimeInterval, OHLCVData, PriceChange } from '../../types/chart.types';
@@ -214,7 +215,15 @@ export default function StockChartNew({
 
   // Période « clôture seule » (avant le vrai OHLC) : ouverture reconstituée avec la clôture
   // de la veille, pour des bougies pleines au lieu de tirets. Affichage seulement.
+  // Reconstituée sur les cours AJUSTÉS (`data`) : l'ouverture d'une séance de fractionnement
+  // vaut la clôture de la veille à la nouvelle échelle, pas une bougie géante.
   const reconstructed = useMemo(() => reconstructCloseOnlyCandles(data ?? []), [data]);
+  // Vue « Brut » : cours tels que cotés (×10 avant un 10:1). Le saut d'échelle se voit sur les bougies.
+  const rawView = !adjusted && splits.length > 0;
+  const rawDaily = useMemo(
+    () => (rawView ? toRawBars(reconstructed.data, splits) : reconstructed.data),
+    [rawView, reconstructed, splits],
+  );
 
   // Données agrégées selon la résolution de bougie sélectionnée
   const displayData = useMemo(() => {
@@ -231,8 +240,13 @@ export default function StockChartNew({
       }));
     }
     if (!data || data.length === 0) return data;
+    return applyResolution(rawDaily, activeConfig.resolution);
+  }, [data, rawDaily, activeConfig.resolution, hasIntraday, intradayResp]);
+  // Mêmes bougies aux cours ajustés : base de calcul des indicateurs en vue Brut
+  const indicatorData = useMemo(() => {
+    if (!rawView || hasIntraday || !data?.length) return undefined;
     return applyResolution(reconstructed.data, activeConfig.resolution);
-  }, [data, reconstructed, activeConfig.resolution, hasIntraday, intradayResp]);
+  }, [rawView, hasIntraday, data, reconstructed, activeConfig.resolution]);
 
   // ── Dividendes : repères A (annonce) et D (détachement), si la case est cochée ──
   const showDividends = activeIndicators.includes('dividends');
@@ -300,6 +314,7 @@ export default function StockChartNew({
     // Les raccourcis ne doivent pas se déclencher quand une modale a le focus
     disableShortcuts: showTextModal || showFibModal,
     markers: chartMarkers,
+    indicatorData,
   });
 
   // Synchroniser l'état isFullscreen avec le vrai état du navigateur
@@ -413,15 +428,18 @@ export default function StockChartNew({
     if (!displayData || displayData.length === 0) return null;
     const bar = hoverBar ?? displayData[displayData.length - 1];
     const idx = hoverBar ? displayData.findIndex(d => String(d.time) === String(hoverBar.time)) : displayData.length - 1;
-    const prev = idx > 0 ? displayData[idx - 1] : null;
-    const change = prev && prev.close ? (bar.close / prev.close - 1) * 100 : null;
+    // Variation calculée sur les cours ajustés : en vue Brut, la séance du fractionnement affiche
+    // sa vraie performance (+7 %), pas −50 %
+    const base = indicatorData?.length === displayData.length ? indicatorData : displayData;
+    const prev = idx > 0 ? base[idx - 1] : null;
+    const change = prev && prev.close && base[idx] ? (base[idx].close / prev.close - 1) * 100 : null;
     const dividends = dividendMarks.byBar.get(String(bar.time)) ?? [];
     const publications = publicationMarks.byBar.get(String(bar.time)) ?? [];
     const operations = operationMarks.byBar.get(String(bar.time)) ?? [];
     // Bougie de la période « clôture seule » : ouverture (et donc haut / bas) reconstituée
     const rebuilt = !hasIntraday && isReconstructedBar(bar.time, displayData[idx + 1]?.time, reconstructed.zones);
     return { bar, change, dividends, publications, operations, rebuilt };
-  }, [hoverBar, displayData, dividendMarks, publicationMarks, operationMarks, hasIntraday, reconstructed.zones]);
+  }, [hoverBar, displayData, indicatorData, dividendMarks, publicationMarks, operationMarks, hasIntraday, reconstructed.zones]);
 
   // Toggle indicateur
   const toggleIndicator = (indicator: string) => {
@@ -700,9 +718,9 @@ export default function StockChartNew({
                 className="flex items-center shrink-0"
                 role="group"
                 aria-label="Cours ajustés ou bruts"
-                title={`Opérations sur titres : ${splitsLabel}. Ajusté : cours antérieurs ramenés à la base actuelle. Brut : cours tels que cotés à l'époque.`}
+                title={`Opérations sur titres : ${splitsLabel}. Brut : cours tels que cotés à l'époque (le fractionnement se voit sur les bougies ; indicateurs et variations restent calculés sur les cours ajustés). Ajusté : cours antérieurs ramenés à la base actuelle.`}
               >
-                {([true, false] as const).map(value => (
+                {([false, true] as const).map(value => (
                   <button
                     key={String(value)}
                     type="button"

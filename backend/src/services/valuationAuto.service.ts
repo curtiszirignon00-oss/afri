@@ -536,7 +536,7 @@ export async function getMarketMedians(): Promise<MarketMedians> {
  * Notes relatives DCF / DDM / multiples de tous les titres actifs, en deux requêtes
  * (classement G : il faut la note de chaque titre au même instant).
  */
-export async function getAllValuationScores(): Promise<Map<string, { dcf: number | null; ddm: number | null; multiples: number | null }>> {
+export async function getAllValuationScores(): Promise<Map<string, { dcf: number | null; ddm: number | null; multiples: number | null; dcfNegative: boolean }>> {
   const [stocks, runs, medians] = await Promise.all([
     prisma.stock.findMany({ where: { is_active: true }, select: { symbol: true, current_price: true, shares_outstanding: true } }),
     prisma.valuationRun.findMany({ where: { is_published: true }, orderBy: { version: 'desc' }, select: { stock_ticker: true, results: true } }),
@@ -547,10 +547,11 @@ export async function getAllValuationScores(): Promise<Map<string, { dcf: number
     const res = asAutoResults(r.results);
     if (res && !latest.has(r.stock_ticker)) latest.set(r.stock_ticker, res);
   }
-  const out = new Map<string, { dcf: number | null; ddm: number | null; multiples: number | null }>();
+  const out = new Map<string, { dcf: number | null; ddm: number | null; multiples: number | null; dcfNegative: boolean }>();
   for (const s of stocks) {
     const res = latest.get(s.symbol);
-    if (res && s.current_price > 0) out.set(s.symbol, scoresOf(res, s.current_price, s.shares_outstanding, medians));
+    // dcfNegative : DCF calculé mais négatif (actif économique < dette nette) — pas de note, mais à signaler
+    if (res && s.current_price > 0) out.set(s.symbol, { ...scoresOf(res, s.current_price, s.shares_outstanding, medians), dcfNegative: res.values.dcf != null && res.values.dcf <= 0 });
   }
   return out;
 }

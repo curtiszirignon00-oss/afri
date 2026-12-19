@@ -93,7 +93,7 @@ export default function GRankingPage() {
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-[11px] text-slate-500">Composantes en position sur 100 par rapport aux 3 dernières années (100 = meilleur). « — » : donnée absente, comptée neutre.</p>
+              <p className="mt-2 text-[11px] text-slate-500">Composantes en position sur 100 par rapport aux 3 dernières années (100 = meilleur). « — » : donnée absente, composante non utilisée.</p>
             </div>
           )}
         </section>
@@ -109,8 +109,11 @@ export default function GRankingPage() {
           </ol>
           <p className="mt-2 text-sm text-slate-700">
             Chaque critère est placé dans la distribution de tous les titres de la BRVM sur les 3 dernières années (position de 0 à 100) ;
-            une donnée absente compte comme neutre. Les quatre positions sont moyennées à poids égaux, sans aucun paramètre ajusté sur les
-            performances passées, et cette moyenne est à son tour placée dans sa propre distribution des 3 dernières années : c'est la note.
+            dans une composante, seuls les critères disponibles comptent (une banque n'est pas pénalisée faute de DCF, une entreprise
+            faute de multiples bancaires). Les composantes disponibles sont moyennées à poids égaux avec une composante neutre fictive :
+            moins un titre est documenté, plus sa note revient vers 50. Aucun paramètre n'est ajusté sur les performances passées. Ce score
+            est enfin placé dans sa propre distribution des 3 dernières années : c'est la note. Un DCF négatif (valeur d'entreprise
+            inférieure à la dette nette) n'est pas utilisé, mais il est signalé.
             Une note ne dépend donc pas des autres titres de la semaine. Seules des données publiées avant la date de la note sont utilisées.
           </p>
           <p className="mt-2 text-sm text-slate-700">
