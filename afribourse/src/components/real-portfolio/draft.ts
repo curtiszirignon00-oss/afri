@@ -13,6 +13,7 @@ export interface DraftValidationOptions {
   cash?: number | null;
   replaceOpenings?: boolean;
   deletedIds?: string[];
+  newPortfolio?: boolean;
 }
 
 export function useDraftValidation(rows: DraftRow[], opts: DraftValidationOptions, enabled = true) {

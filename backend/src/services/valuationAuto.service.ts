@@ -7,6 +7,8 @@
 //   - on sert au public la seule NOTE sur 100 de chaque méthode, jamais la valeur ;
 //   - on enregistre les publications intermédiaires (T1, S1, 9M) saisies par l'admin.
 
+import { PLANS, plansEnforced } from '../config/plans';
+import { getCurrentPlan, stableId } from './subscription.service';
 import { countryKey, DEFAULT_COUNTRY_KEY, resolveCountryPremium, risklessRateFCFA, SOVEREIGN_FCFA_10Y } from '../config/countryRisk';
 import prisma from '../config/prisma';
 import { Prisma, StatementPeriod } from '@prisma/client';
@@ -354,6 +356,7 @@ export async function saveAutoRun(symbol: string, payload: AutoRunPayload, creat
   }).finally(() => {
     // Un nouveau calcul déplace la médiane du marché : les notes de tous les titres changent.
     marketCache = null;
+    boardCache = null;
   });
 }
 
@@ -384,7 +387,12 @@ export async function hasValuationAccess(userId: string | undefined | null): Pro
   if (!userId) return false;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, subscriptionTier: true } });
   if (!user) return false;
-  if (user.role === 'admin' || PREMIUM_TIERS.includes(user.subscriptionTier)) return true;
+  if (user.role === 'admin') return true;
+  const { plan } = await getCurrentPlan({ id: userId, role: user.role });
+  if (PLANS[plan].limits.valuation !== 'verdict') return true;
+  // Offres appliquées : seul l'abonnement compte, les anciens paliers et essais ne donnent plus rien
+  if (plansEnforced()) return false;
+  if (PREMIUM_TIERS.includes(user.subscriptionTier)) return true;
   const trial = await prisma.freeTrial.findFirst({
     where: { userId, claimed: true },
     orderBy: { expiresAt: 'desc' },
@@ -692,4 +700,94 @@ export async function upsertInterimStatement(symbol: string, body: InterimInput)
     create: { stock_ticker: ticker, year, period, ...data },
     update: data
   });
+}
+
+// --- Verdict, tableau des titres et valorisation personnelle -------------------
+
+export type Verdict = 'under' | 'fair' | 'over';
+/** En deçà de 15 % d'écart, le modèle n'est pas assez précis pour trancher. */
+const VERDICT_MARGIN = 0.15;
+export const verdictOf = (upside: number | null): Verdict | null =>
+  upside === null ? null : upside >= VERDICT_MARGIN ? 'under' : upside <= -VERDICT_MARGIN ? 'over' : 'fair';
+
+export interface ValuationBoardRow {
+  symbol: string;
+  value: number | null;
+  upside: number | null;
+  verdict: Verdict | null;
+  reliability: string;
+  computedAt: Date;
+}
+
+let boardCache: { at: number; rows: ValuationBoardRow[] } | null = null;
+
+/** Valeur de synthèse de chaque titre actif, au cours et au nombre de titres du jour (cache 5 min). */
+export async function getValuationBoard(): Promise<ValuationBoardRow[]> {
+  if (boardCache && Date.now() - boardCache.at < 5 * 60 * 1000) return boardCache.rows;
+  const [stocks, runs] = await Promise.all([
+    prisma.stock.findMany({ where: { is_active: true }, select: { symbol: true, current_price: true, shares_outstanding: true } }),
+    prisma.valuationRun.findMany({
+      where: { is_published: true }, orderBy: { version: 'desc' }, select: { stock_ticker: true, results: true, created_at: true }
+    })
+  ]);
+  const latest = new Map<string, { res: AutoResults; at: Date }>();
+  for (const r of runs) {
+    const res = asAutoResults(r.results);
+    if (res && !latest.has(r.stock_ticker)) latest.set(r.stock_ticker, { res, at: r.created_at });
+  }
+  const rows = stocks.flatMap((s): ValuationBoardRow[] => {
+    const run = latest.get(s.symbol);
+    if (!run) return [];
+    const raw = run.res.values.weighted;
+    const value = raw != null && raw > 0 ? raw * shareAdjust(run.res, s.shares_outstanding) : null;
+    const upside = value !== null && s.current_price > 0 ? value / s.current_price - 1 : null;
+    return [{ symbol: s.symbol, value, upside, verdict: verdictOf(upside), reliability: run.res.reliability.level, computedAt: run.at }];
+  });
+  boardCache = { at: Date.now(), rows };
+  return rows;
+}
+
+/** Réglages qu'un abonné Pro peut enregistrer : ratios du modèle, en valeur absolue (0,08 = 8 %). */
+const PARAM_KEYS = ['riskFreeRate', 'erp', 'crp', 'costOfDebt', 'taxRate', 'gTerminal'] as const;
+const DRIVER_KEYS = [
+  'revenueGrowthFirst', 'revenueGrowthRest', 'operatingMarginRest', 'netMarginRest', 'payoutRatio', 'capexRatio', 'workingCapitalRatioTarget'
+] as const;
+
+export interface ValuationOverrides { params: Record<string, number>; drivers: Record<string, number>; multipleFactor?: number }
+
+/** Ne garde que les réglages connus et plausibles : ce JSON est rejoué tel quel par le moteur. */
+export function cleanOverrides(body: any): ValuationOverrides {
+  const pick = (src: any, keys: readonly string[]) =>
+    Object.fromEntries(keys.flatMap((k) => {
+      const v = src?.[k];
+      return typeof v === 'number' && Number.isFinite(v) && v >= -1 && v <= 1 ? [[k, v]] : [];
+    }));
+  const out: ValuationOverrides = { params: pick(body?.params, PARAM_KEYS), drivers: pick(body?.drivers, DRIVER_KEYS) };
+  const f = body?.multipleFactor;
+  if (typeof f === 'number' && f >= 0.2 && f <= 3) out.multipleFactor = f;
+  return out;
+}
+
+const mineId = (userId: string, ticker: string) => stableId(`valuation:${userId}:${ticker}`);
+
+export async function getUserValuation(userId: string, symbol: string) {
+  const row = await prisma.userValuation.findUnique({ where: { id: mineId(userId, symbol.toUpperCase()) } });
+  return row ? { overrides: row.overrides as unknown as ValuationOverrides, updatedAt: row.updatedAt } : null;
+}
+
+/** Enregistrée pour l'abonné seul : n'alimente ni la valeur publiée, ni le Score SIMBA. */
+export async function saveUserValuation(userId: string, symbol: string, body: unknown) {
+  const ticker = symbol.toUpperCase();
+  if (!(await prisma.stock.findUnique({ where: { symbol: ticker }, select: { id: true } }))) return null;
+  const overrides = cleanOverrides(body);
+  const json = overrides as unknown as Prisma.InputJsonValue;
+  const id = mineId(userId, ticker);
+  const row = await prisma.userValuation.upsert({
+    where: { id }, create: { id, userId, stock_ticker: ticker, overrides: json }, update: { overrides: json }
+  });
+  return { overrides, updatedAt: row.updatedAt };
+}
+
+export async function deleteUserValuation(userId: string, symbol: string) {
+  await prisma.userValuation.deleteMany({ where: { id: mineId(userId, symbol.toUpperCase()) } });
 }

@@ -6,6 +6,7 @@ import {
   HelpCircle, Star, Heart, Palette, UserRound, Coins, ChevronDown, ArrowRight, Gift, Flame, Trophy, Check,
   CheckCircle, Users,
   type LucideIcon,
+  Briefcase,
 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
@@ -706,7 +707,6 @@ export default function DashboardPage() {
   const col = G ? 'space-y-4 md:space-y-5' : 'divide-y divide-navy-700/10';
   const sec = G ? 'glass-card rounded-3xl p-5 md:p-6 scroll-mt-28' : 'py-7 first:pt-0 scroll-mt-28';
   // Widgets qui ouvrent une fenêtre « fixed » : pas de backdrop-filter autour (il la piégerait)
-  const secPlain = G ? 'scroll-mt-28' : 'py-7 first:pt-0 scroll-mt-28';
   const up = (n: number) => (n >= 0 ? 'text-green-600' : 'text-red-600');
   const sign = (n: number) => (n >= 0 ? '+' : '');
 
@@ -776,6 +776,14 @@ export default function DashboardPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <WalletSwitcher currentMode={walletMode} onModeChange={setWalletMode} />
+              <button
+                type="button"
+                onClick={() => navigate('/portefeuilles')}
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-navy-700/15 text-sm font-semibold text-navy-700 hover:border-brand-500 transition-colors"
+              >
+                <Briefcase className="w-4 h-4 text-brand-500" aria-hidden="true" />
+                <span className="hidden sm:inline">Mes portefeuilles</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setCustomizerOpen(true)}

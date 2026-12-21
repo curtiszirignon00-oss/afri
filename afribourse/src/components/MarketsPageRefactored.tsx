@@ -32,19 +32,11 @@ import PageTour from '../onboarding/PageTour';
 import JourneyBanner from '../onboarding/JourneyBanner';
 import { marketsTour } from '../onboarding/tours';
 import { useMarketsPageNudge, markScreenerUsed } from '../hooks/useNudgeTriggers';
+import { openComparisonUpgrade, useComparisonLimit } from '../hooks/useComparisonLimit';
 import { flashButton, highlightSection } from '../utils/nudgeUtils';
 
 const SITE_URL = 'https://www.africbourse.com';
 const OG_IMAGE = 'https://afribourse-api.onrender.com/api/og/image/page/markets';
-
-// Limites de comparaison selon l'abonnement
-const COMPARISON_LIMITS: Record<string, number> = {
-  free: 2,
-  premium: 4,
-  'investisseur-plus': Infinity,
-  pro: Infinity,
-  max: Infinity,
-};
 
 type Display = 'table' | 'cards' | 'map';
 type Move = 'all' | 'up' | 'down';
@@ -53,9 +45,8 @@ const TOAST_STYLE = { background: '#0B375C', color: '#fff', fontWeight: '600', b
 
 export default function MarketsPageRefactored() {
   const { trackAction } = useAnalytics();
-  const { userProfile, isLoggedIn } = useAuth();
-  const subscriptionTier = (userProfile as any)?.subscriptionTier || 'free';
-  const comparisonLimit = COMPARISON_LIMITS[subscriptionTier] ?? COMPARISON_LIMITS.free;
+  const { isLoggedIn } = useAuth();
+  const comparisonLimit = useComparisonLimit();
 
   // ── Affichage & filtres ──
   const [display, setDisplay] = useState<Display>('table');
@@ -196,10 +187,7 @@ export default function MarketsPageRefactored() {
   const addToComparison = (stock: Stock) => {
     if (isInComparison(stock)) return;
     if (comparisonStocks.length >= comparisonLimit) {
-      toast.error(
-        `Limite de comparaison atteinte (${comparisonLimit} actions).${subscriptionTier === 'free' || subscriptionTier === 'premium' ? " Passez à un plan supérieur pour comparer plus d'actions." : ''}`,
-        { duration: 4000 },
-      );
+      openComparisonUpgrade(comparisonLimit);
       return;
     }
     setComparisonStocks(prev => [...prev, stock]);

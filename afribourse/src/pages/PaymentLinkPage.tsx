@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
-import { PAWAPAY_CORRESPONDENTS, getCurrency } from '../hooks/usePawaPayment';
+import { PAWAPAY_CORRESPONDENTS, getCurrency, usePawaPayment } from '../hooks/usePawaPayment';
+import PaymentApprovalSteps from '../components/payment/PaymentApprovalSteps';
 import { analytics } from '../services/analytics';
 import {
   DIRECT_PAYMENT_DIAL_CODES as DIAL_CODES, MOBILE_OPERATORS_WITHOUT_WAVE as OPERATORS, formatXOF as formatPrice,
@@ -35,6 +36,18 @@ export default function PaymentLinkPage() {
 
   const [step, setStep] = useState<'form' | 'paying' | 'success' | 'error'>('form');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Suivi réel du paiement : on n'annonce un succès qu'une fois l'argent reçu
+  const { status: payStatus, errorMessage: payError, approval, track } = usePawaPayment(() => {
+    analytics.trackAction('payment_link_success', link?.planName ?? '', { planId: link?.planId, amount: link?.amount });
+    setStep('success');
+  });
+  useEffect(() => {
+    if (payStatus !== 'failed') return;
+    analytics.trackAction('payment_link_failed', link?.planName ?? '', { planId: link?.planId, amount: link?.amount, error: payError });
+    setErrorMsg(payError ?? 'Paiement non abouti. Réessayez.');
+    setStep('error');
+  }, [payStatus, payError]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/payment-links/${token}`)
@@ -69,15 +82,14 @@ export default function PaymentLinkPage() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.status === 'ACCEPTED') {
-        analytics.trackAction('payment_link_success', link?.planName ?? '', { planId: link?.planId, amount: link?.amount });
-        setStep('success');
+        track(data.depositId, data.approval); // l'écran d'attente s'affiche, puis succès ou échec
       } else {
         analytics.trackAction('payment_link_failed', link?.planName ?? '', { planId: link?.planId, amount: link?.amount, error: data.error });
-        setErrorMsg(data.error ?? 'Paiement refusé. Réessayez.');
+        setErrorMsg(data.error ?? data.message ?? 'Paiement refusé. Réessayez.');
         setStep('error');
       }
     } catch {
-      setErrorMsg('Connexion interrompue. Vérifiez votre réseau et réessayez : rien n’a été débité.');
+      setErrorMsg('Connexion interrompue. Si une demande s’affiche sur votre téléphone, ne relancez pas le paiement ; sinon, réessayez.');
       setStep('error');
     }
   };
@@ -102,13 +114,20 @@ export default function PaymentLinkPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
       <div className="text-center max-w-sm bg-white rounded-2xl shadow-xl p-8">
         <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-        <h2 className="text-2xl font-bold text-navy-900 mb-2">Paiement initié !</h2>
-        <p className="text-slate-600 mb-1">Vous allez recevoir une demande de confirmation sur votre téléphone.</p>
-        <p className="text-slate-500 text-sm">Entrez votre PIN Mobile Money pour finaliser.</p>
+        <h2 className="text-2xl font-bold text-navy-900 mb-2">Paiement confirmé !</h2>
+        <p className="text-slate-600 mb-1">Votre paiement a bien été reçu. Merci !</p>
         <div className="mt-6 bg-green-50 rounded-xl p-4">
           <p className="text-sm font-semibold text-green-800">{link?.planName}</p>
           <p className="text-2xl font-extrabold text-green-700">{formatPrice(link?.amount ?? 0)}</p>
         </div>
+      </div>
+    </div>
+  );
+
+  if (payStatus === 'pending') return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-6">
+        <PaymentApprovalSteps approval={approval} amount={formatPrice(link?.amount ?? 0)} operatorLabel={OPERATORS.find(o => o.id === operator)?.label} />
       </div>
     </div>
   );

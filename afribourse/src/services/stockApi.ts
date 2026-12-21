@@ -347,6 +347,8 @@ export interface DetailedStatementsResponse {
   symbol: string;
   isBank: boolean;
   statements: DetailedStatement[];
+  /** Exercices plus anciens réservés à la formule Investisseur */
+  hiddenYears?: number;
 }
 
 export async function fetchDetailedStatements(symbol: string): Promise<DetailedStatementsResponse> {
@@ -355,6 +357,18 @@ export async function fetchDetailedStatements(symbol: string): Promise<DetailedS
     throw new Error(`Erreur lors de la récupération des états détaillés: ${response.statusText}`);
   }
   return response.json();
+}
+
+/** Export Excel des comptes (formule Pro) : déclenche le téléchargement. */
+export async function downloadStatements(symbol: string): Promise<void> {
+  const response = await authFetch(`${API_BASE_URL}/stocks/${symbol}/export.xlsx`);
+  if (!response.ok) throw Object.assign(new Error('Export impossible'), { status: response.status });
+  const url = URL.createObjectURL(await response.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${symbol}-comptes-africbourse.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export async function fetchAnnualFinancials(

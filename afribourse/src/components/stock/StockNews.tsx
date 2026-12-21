@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ExternalLink, Newspaper, BarChart2, ChevronRight, X, TrendingUp, TrendingDown, Minus, Clock, ArrowUpRight, ArrowDownRight, Landmark, Leaf, Fuel, Radio, Star } from 'lucide-react';
 import { findNewsByTicker, StockNews as FundamentalsNews, Sector } from '../../data/newsData';
 import { BRVM_NEWS, BRVMArticle, ContentBlock } from '../../data/brvm2026News';
@@ -7,6 +8,7 @@ import { BlockRenderer } from '../BlockRenderer';
 import ArticleInteractions from '../ArticleInteractions';
 import HtmlArticleRenderer from '../HtmlArticleRenderer';
 import StockNewsFallback from './StockNewsFallback';
+import { RESEARCH_CATEGORY } from '../news/newsHelpers';
 
 type NewsItem = {
   id: string;
@@ -317,6 +319,7 @@ function FundCard({ news, onOpen }: { news: FundamentalsNews; onOpen: () => void
 // DB article type (from API)
 type DBArticle = {
   id: string;
+  slug?: string | null;
   title: string;
   summary?: string | null;
   content?: string | null;
@@ -435,6 +438,7 @@ function DBArticlePanel({ article, onClose }: { article: DBArticle; onClose: () 
 }
 
 export default function StockNews({ news, isLoading = false, ticker, sector, sectorPeers = [] }: StockNewsProps) {
+  const navigate = useNavigate();
   const [fundDetail, setFundDetail] = useState<FundamentalsNews | null>(null);
   const [selectedBRVM, setSelectedBRVM] = useState<BRVMArticle | null>(null);
   const [selectedDB, setSelectedDB] = useState<DBArticle | null>(null);
@@ -453,6 +457,10 @@ export default function StockNews({ news, isLoading = false, ticker, sector, sec
       .then((data: DBArticle[]) => setDbArticles(Array.isArray(data) ? data : []))
       .catch(() => {});
   }, [ticker]);
+  // Une note de recherche se lit sur sa page, où l'accès est vérifié
+  const openDb = (a: DBArticle) =>
+    (a.category === RESEARCH_CATEGORY && a.slug ? navigate(`/news/${a.slug}`) : setSelectedDB(a));
+
   const formatDate = (date: Date | string) => {
     const d = typeof date === 'string' ? new Date(date) : date;
     return d.toLocaleDateString('fr-FR', {
@@ -525,7 +533,7 @@ export default function StockNews({ news, isLoading = false, ticker, sector, sec
             </div>
             <div className="grid grid-cols-1 gap-3">
               {dbArticles.map(a => (
-                <DBArticleCard key={a.id} article={a} onOpen={() => setSelectedDB(a)} />
+                <DBArticleCard key={a.id} article={a} onOpen={() => openDb(a)} />
               ))}
             </div>
           </div>
@@ -571,7 +579,7 @@ export default function StockNews({ news, isLoading = false, ticker, sector, sec
           </div>
           <div className="grid grid-cols-1 gap-3">
             {dbArticles.map(a => (
-              <DBArticleCard key={a.id} article={a} onOpen={() => setSelectedDB(a)} />
+              <DBArticleCard key={a.id} article={a} onOpen={() => openDb(a)} />
             ))}
           </div>
         </div>

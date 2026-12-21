@@ -6,7 +6,8 @@ import { rsiLast, smaLast, computeTechnicals } from '../technicals';
 
 const snap = (o: Partial<AlertSnapshot> = {}): AlertSnapshot => ({
   price: 25_000, change_pct: -2.5, volume: 3_000, avgVolume20: 1_000, simba: 72, rsi14: 28,
-  ma50: 26_000, ma200: 24_000, per: 9.5, dividend_yield: 7.2, prevHigh52: 27_000, prevLow52: 24_500, ...o,
+  ma50: 26_000, ma200: 24_000, per: 9.5, dividend_yield: 7.2, prevHigh52: 27_000, prevLow52: 24_500,
+  simba_change: 0, results: null, ...o,
 });
 
 describe('alertRuleSchema', () => {
@@ -94,5 +95,25 @@ describe('technicals', () => {
     expect(t.prevHigh52).toBe(12);
     expect(t.prevLow52).toBe(10);
     expect(t.avgVolume20).toBeNull(); // moins de 10 séances de référence
+  });
+});
+
+describe('critères Pro', () => {
+  it('variation du score : seuil positif, à la hausse comme à la baisse', () => {
+    const up = { metric: 'simba_change' as const, op: 'gte' as const, value: 5 }, down = { ...up, op: 'lte' as const };
+    expect(evaluateCondition(up, snap({ simba_change: 5 })).ok).toBe(true);
+    expect(evaluateCondition(up, snap({ simba_change: -8 })).ok).toBe(false);
+    expect(evaluateCondition(down, snap({ simba_change: -5 })).ok).toBe(true);
+    expect(evaluateCondition(down, snap({ simba_change: 8 })).ok).toBe(false);
+    expect(evaluateCondition(up, snap({ simba_change: null })).ok).toBe(false);
+    expect(describeCondition(down)).toBe("Score SIMBA en baisse d'au moins 5 points");
+    expect(alertRuleSchema.safeParse({ stockTicker: 'SNTS', conditions: [{ ...down, value: -5 }] }).success).toBe(false);
+  });
+  it('publication de résultats : nomme la période', () => {
+    const c = { metric: 'results' as const, op: 'gte' as const };
+    expect(evaluateCondition(c, snap()).ok).toBe(false);
+    const r = evaluateCondition(c, snap({ results: { at: new Date(), label: '3e trimestre 2026' } }));
+    expect(r.ok).toBe(true);
+    expect(describeResult(r)).toBe('Publication de résultats : 3e trimestre 2026');
   });
 });

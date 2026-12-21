@@ -5,8 +5,14 @@
 // Ecriture (hypotheses, runs) : admin seulement.
 
 import { Router } from 'express';
-import { auth, admin } from '../middlewares/auth.middleware';
+import { auth, admin, optionalAuth } from '../middlewares/auth.middleware';
+import { planValuationEdit, planValuationScenarios } from '../middlewares/plan.middleware';
 import {
+  deleteMine,
+  getBoard,
+  getSummary,
+  getWorkbench,
+  putMine,
   getAuto,
   getAutoOverview,
   getScore,
@@ -32,13 +38,20 @@ router.put('/admin/:symbol/interim', auth, admin, putInterim);   // PUT /api/val
 // --- Note publique du pilier fondamental : la note seule, jamais la valeur
 router.get('/:symbol/score', getScore);                          // GET /api/valuation/:symbol/score
 
+// --- Verdict (public), tableau des titres (Pro), trois scénarios (Investisseur), hypothèses personnelles (Pro)
+router.get('/board', optionalAuth, getBoard);
+router.get('/:symbol/summary', optionalAuth, getSummary);
+router.get('/:symbol/workbench', auth, planValuationScenarios, getWorkbench);
+router.put('/:symbol/mine', auth, planValuationEdit, putMine);
+router.delete('/:symbol/mine', auth, deleteMine);
+
 // --- Feuille de calcul publiée : abonnés (contrôle du palier dans le contrôleur)
 router.get('/:symbol/sheet', auth, getSheet);                    // GET /api/valuation/:symbol/sheet
 
 // --- Lecture
-router.get('/sector/:sector', auth, getSector);          // GET /api/valuation/sector/:sector
-router.get('/:symbol/inputs', auth, getInputs);          // GET /api/valuation/:symbol/inputs
-router.get('/:symbol/published', auth, getPublished);    // GET /api/valuation/:symbol/published
+router.get('/sector/:sector', auth, planValuationScenarios, getSector);          // GET /api/valuation/sector/:sector
+router.get('/:symbol/inputs', auth, planValuationScenarios, getInputs);          // GET /api/valuation/:symbol/inputs
+router.get('/:symbol/published', auth, planValuationScenarios, getPublished);    // GET /api/valuation/:symbol/published
 
 // --- Ecriture (admin)
 router.get('/:symbol/runs', auth, admin, getRuns);       // GET /api/valuation/:symbol/runs

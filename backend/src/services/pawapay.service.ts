@@ -72,6 +72,21 @@ export interface PawaPayRefundCallback {
 }
 
 /**
+ * Libellé accepté par PawaPay : 4 à 22 caractères, lettres sans accent, chiffres et espaces.
+ * « AfriBourse Investisseur+ » était refusé à cause du « + » (PARAMETER_INVALID).
+ */
+export function toStatementText(raw: string): string {
+  const clean = raw
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 22)
+    .trim();
+  return clean.length >= 4 ? clean : 'AfriBourse';
+}
+
+/**
  * Initie un dépôt Mobile Money via l'API PawaPay.
  * Auth : Bearer token uniquement (clé privée optionnelle — non activée).
  */
@@ -88,7 +103,7 @@ export async function initiateDeposit(
       address: { value: params.phone },
     },
     customerTimestamp: new Date().toISOString(),
-    statementDescription: params.description,
+    statementDescription: toStatementText(params.description),
   });
 
   const response = await fetch(`${PAWAPAY_API_URL}/deposits`, {
@@ -119,7 +134,7 @@ export async function initiateRefund(
     refundId: params.refundId,
     depositId: params.depositId,
     amount: params.amount,
-    ...(params.description ? { statementDescription: params.description } : {}),
+    ...(params.description ? { statementDescription: toStatementText(params.description) } : {}),
   });
 
   const response = await fetch(`${PAWAPAY_API_URL}/refunds`, {
@@ -169,7 +184,7 @@ export async function initiatePaymentPageSession(
     ...(params.amount ? { amount: params.amount } : {}),
     ...(params.country ? { country: params.country } : {}),
     ...(params.reason ? { reason: params.reason } : {}),
-    ...(params.statementDescription ? { statementDescription: params.statementDescription } : {}),
+    ...(params.statementDescription ? { statementDescription: toStatementText(params.statementDescription) } : {}),
     language: params.language ?? 'FR',
   });
 

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { prisma } from '../config/database';
 import { log } from '../config/logger';
 import { initiateDeposit, initiatePaymentPageSession, resolveChargeCurrency, UNSUPPORTED_COUNTRY_MESSAGE } from '../services/pawapay.service';
+import { getOperatorApproval, isOperatorActive, OPERATOR_INACTIVE_MESSAGE, type OperatorApproval } from '../services/pawapayOperators.service';
 import type { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
 // ── Paramètres du paiement échelonné (Pack Parcours) ──────────────────────────
@@ -74,6 +75,7 @@ interface InitResult {
   ok: boolean;
   depositId?: string;
   redirectUrl?: string;
+  approval?: OperatorApproval;
   status?: number;
   error?: string;
 }
@@ -99,6 +101,9 @@ async function initiateInstallment(
   if (!chargeCurrency) {
     return { ok: false, status: 400, error: UNSUPPORTED_COUNTRY_MESSAGE };
   }
+  if (!(await isOperatorActive(correspondent))) {
+    return { ok: false, status: 400, error: OPERATOR_INACTIVE_MESSAGE };
+  }
   // Wave : le numéro est saisi sur la page hébergée Wave → non requis ici
   const isWave = String(correspondent).toUpperCase().startsWith('WAVE');
   if (!isWave && !/^\d{8,15}$/.test(phone)) {
@@ -112,7 +117,13 @@ async function initiateInstallment(
   }
   // Verrou anti double-paiement
   if (next.pendingAt && Date.now() - new Date(next.pendingAt).getTime() < PENDING_LOCK_MS) {
-    return { ok: false, status: 409, error: 'Un paiement est déjà en cours pour cette mensualité.' };
+    // La tentative précédente a peut-être déjà échoué : dans ce cas, rien n'empêche de réessayer
+    const previous = next.depositId
+      ? await prisma.payment.findUnique({ where: { depositId: next.depositId }, select: { status: true } })
+      : null;
+    if (previous?.status !== 'FAILED') {
+      return { ok: false, status: 409, error: 'Un paiement est déjà en cours pour cette mensualité.' };
+    }
   }
 
   const depositId = crypto.randomUUID();
@@ -190,7 +201,7 @@ async function initiateInstallment(
       return { ok: false, status: 422, error: 'Dépôt refusé par PawaPay. Vérifiez votre numéro et votre solde.' };
     }
     log.info('[Installment] Dépôt initié', { depositId, planId: plan.id, index: next.index, amount: next.amount });
-    return { ok: true, depositId };
+    return { ok: true, depositId, approval: await getOperatorApproval(correspondent) };
   } catch (err) {
     await prisma.payment.update({ where: { depositId }, data: { status: 'FAILED', failureReason: 'INIT_ERROR' } }).catch(() => {});
     log.error('[Installment] Erreur initiation dépôt', { err, planId: plan.id });
@@ -277,7 +288,7 @@ export async function startInstallmentPlan(req: AuthenticatedRequest, res: Respo
     const result = await initiateInstallment(plan, correspondent, payPhone, currency, req.body.returnUrl, req.body.trackingConsent);
     if (!result.ok) return res.status(result.status ?? 500).json({ error: result.error });
 
-    return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, installmentPlanId: plan.id });
+    return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, approval: result.approval, installmentPlanId: plan.id });
   } catch (error) {
     log.error('[Installment] Erreur start', { error, userId });
     return res.status(500).json({ error: 'Erreur serveur' });
@@ -302,7 +313,7 @@ export async function payNextInstallment(req: AuthenticatedRequest, res: Respons
     const result = await initiateInstallment(plan, correspondent, phone, plan.currency, req.body.returnUrl, req.body.trackingConsent);
     if (!result.ok) return res.status(result.status ?? 500).json({ error: result.error });
 
-    return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, installmentPlanId: plan.id });
+    return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, approval: result.approval, installmentPlanId: plan.id });
   } catch (error) {
     log.error('[Installment] Erreur pay-next', { error, userId });
     return res.status(500).json({ error: 'Erreur serveur' });
@@ -354,7 +365,7 @@ export async function payByToken(req: Request, res: Response) {
     const result = await initiateInstallment(plan, correspondent, phone, currency ?? plan.currency, req.body.returnUrl, req.body.trackingConsent);
     if (!result.ok) return res.status(result.status ?? 500).json({ error: result.error });
 
-    return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, installmentPlanId: plan.id });
+    return res.status(201).json({ depositId: result.depositId, redirectUrl: result.redirectUrl, approval: result.approval, installmentPlanId: plan.id });
   } catch (error) {
     log.error('[Installment] Erreur pay-by-token', { error });
     return res.status(500).json({ error: 'Erreur serveur' });

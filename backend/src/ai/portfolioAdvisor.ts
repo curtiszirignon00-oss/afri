@@ -73,10 +73,12 @@ const HORIZON_LABELS: Record<string, string> = {
 export async function loadAdvisorContext(
   userId: string,
   walletType: AdvisorWalletType = 'SANDBOX',
+  /** Portefeuille simulé supplémentaire */
+  portfolioId?: string | null,
 ): Promise<AdvisorContext | null> {
   // Même sélection que le dashboard (portfolio.service › findPortfolioByUserId) : le plus ancien du type
   const portfolio = await prisma.portfolio.findFirst({
-    where: { userId, wallet_type: walletType },
+    where: portfolioId ? { userId, id: portfolioId, wallet_type: { not: 'CONCOURS' } } : { userId, wallet_type: walletType },
     orderBy: { created_at: 'asc' },
     include: {
       positions: true,

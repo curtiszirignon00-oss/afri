@@ -1,3 +1,4 @@
+import { openComparisonUpgrade, useComparisonLimit } from '../hooks/useComparisonLimit';
 import React, { Suspense, useEffect, useState, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { lazyWithRetry as lazy } from '../lib/lazyWithRetry';
@@ -15,7 +16,6 @@ import StockQuickSearch from './stock/StockQuickSearch';
 import { useEmailVerificationPhase } from '../hooks/useEmailVerificationPhase';
 import EmailVerificationModal from './EmailVerificationModal';
 import { getStockLogo } from '../utils/stockLogos';
-import { useAuth } from '../contexts/AuthContext';
 import StockComparison from './markets/StockComparison';
 import { useOnboardingGuideContext } from '../context/OnboardingGuideContext';
 import PageTour from '../onboarding/PageTour';
@@ -186,12 +186,7 @@ export default function StockDetailPageEnhanced() {
   const { phase: emailPhase } = useEmailVerificationPhase();
 
   // Comparaison de titres
-  const { userProfile } = useAuth();
-  const COMPARISON_LIMITS: Record<string, number> = {
-    free: 2, premium: 4, 'investisseur-plus': Infinity, pro: Infinity, max: Infinity,
-  };
-  const subscriptionTier = (userProfile as any)?.subscriptionTier || 'free';
-  const comparisonLimit = COMPARISON_LIMITS[subscriptionTier] ?? 2;
+  const comparisonLimit = useComparisonLimit();
 
   const [showComparison, setShowComparison] = useState(false);
   const [comparisonStocks, setComparisonStocks] = useState<ApiStock[]>([]);
@@ -535,10 +530,7 @@ export default function StockDetailPageEnhanced() {
 
   function addToComparison(s: ApiStock) {
     if (comparisonStocks.length >= comparisonLimit) {
-      toast.error(
-        `Limite atteinte (${comparisonLimit === Infinity ? '∞' : comparisonLimit} titres max).${subscriptionTier === 'free' || subscriptionTier === 'premium' ? ' Passez à un plan supérieur.' : ''}`,
-        { duration: 4000 }
-      );
+      openComparisonUpgrade(comparisonLimit);
       return;
     }
     if (comparisonStocks.some(cs => cs.id === s.id)) return;

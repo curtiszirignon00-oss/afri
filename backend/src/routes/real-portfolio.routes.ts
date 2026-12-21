@@ -9,8 +9,10 @@ import { requireEmailVerifiedForWrite } from '../middlewares/emailVerification.m
 import {
   uploadStatement, parseFile, uploadDocument, extractDocument, mapAndValidate, validate, commit, removeTransaction,
   updateCash, updateSettings, removePortfolio, getDashboard, getTransactions, getHistory,
-  getDiscovery, postDiscovery,
+  getDiscovery, postDiscovery, listPortfolios,
 } from '../controllers/real-portfolio.controller';
+import { getPerformance, getPerformancePdf } from '../controllers/performance.controller';
+import { planPerformance, planPerformancePdf, planRealPortfolio } from '../middlewares/plan.middleware';
 
 const router = Router();
 
@@ -37,6 +39,9 @@ const extractLimiter = rateLimit({
 router.use(auth);
 
 router.get('/', getDashboard);
+router.get('/list', listPortfolios);
+router.get('/performance', planPerformance, getPerformance('real'));
+router.get('/performance.pdf', planPerformancePdf, getPerformancePdf('real'));
 router.get('/transactions', getTransactions);
 router.get('/history', getHistory);
 
@@ -49,7 +54,7 @@ router.post('/extract', extractLimiter, uploadDocument, extractDocument);
 router.post('/map', realPortfolioLimiter, mapAndValidate);
 router.post('/validate', realPortfolioLimiter, validate);
 
-router.post('/commit', realPortfolioLimiter, requireEmailVerifiedForWrite, commit);
+router.post('/commit', realPortfolioLimiter, requireEmailVerifiedForWrite, planRealPortfolio, commit);
 router.delete('/transactions/:id', realPortfolioLimiter, requireEmailVerifiedForWrite, removeTransaction);
 router.put('/cash', requireEmailVerifiedForWrite, updateCash);
 router.patch('/', requireEmailVerifiedForWrite, updateSettings);

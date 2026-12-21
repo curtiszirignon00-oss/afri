@@ -1,3 +1,4 @@
+import { internalPath } from '../lib/planComparison';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
@@ -12,7 +13,8 @@ import { trackLogin } from '../lib/amplitude';
 export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectTo = searchParams.get('redirect') || '/dashboard';
+  const wanted = searchParams.get('redirect');
+  const redirectTo = internalPath(wanted) ? wanted : '/dashboard';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

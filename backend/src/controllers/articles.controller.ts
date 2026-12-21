@@ -5,6 +5,8 @@ import { notifyAllUsersOfNewArticle } from '../services/notification.service';
 import { broadcastNewArticleEmail } from '../services/article-email.service';
 import { notifyInterestedUsers } from '../services/news-interest.service';
 import { persistFile } from '../config/upload.config';
+import { isResearchNote, RESEARCH_CATEGORY } from '../services/researchNotes.service';
+import { announceDueNotes } from '../services/researchNotesAnnounce.service';
 
 interface AuthRequest extends Request {
   user?: { id: string; email: string; name: string; role?: string };
@@ -94,10 +96,17 @@ export async function createAdminArticle(req: AuthRequest, res: Response, next: 
         image_url: image_url?.trim() ?? null,
         is_featured: Boolean(is_featured),
         published_at: published_at ? new Date(published_at) : new Date(),
+        ...(category?.trim() === RESEARCH_CATEGORY ? { announce_email: send_email !== false } : {}),
       },
     });
 
     log.info(`[Admin] Article créé: ${article.id} "${article.title}"`);
+
+    // Note de recherche : annoncée à son heure (Pro 48 h avant, tous à la publication)
+    if (isResearchNote(article)) {
+      announceDueNotes().catch(err => log.warn(`[Admin] Échec annonce note ${article.id}: ${err?.message ?? err}`));
+      return res.status(201).json(article);
+    }
 
     // Notifier tous les utilisateurs (in-app, non bloquant pour la réponse)
     notifyAllUsersOfNewArticle(article.id, article.title, article.slug, article.category)
@@ -128,7 +137,7 @@ export async function updateAdminArticle(req: AuthRequest, res: Response, next: 
     const {
       title, summary, content, rich_content, tickers,
       category, author, source, country, sector,
-      image_url, is_featured, published_at,
+      image_url, is_featured, published_at, send_email,
     } = req.body;
 
     const existing = await prisma.newsArticle.findUnique({ where: { id } });
@@ -152,6 +161,7 @@ export async function updateAdminArticle(req: AuthRequest, res: Response, next: 
         ...(image_url !== undefined && { image_url: image_url?.trim() ?? null }),
         ...(is_featured !== undefined && { is_featured: Boolean(is_featured) }),
         ...(published_at !== undefined && { published_at: new Date(published_at) }),
+        ...(send_email !== undefined && { announce_email: Boolean(send_email) }),
       },
     });
 

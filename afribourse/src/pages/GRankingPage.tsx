@@ -4,6 +4,8 @@ import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, TrendingUp } from 'lucide-react';
 import { fetchGLiveTrack, fetchGScoreBoard, fmtPct, LEVEL_STYLE } from '../services/gscoreApi';
+import PlanLock from '../components/plan/PlanLock';
+import { EMPTY_SCORE_FILTERS, ScoreFilters, applyScoreFilters } from '../components/gscore/ScoreFilters';
 import { GTrackRecord } from '../components/gscore/GTrackRecord';
 
 /**
@@ -20,7 +22,10 @@ export default function GRankingPage() {
   const { data: live } = useQuery({ queryKey: ['gscore-live'], queryFn: fetchGLiveTrack, staleTime: 60 * 60 * 1000 });
   const [sector, setSector] = useState('');
   const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r.sector).filter(Boolean) as string[])].sort(), [data]);
-  const rows = (data?.rows ?? []).filter((r) => !sector || r.sector === sector);
+  const [filters, setFilters] = useState(EMPTY_SCORE_FILTERS);
+  const ranked = data?.access === 'ranking';
+  const detailed = data?.access !== 'note';
+  const rows = applyScoreFilters((data?.rows ?? []).filter((r) => !sector || r.sector === sector), data?.filters ? filters : EMPTY_SCORE_FILTERS);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -62,38 +67,48 @@ export default function GRankingPage() {
           </div>
           {isLoading && <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></div>}
           {error && <p className="py-6 text-sm text-slate-500">Le classement n'a pas pu être chargé.</p>}
+          {data && (data.filters
+            ? <ScoreFilters value={filters} onChange={setFilters} count={rows.length} total={data.rows.length} />
+            : (
+              <PlanLock feature="score.filters" requiredPlan="pro" title={ranked ? 'Filtrez les titres par note et par composante' : 'Classez et filtrez les titres par Score SIMBA'} className="mb-4">
+                Gardez seulement les titres qui répondent à vos critères : note minimale, fondamentaux, valorisation, derniers résultats, tendance.
+              </PlanLock>
+            ))}
           {data && (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-[11px] uppercase tracking-wide text-slate-500">
-                    <th className="py-2 pr-3 font-medium">Rang</th>
+                    {ranked && <th className="py-2 pr-3 font-medium">Rang</th>}
                     <th className="py-2 pr-3 font-medium">Titre</th>
                     <th className="py-2 pr-3 text-right font-medium">Note</th>
                     <th className="py-2 pr-3 font-medium">Niveau</th>
+                    {detailed && <>
                     <th className="py-2 pr-3 text-right font-medium">Fondamentaux</th>
                     <th className="py-2 pr-3 text-right font-medium">Valorisation</th>
                     <th className="py-2 pr-3 text-right font-medium">Derniers résultats</th>
                     <th className="py-2 pr-3 text-right font-medium">Tendance 6 mois</th>
                     <th className="py-2 font-medium">À vérifier</th>
+                    </>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((r) => (
                     <tr key={r.symbol} className="hover:bg-slate-50">
-                      <td className="py-2 pr-3 tabular-nums text-slate-500">{r.rank}</td>
+                      {ranked && <td className="py-2 pr-3 tabular-nums text-slate-500">{r.rank}</td>}
                       <td className="py-2 pr-3"><Link to={`/stock/${r.symbol}`} className="font-semibold text-navy-700 hover:underline">{r.symbol}</Link> <span className="text-xs text-slate-500">{r.name}</span></td>
                       <td className="py-2 pr-3 text-right font-bold tabular-nums text-navy-900">{r.note}</td>
                       <td className="py-2 pr-3"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${LEVEL_STYLE[r.level].chip}`}>{r.level}</span></td>
-                      {[r.components.fondamentaux.percentile, r.components.valorisation.percentile, r.components.resultats.percentile, r.components.tendance.percentile].map((p, i) => (
+                      {r.components && [r.components.fondamentaux.percentile, r.components.valorisation.percentile, r.components.resultats.percentile, r.components.tendance.percentile].map((p, i) => (
                         <td key={i} className="py-2 pr-3 text-right tabular-nums text-slate-700">{p ?? '—'}</td>
                       ))}
-                      <td className="py-2 text-xs text-orange-800">{r.reliability.warnings.length ? r.reliability.warnings.map((w) => w.split(' :')[0]).join(' · ') : ''}</td>
+                      {r.reliability && <td className="py-2 text-xs text-orange-800">{r.reliability.warnings.map((w) => w.split(' :')[0]).join(' · ')}</td>}
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-[11px] text-slate-500">Composantes en position sur 100 par rapport aux 3 dernières années (100 = meilleur). « — » : donnée absente, composante non utilisée.</p>
+              {!rows.length && <p className="py-6 text-sm text-slate-500">Aucun titre ne répond à ces critères. Baissez une note minimale ou effacez les filtres.</p>}
+              {detailed && <p className="mt-2 text-[11px] text-slate-500">Composantes en position sur 100 par rapport aux 3 dernières années (100 = meilleur). « — » : donnée absente, composante non utilisée.</p>}
             </div>
           )}
         </section>
@@ -170,7 +185,7 @@ export default function GRankingPage() {
               <thead><tr className="text-left text-[11px] uppercase tracking-wide text-slate-500"><th className="py-1.5 pr-3 font-medium">Notes du</th><th className="py-1.5 pr-3 font-medium">Dix premiers</th><th className="py-1.5 pr-3 text-right font-medium">Depuis : dix premiers</th><th className="py-1.5 text-right font-medium">Ensemble</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {live.points.slice().reverse().map((p) => (
-                  <tr key={p.date}><td className="py-1.5 pr-3">{new Date(p.date).toLocaleDateString('fr-FR')}</td><td className="py-1.5 pr-3 text-xs text-slate-600">{p.top10.join(', ')}</td><td className="py-1.5 pr-3 text-right tabular-nums">{fmtPct(p.top10Return)}</td><td className="py-1.5 text-right tabular-nums">{fmtPct(p.allReturn)}</td></tr>
+                  <tr key={p.date}><td className="py-1.5 pr-3">{new Date(p.date).toLocaleDateString('fr-FR')}</td><td className="py-1.5 pr-3 text-xs text-slate-600">{p.top10.length ? p.top10.join(', ') : 'Formule Pro'}</td><td className="py-1.5 pr-3 text-right tabular-nums">{fmtPct(p.top10Return)}</td><td className="py-1.5 text-right tabular-nums">{fmtPct(p.allReturn)}</td></tr>
                 ))}
               </tbody>
             </table>

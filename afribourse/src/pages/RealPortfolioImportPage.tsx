@@ -6,7 +6,7 @@
 // Brouillon conservé dans le navigateur ; chaque étape est suivie dans Amplitude.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft, Camera, ListOrdered, Upload, PencilLine, FileSpreadsheet, ShieldCheck, Loader2, Info, ScanText, History, Sparkles,
@@ -17,7 +17,7 @@ import { emptyRow, newRowId, useDraftValidation } from '../components/real-portf
 import { compressImage } from '../components/real-portfolio/compressImage';
 import { clearImportDraft, hasContent, loadImportDraft, saveImportDraft, type ImportDraft } from '../components/real-portfolio/importDraft';
 import {
-  realPortfolioApi, RealPortfolioApiError,
+  realPortfolioApi, RealPortfolioApiError, selectRealPortfolio,
   type ColumnMapping, type DraftRow, type ImportMode, type ImportSource, type MappedField, type ParsedTable,
 } from '../services/realPortfolioApi';
 import { useInvalidateRealPortfolio, useRealDashboard } from '../hooks/useRealPortfolio';
@@ -46,7 +46,11 @@ type Step = 'mode' | 'source' | 'mapping' | 'review';
 export default function RealPortfolioImportPage() {
   const navigate = useNavigate();
   const invalidate = useInvalidateRealPortfolio();
-  const { data: existing, isLoading: loadingExisting } = useRealDashboard();
+  // ?nouveau=1 : l'import crée un portefeuille de plus, les données du portefeuille affiché n'interviennent pas
+  const [searchParams] = useSearchParams();
+  const newPortfolio = searchParams.get('nouveau') === '1';
+  const { data: current, isLoading: loadingExisting } = useRealDashboard();
+  const existing = newPortfolio ? null : current;
   const { userProfile } = useAuth();
   const userId = userProfile?.id;
 
@@ -138,7 +142,8 @@ export default function RealPortfolioImportPage() {
     cash: parsedCash,
     declaredCapital: parsedDeclared,
     replaceOpenings: switchingToTransactions && replaceOpenings,
-  }), [mode, parsedCash, parsedDeclared, switchingToTransactions, replaceOpenings]);
+    newPortfolio,
+  }), [mode, parsedCash, parsedDeclared, switchingToTransactions, replaceOpenings, newPortfolio]);
   const { report, validating, canCommit, setReport, error } = useDraftValidation(rows, validationOpts, step === 'review');
 
   // Changer de mode reste possible à toute étape.
@@ -202,7 +207,7 @@ export default function RealPortfolioImportPage() {
       setSource('DOCUMENT');
       setFileName(t.fileName);
       setMapping(t.suggestedMapping);
-      const res = await realPortfolioApi.mapRows({ rows: t.rows, mapping: t.suggestedMapping, mode: docMode, snapshotDate: docDate });
+      const res = await realPortfolioApi.mapRows({ rows: t.rows, mapping: t.suggestedMapping, mode: docMode, snapshotDate: docDate, newPortfolio });
       setRows(res.rows);
       setReport(res.report);
       trackRealPortfolioImport('document_extracted', { rows: t.rows.length, mode: docMode, cashDetected: t.detectedCash != null, blocking: res.report.summary.blocking });
@@ -220,7 +225,7 @@ export default function RealPortfolioImportPage() {
     if (!table) return;
     setBusy(true);
     try {
-      const res = await realPortfolioApi.mapRows({ rows: table.rows, mapping, mode, snapshotDate });
+      const res = await realPortfolioApi.mapRows({ rows: table.rows, mapping, mode, snapshotDate, newPortfolio });
       setRows(res.rows);
       setReport(res.report);
       trackRealPortfolioImport('mapping_applied', { rows: res.rows.length, blocking: res.report.summary.blocking });
@@ -245,13 +250,15 @@ export default function RealPortfolioImportPage() {
     trackRealPortfolioImport('commit_clicked', { rows: rows.length, source, mode });
     setBusy(true);
     try {
-      await realPortfolioApi.commit({
+      const { portfolioId } = await realPortfolioApi.commit({
+        newPortfolio,
         rows, mode, source, fileName,
         cash: parsedCash, declaredCapital: parsedDeclared,
         replaceOpenings: switchingToTransactions && replaceOpenings,
         name: existing ? undefined : name, broker: existing ? undefined : broker || null,
       });
       trackRealPortfolioImport('commit_succeeded', { rows: rows.length, source, mode, firstPortfolio: !existing });
+      if (newPortfolio) selectRealPortfolio(portfolioId);
       await finish(rows.length);
     } catch (e) {
       if (e instanceof RealPortfolioApiError && e.report) {
@@ -274,9 +281,10 @@ export default function RealPortfolioImportPage() {
     const row: DraftRow = { rowId: newRowId(), ticker, side: 'OPENING', date: today(), quantity, price, fees: null };
     setBusy(true);
     try {
-      const rep = await realPortfolioApi.validate({ rows: [row], mode: 'SNAPSHOT' });
+      const rep = await realPortfolioApi.validate({ rows: [row], mode: 'SNAPSHOT', newPortfolio });
       if (rep.canCommit) {
-        await realPortfolioApi.commit({ rows: [row], mode: 'SNAPSHOT', source: 'MANUAL', name: DEFAULT_NAME });
+        const { portfolioId } = await realPortfolioApi.commit({ rows: [row], mode: 'SNAPSHOT', source: 'MANUAL', name: newPortfolio ? 'Nouveau portefeuille' : DEFAULT_NAME, newPortfolio });
+        if (newPortfolio) selectRealPortfolio(portfolioId);
         trackRealPortfolioImport('commit_succeeded', { rows: 1, source: 'MANUAL', mode: 'SNAPSHOT', firstPortfolio: true, quickStart: true });
         await finish(1);
         return;

@@ -44,7 +44,7 @@ async function fetchRawUserData(userId: string): Promise<RawUserData> {
     }).catch(() => null),
 
     prisma.portfolio.findFirst({
-      where: { userId },
+      where: { userId, wallet_type: { not: 'EXTRA' } },
       select: { id: true },
     }).catch(() => null),
 

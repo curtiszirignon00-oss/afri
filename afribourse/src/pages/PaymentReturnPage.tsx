@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock, XCircle, Loader2, ArrowRight } from 'lucide-react';
 import { API_BASE_URL, authFetch } from '../config/api';
+import { readPaymentReturn } from '../lib/paymentReturn';
 
 type ReturnState = 'checking' | 'completed' | 'failed' | 'pending' | 'unknown';
 
@@ -17,6 +18,8 @@ export default function PaymentReturnPage() {
   const depositId = searchParams.get('depositId') || searchParams.get('deposit_id');
   const [state, setState] = useState<ReturnState>(depositId ? 'checking' : 'unknown');
   const polls = useRef(0);
+  // Achat fait depuis une page précise (note de recherche) : on y ramène le client
+  const [back] = useState(readPaymentReturn);
 
   useEffect(() => {
     if (!depositId) return;
@@ -53,7 +56,7 @@ export default function PaymentReturnPage() {
     completed: {
       icon: <CheckCircle2 className="w-7 h-7 text-green-400" aria-hidden="true" />,
       title: 'Paiement confirmé',
-      text: 'Merci ! Vous recevez la confirmation et la suite par email et WhatsApp.',
+      text: back ? 'Merci ! Votre achat est disponible tout de suite.' : 'Merci ! Vous recevez la confirmation et la suite par email et WhatsApp.',
     },
     failed: {
       icon: <XCircle className="w-7 h-7 text-red-400" aria-hidden="true" />,
@@ -63,12 +66,16 @@ export default function PaymentReturnPage() {
     pending: {
       icon: <Clock className="w-7 h-7 text-brand-400" aria-hidden="true" />,
       title: 'Paiement en cours de confirmation',
-      text: 'La confirmation tarde un peu. Dès qu’il est validé, vous êtes prévenu par email et WhatsApp ; aucune autre action n’est requise.',
+      text: back
+        ? 'La confirmation tarde un peu. Dès que le paiement est validé, votre achat s’ouvre ; aucune autre action n’est requise.'
+        : 'La confirmation tarde un peu. Dès qu’il est validé, vous êtes prévenu par email et WhatsApp ; aucune autre action n’est requise.',
     },
     unknown: {
       icon: <Clock className="w-7 h-7 text-brand-400" aria-hidden="true" />,
       title: 'Paiement en cours de vérification',
-      text: 'Si vous avez validé le paiement, la confirmation arrive par email et WhatsApp. Si vous l’avez annulé, rien n’a été débité.',
+      text: back
+        ? 'Si vous avez validé le paiement, votre achat s’ouvre dans la minute. Si vous l’avez annulé, rien n’a été débité.'
+        : 'Si vous avez validé le paiement, la confirmation arrive par email et WhatsApp. Si vous l’avez annulé, rien n’a été débité.',
     },
   };
   const view = VIEW[state];
@@ -84,12 +91,12 @@ export default function PaymentReturnPage() {
 
         <div className="flex flex-col gap-2">
           {state === 'failed' ? (
-            <Link to="/webinaires-eco" className="inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-brand-500 text-navy-900 font-bold hover:bg-brand-600 hover:text-white transition-colors">
+            <Link to={back?.to ?? '/webinaires-eco'} className="inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-brand-500 text-navy-900 font-bold hover:bg-brand-600 hover:text-white transition-colors">
               Réessayer le paiement <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           ) : (
-            <Link to="/webinaires-eco" className="inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-brand-500 text-navy-900 font-bold hover:bg-brand-600 hover:text-white transition-colors">
-              Retour aux webinaires
+            <Link to={back?.to ?? '/webinaires-eco'} className="inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-brand-500 text-navy-900 font-bold hover:bg-brand-600 hover:text-white transition-colors">
+              {back?.label ?? 'Retour aux webinaires'}
             </Link>
           )}
           <Link to="/contact" className="inline-flex items-center justify-center h-11 rounded-lg border border-navy-700/15 text-sm font-semibold text-navy-700 hover:border-brand-500 transition-colors">

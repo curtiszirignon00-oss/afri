@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, authFetch } from '../config/api';
 
 /** Score SIMBA (ex-classement G) — miroir des types de backend/src/services/gscore/gscore.service.ts. */
 export type GLevel = 'très favorable' | 'favorable' | 'neutre' | 'défavorable' | 'très défavorable';
@@ -10,15 +10,19 @@ export interface GScoreRow {
   price: number;
   note: number;
   level: GLevel;
-  rank: number;
+  /** Absent sans la formule Pro */
+  rank?: number;
   universe: number;
-  components: {
+  /** PER, PBR, ROE… : servis dans toutes les formules */
+  ratios: { pe: number | null; pb: number | null; roe: number | null; netMargin: number | null; dividendYield: number | null; debtToEquity: number | null };
+  /** Absents avec la note seule (formule Gratuite) */
+  components?: {
     fondamentaux: { percentile: number | null; pillar: number | null; ratios: { pe: number | null; pb: number | null; roe: number | null; netMargin: number | null; dividendYield: number | null; debtToEquity: number | null }; lastYear: number | null };
     valorisation: { percentile: number | null; notes: { dcf: number | null; ddm: number | null; multiples: number | null } };
     resultats: { percentile: number | null; period: string | null; revenueYoY: number | null; netIncomeYoY: number | null; impliedRevenueGrowth: number | null };
     tendance: { percentile: number | null; return6m: number | null };
   };
-  reliability: { lastPublication: string | null; lastPublicationTitle: string | null; daysSincePublication: number | null; missing: string[]; zeroVolumeShare3m: number | null; warnings: string[] };
+  reliability?: { lastPublication: string | null; lastPublicationTitle: string | null; daysSincePublication: number | null; missing: string[]; zeroVolumeShare3m: number | null; warnings: string[] };
 }
 
 export interface LevelStats { level: GLevel; observations: number; upShare: number; beatMedianShare: number; medianExcess: number; medianReturn: number }
@@ -36,13 +40,16 @@ export interface TrackRecord {
   limits: string[];
 }
 
-export interface GScoreBoard { asOf: string; universe: number; referenceWindow: { from: string; to: string }; rows: GScoreRow[]; trackRecord: TrackRecord }
-export type GScoreOne = { asOf: string; universe: number; trackRecord: TrackRecord } & ({ available: true; row: GScoreRow } | { available: false });
+/** Ce que la formule du lecteur ouvre : note seule, détail des 4 composantes, ou classement. */
+export type ScoreAccess = 'note' | 'detail' | 'ranking';
+
+export interface GScoreBoard { access: ScoreAccess; filters: boolean; asOf: string; universe: number; referenceWindow: { from: string; to: string }; rows: GScoreRow[]; trackRecord: TrackRecord }
+export type GScoreOne = { access: ScoreAccess; asOf: string; universe: number; trackRecord: TrackRecord } & ({ available: true; row: GScoreRow } | { available: false });
 export interface GLiveTrack { since: string | null; points: { date: string; top10: string[]; top10Return: number | null; allReturn: number | null }[] }
 
 async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${API_BASE_URL}${path}`);
-  if (!r.ok) throw new Error(`Classement G indisponible (${r.status})`);
+  const r = await authFetch(`${API_BASE_URL}${path}`);
+  if (!r.ok) throw new Error(`Score SIMBA indisponible (${r.status})`);
   return r.json();
 }
 export const fetchGScoreBoard = () => get<GScoreBoard>('/gscore');

@@ -130,7 +130,7 @@ async function handleStreamedChat(req: AuthenticatedRequest, res: Response, next
       trackAICall({
         userId, sessionId, endpoint, provider: 'aborted', model: result.route,
         responseTimeMs: Date.now() - t0, tokensUsed: result.tokensUsed || undefined,
-        blocked: false, question, success: true,
+        blocked: false, question, success: true, partiallyAnswered: emitted.length > 0,
       }).catch(() => {});
       return sse.end();
     }
@@ -202,15 +202,22 @@ export function streamAnalyst(req: AuthenticatedRequest, res: Response, next: Ne
 
 // ─── SIMBA Conseiller Portefeuille ────────────────────────────────────────────
 
+/** Identifiant de portefeuille envoyé par le site ; ignoré s'il est mal formé. */
+const portfolioIdOf = (req: AuthenticatedRequest): string | null => {
+  const id = (req.body as { portfolioId?: unknown })?.portfolioId;
+  return typeof id === 'string' && /^[a-f0-9]{24}$/.test(id) ? id : null;
+};
+
 export function streamPortfolio(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const wallet: AdvisorWalletType = (req.body as { walletType?: unknown })?.walletType === 'CONCOURS' ? 'CONCOURS' : 'SANDBOX';
+  const portfolioId = portfolioIdOf(req);
 
   return handleStreamedChat(req, res, next, {
     kind: 'portfolio',
-    contextKey: wallet,
+    contextKey: portfolioId ?? wallet,
     maxLength: 1000,
     buildMessages: async (question, history) => {
-      const ctx = await loadAdvisorContext(req.user!.id, wallet);
+      const ctx = await loadAdvisorContext(req.user!.id, wallet, portfolioId);
       if (!ctx) {
         return { directReply: "Je ne trouve pas encore de portefeuille simulé sur ton compte. Crée-le depuis l'onglet Portefeuille, puis reviens me voir pour un premier diagnostic !" };
       }
@@ -232,13 +239,14 @@ export function streamPortfolio(req: AuthenticatedRequest, res: Response, next: 
 // Mémoire séparée (clé REAL), prompt de reporting factuel (CREPMG), pas d'outils.
 
 export function streamRealPortfolio(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  const portfolioId = portfolioIdOf(req);
   return handleStreamedChat(req, res, next, {
     kind: 'portfolio',
     endpoint: 'real-portfolio',
-    contextKey: 'REAL',
+    contextKey: portfolioId ? `REAL:${portfolioId}` : 'REAL',
     maxLength: 1000,
     buildMessages: async (question, history) => {
-      const system = await buildRealPortfolioReportPrompt(req.user!.id);
+      const system = await buildRealPortfolioReportPrompt(req.user!.id, portfolioId);
       if (!system) {
         return { directReply: "Tu n'as pas encore importé de portefeuille réel. Importe tes lignes depuis l'espace Portefeuille réel pour obtenir un reporting chiffré." };
       }

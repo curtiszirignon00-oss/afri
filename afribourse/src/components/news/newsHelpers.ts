@@ -1,5 +1,11 @@
 // Helpers partagés pour l'affichage des news (cards, teasers, related)
 
+/** Notes de recherche : réservées aux abonnés ou achetées à l'unité (même valeur que le serveur). */
+export const RESEARCH_CATEGORY = 'note-recherche';
+
+/** Note pas encore publiée : seuls les abonnés Pro la lisent. */
+export const isUpcoming = (dateString: string | null): boolean => !!dateString && new Date(dateString).getTime() > Date.now();
+
 export function getCategoryLabel(cat: string | null): string {
   if (!cat) return 'Non classé';
   const map: Record<string, string> = {
@@ -10,6 +16,7 @@ export function getCategoryLabel(cat: string | null): string {
     interview:  'Interview',
     resultats:  'Résultats 2025',
     dividendes: 'Dividendes',
+    [RESEARCH_CATEGORY]: 'Note de recherche',
   };
   const k = cat.toLowerCase();
   return map[k] ?? cat.charAt(0).toUpperCase() + cat.slice(1);

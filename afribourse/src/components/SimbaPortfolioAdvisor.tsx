@@ -6,6 +6,9 @@ import { useSimbaChat } from '../hooks/useSimbaChat';
 
 interface SimbaPortfolioAdvisorProps {
   walletType: 'SANDBOX' | 'CONCOURS';
+  /** Portefeuille simulé supplémentaire ; absent = celui du tableau de bord */
+  portfolioId?: string;
+  portfolioName?: string;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -38,17 +41,17 @@ export function SimbaFab({ onClick, label = 'Une question sur votre portefeuille
   );
 }
 
-const SimbaPortfolioAdvisor: React.FC<SimbaPortfolioAdvisorProps> = ({ walletType, isOpen, onClose }) => {
+const SimbaPortfolioAdvisor: React.FC<SimbaPortfolioAdvisorProps> = ({ walletType, portfolioId, portfolioName, isOpen, onClose }) => {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Une conversation mémorisée par type de portefeuille (apprentissage / Challenge)
   const { messages, isStreaming, status, paywallHit, hasConversation, send, resetConversation, rate } = useSimbaChat({
     kind: 'portfolio',
-    contextKey: walletType,
+    contextKey: portfolioId ?? walletType,
     welcome: 'Bonjour ! Je suis SIMBA, ton conseiller portefeuille. Je vois tes positions, ta répartition par secteur, tes dernières transactions et ton profil investisseur, et je peux consulter les données BRVM de chaque titre. Pose-moi ta question !',
     enabled: isOpen,
-    extraBody: { walletType },
+    extraBody: { walletType, portfolioId },
     feedbackEndpoint: 'portfolio',
   });
 
@@ -100,7 +103,7 @@ const SimbaPortfolioAdvisor: React.FC<SimbaPortfolioAdvisorProps> = ({ walletTyp
             </div>
             <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 truncate">
               <Wallet className="w-3 h-3 text-brand-600 shrink-0" aria-hidden="true" />
-              <span className="truncate">Portefeuille {walletType === 'CONCOURS' ? 'Challenge' : 'd’apprentissage'}</span>
+              <span className="truncate">{portfolioId && portfolioName ? portfolioName : `Portefeuille ${walletType === 'CONCOURS' ? 'Challenge' : 'd’apprentissage'}`}</span>
             </p>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
@@ -145,7 +148,7 @@ const SimbaPortfolioAdvisor: React.FC<SimbaPortfolioAdvisorProps> = ({ walletTyp
         <div className="px-3 pb-3 pt-2 border-t border-navy-700/10 shrink-0">
           {paywallHit ? (
             <a href="/subscriptions" className="flex items-center justify-center gap-2 w-full rounded-xl bg-brand-500 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors">
-              <Zap className="w-4 h-4" aria-hidden="true" /> Passer à Premium pour continuer
+              <Zap className="w-4 h-4" aria-hidden="true" /> Voir les formules
             </a>
           ) : (
             <>

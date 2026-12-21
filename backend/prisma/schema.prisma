@@ -111,6 +111,7 @@ enum ContentType {
 enum WalletType {
   SANDBOX // Portefeuille d'apprentissage (défaut)
   CONCOURS // Portefeuille Challenge AfriBourse 2026
+  EXTRA // Portefeuille simulé supplémentaire (abonnements) : hors classements, XP et badges
 }
 
 enum WalletStatus {
@@ -167,6 +168,7 @@ model User {
   subscriptionIntents SubscriptionIntent[]
   priceAlerts         PriceAlert[]
   payments            Payment[]
+  subscriptions       Subscription[]
 
   // --- Relations sociales (posts & interactions) ---
   posts           Post[]
@@ -1131,6 +1133,11 @@ model NewsArticle {
   created_at   DateTime? @default(now())
   updated_at   DateTime? @updatedAt
 
+  // Notes de recherche (catégorie « note-recherche ») : annonces déjà parties
+  announce_email   Boolean?
+  pro_announced_at DateTime?
+  announced_at     DateTime?
+
   @@index([slug])
   @@index([published_at])
   @@index([tickers])
@@ -1272,6 +1279,82 @@ model Payment {
   @@index([userId])
   @@index([status])
   @@map("payments")
+}
+
+/// Période d'abonnement (prépayée). L'accès d'un utilisateur se déduit de ses périodes actives.
+/// `id` est calculé par l'application à partir du dépôt : un paiement = une seule période.
+model Subscription {
+  id         String   @id @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  plan       String // "investisseur" | "pro"
+  period     String // "mensuel" | "annuel"
+  source     String   @default("payment") // "payment" | "admin"
+  status     String   @default("active") // "active" | "converted" (devenue des jours Pro) | "refunded"
+  startsAt   DateTime
+  endsAt     DateTime
+  bonusDays  Int      @default(0) // jours offerts par la conversion d'une formule inférieure
+  depositId  String?
+  paidAmount Int      @default(0)
+  note       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([endsAt])
+  @@map("subscriptions")
+}
+
+/// Consommation SIMBA d'un utilisateur sur une fenêtre (semaine en Gratuit, 30 jours en payant).
+model SimbaQuotaUsage {
+  id         String   @id @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  windowKey  String
+  questions  Int      @default(0)
+  tokens     Int      @default(0)
+  updated_at DateTime @updatedAt
+
+  @@index([userId])
+  @@map("simba_quota_usage")
+}
+
+/// Limites d'offre atteintes (bloquées ou seulement observées) : une ligne par jour, fonction et utilisateur.
+model PlanObservation {
+  id         String   @id @map("_id") @db.ObjectId
+  day        String // AAAA-MM-JJ (GMT)
+  feature    String
+  userId     String   @db.ObjectId
+  plan       String
+  hits       Int      @default(1)
+  updated_at DateTime @updatedAt
+
+  @@index([day])
+  @@map("plan_observations")
+}
+
+/// Rapport hebdomadaire SIMBA d'un abonné Pro. L'identifiant dérive de l'abonné et de la semaine : jamais deux envois.
+model SimbaWeeklyReport {
+  id         String   @id @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  week       String // AAAA-MM-JJ (jour d'envoi)
+  content    Json
+  created_at DateTime @default(now())
+
+  @@index([userId])
+  @@map("simba_weekly_reports")
+}
+
+/// Rappel d'échéance ou reçu déjà envoyé : un identifiant dérivé de la période garantit un seul envoi.
+model SubscriptionNotice {
+  id             String   @id @map("_id") @db.ObjectId
+  userId         String   @db.ObjectId
+  subscriptionId String   @db.ObjectId
+  kind           String // "receipt" | "j7" | "j2" | "j0"
+  created_at     DateTime @default(now())
+
+  @@index([userId])
+  @@map("subscription_notices")
 }
 
 model Refund {
@@ -2805,6 +2888,18 @@ model ValuationRun {
   @@index([sector])
   @@index([is_published])
   @@map("valuation_runs")
+}
+
+/// Hypothèses de valorisation d'un abonné Pro pour un titre. N'alimente jamais la valeur publiée.
+model UserValuation {
+  id           String   @id @map("_id") @db.ObjectId // dérivé de (utilisateur, titre) : une seule ligne
+  userId       String   @db.ObjectId
+  stock_ticker String
+  overrides    Json // { params, drivers, multipleFactor }
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@map("user_valuations")
 }
 
 // ================================================================ //

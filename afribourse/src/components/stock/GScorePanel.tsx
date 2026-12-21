@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, Info, Lock } from 'lucide-react';
+import PlanLock from '../plan/PlanLock';
 import { fmtNum, fmtPct, LEVELS, LEVEL_STYLE, positionColor, type GScoreOne, type GScoreRow } from '../../services/gscoreApi';
 
 /** Anneau de note, même dessin que l'ancien score de confiance. */
@@ -54,8 +55,8 @@ export function ScoreSimbaPanel({ data, valuationLink }: { data: GScoreOne; valu
   const r: GScoreRow = data.row;
   const st = LEVEL_STYLE[r.level];
   const c = r.components;
-  const notes = c.valorisation.notes;
-  const comps: Comp[] = [
+  const notes = c?.valorisation.notes;
+  const comps: Comp[] = !c || !notes ? [] : [
     {
       key: 'f', name: 'Fondamentaux', hint: 'Rentabilité, prix des bénéfices et de l\'actif, dividende, dette',
       position: c.fondamentaux.percentile,
@@ -99,11 +100,16 @@ export function ScoreSimbaPanel({ data, valuationLink }: { data: GScoreOne; valu
             <p className="mt-2 text-[12px] leading-snug text-slate-600">
               Meilleure situation que <b>{r.note} %</b> de celles observées sur la BRVM depuis 3 ans
             </p>
-            <p className="mt-1 text-[11px] text-slate-400">{r.rank}<sup>{r.rank === 1 ? 'er' : 'e'}</sup> sur {r.universe} titres cette semaine</p>
+            {r.rank != null && <p className="mt-1 text-[11px] text-slate-400">{r.rank}<sup>{r.rank === 1 ? 'er' : 'e'}</sup> sur {r.universe} titres cette semaine</p>}
           </div>
           <div>
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Quatre composantes, poids égaux · position sur 100</p>
             {comps.map((x) => <ComponentRow key={x.key} c={x} />)}
+            {!comps.length && (
+              <PlanLock feature="score.detail" requiredPlan="investisseur" title="Voyez ce qui tire la note vers le haut ou vers le bas" className="mt-2">
+                Le détail des fondamentaux, de la valorisation, des derniers résultats et de la tendance, avec la fiabilité des données.
+              </PlanLock>
+            )}
           </div>
         </div>
         {lvl && (
@@ -132,7 +138,7 @@ export function ScoreSimbaPanel({ data, valuationLink }: { data: GScoreOne; valu
       </div>
 
       {/* Fiabilité */}
-      <div className="rounded-lg border border-navy-700/10 px-4 py-3">
+      {r.reliability && <div className="rounded-lg border border-navy-700/10 px-4 py-3">
         <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-navy-900"><Info className="h-4 w-4 text-navy-600" /> Fiabilité</p>
         <ul className="space-y-0.5 text-[12px] text-slate-600">
           <li>Dernière publication : {r.reliability.lastPublication ? <>{new Date(r.reliability.lastPublication).toLocaleDateString('fr-FR')} <span className="text-slate-400">— {r.reliability.lastPublicationTitle}</span></> : 'non référencée'}</li>
@@ -140,7 +146,7 @@ export function ScoreSimbaPanel({ data, valuationLink }: { data: GScoreOne; valu
           {r.reliability.warnings.map((w) => <li key={w} className="flex gap-1.5 text-orange-800"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />{w}</li>)}
           <li className="text-slate-400">Note du {new Date(data.asOf).toLocaleDateString('fr-FR')} · horizon de lecture 3 à 6 mois</li>
         </ul>
-      </div>
+      </div>}
 
       {/* Limites */}
       <div className="rounded-r-lg border-l-4 border-brand-500 bg-brand-50/50 px-4 py-3 text-[12px] text-brand-900">

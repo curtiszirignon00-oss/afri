@@ -1,5 +1,5 @@
 import { API_BASE_URL, authFetch } from '../config/api';
-import type { AutoValuation, AutoValuationInput, AutoValues, MarketMedians, SeasonalityStat, Statement, StatementPeriod } from '../lib/valuation';
+import type { AutoValuation, AutoValuationInput, AutoValues, MarketMedians, ValuationOverrides, SeasonalityStat, Statement, StatementPeriod } from '../lib/valuation';
 
 export type ValuationSectorBeta = {
   id: string;
@@ -274,4 +274,41 @@ export function saveInterimStatement(
   line: { year: number; period: 'T1' | 'S1' | 'M9'; revenue?: number | null; operating_income?: number | null; net_income?: number | null; source?: string | null }
 ) {
   return send<unknown>(`/valuation/admin/${encodeURIComponent(symbol)}/interim`, 'PUT', line);
+}
+
+// ---------------------------------------------------------------------------
+// Valorisation selon la formule : verdict, scénarios, hypothèses personnelles
+// ---------------------------------------------------------------------------
+
+export type Verdict = 'under' | 'fair' | 'over';
+export type ValuationSummary = {
+  available: boolean;
+  access: 'verdict' | 'scenarios' | 'editable';
+  verdict: Verdict | null;
+  reliability?: 'HAUTE' | 'MOYENNE' | 'FAIBLE';
+  computedAt?: string;
+  /** À partir de la formule Investisseur */
+  value?: number | null;
+  upside?: number | null;
+};
+export type ValuationBoardRow = { symbol: string; value: number | null; upside: number | null; verdict: Verdict | null; reliability: string; computedAt: string };
+export type MyValuation = { overrides: ValuationOverrides; updatedAt: string };
+export type Workbench = Pick<AutoSheet, 'stock' | 'context' | 'input'> & { editable: boolean; mine: MyValuation | null };
+
+export const VERDICT_LABEL: Record<Verdict, string> = {
+  under: 'Sous-évaluée selon le modèle',
+  fair: 'Proche de sa valeur estimée',
+  over: 'Surévaluée selon le modèle'
+};
+export const VERDICT_STYLE: Record<Verdict, string> = {
+  under: 'bg-emerald-50 text-emerald-800', fair: 'bg-slate-100 text-slate-700', over: 'bg-orange-50 text-orange-800'
+};
+
+export const fetchValuationSummary = (symbol: string) => get<ValuationSummary>(`/valuation/${encodeURIComponent(symbol)}/summary`);
+export const fetchValuationBoard = () => get<{ allowed: boolean; rows: ValuationBoardRow[] }>('/valuation/board');
+export const fetchWorkbench = (symbol: string) => get<Workbench>(`/valuation/${encodeURIComponent(symbol)}/workbench`);
+export const saveMyValuation = (symbol: string, o: ValuationOverrides) => send<MyValuation>(`/valuation/${encodeURIComponent(symbol)}/mine`, 'PUT', o);
+export async function deleteMyValuation(symbol: string): Promise<void> {
+  const r = await authFetch(`${API_BASE_URL}/valuation/${encodeURIComponent(symbol)}/mine`, { method: 'DELETE' });
+  if (!r.ok) throw new Error('Vos hypothèses n’ont pas pu être effacées.');
 }

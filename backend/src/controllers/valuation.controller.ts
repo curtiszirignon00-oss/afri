@@ -18,7 +18,11 @@ import {
   upsertAssumptions
 } from '../services/valuation.service';
 import {
+  deleteUserValuation,
   getAutoValuationInputs,
+  getUserValuation,
+  getValuationBoard,
+  saveUserValuation,
   getLatestAutoRun,
   getPublishedSheet,
   getMarketMedians,
@@ -28,6 +32,7 @@ import {
   saveAutoRun,
   upsertInterimStatement
 } from '../services/valuationAuto.service';
+import { limitsFor } from '../services/entitlements.service';
 
 export const VALUATION_DISCLAIMER =
   'Analyse pedagogique et methodologique. Les valeurs presentees sont des fourchettes ' +
@@ -194,6 +199,91 @@ export async function getScore(req: AuthenticatedRequest, res: Response) {
   } catch (error) {
     log.error('valuation.getScore', error);
     return res.status(500).json({ success: false, message: 'Erreur lors du chargement de la note de valorisation.' });
+  }
+}
+
+/** Ce que la formule du lecteur ouvre sur la valorisation. */
+async function valuationAccess(user: AuthenticatedRequest['user']): Promise<'verdict' | 'scenarios' | 'editable'> {
+  const { valuation } = await limitsFor(user);
+  return valuation === 'verdict' && (await hasValuationAccess(user?.id)) ? 'scenarios' : valuation;
+}
+
+/** GET /api/valuation/:symbol/summary — verdict pour tous ; valeur et écart à partir d'Investisseur. */
+export async function getSummary(req: AuthenticatedRequest, res: Response) {
+  try {
+    const symbol = String(req.params.symbol).toUpperCase();
+    const [board, access] = await Promise.all([getValuationBoard(), valuationAccess(req.user)]);
+    const row = board.find((r) => r.symbol === symbol);
+    res.setHeader('Cache-Control', 'private, no-cache');
+    return res.json({
+      success: true,
+      data: row
+        ? {
+            available: row.verdict !== null, access, verdict: row.verdict, reliability: row.reliability, computedAt: row.computedAt,
+            ...(access === 'verdict' ? {} : { value: row.value, upside: row.upside })
+          }
+        : { available: false, access, verdict: null },
+      disclaimer: VALUATION_DISCLAIMER
+    });
+  } catch (error) {
+    log.error('valuation.getSummary', error);
+    return res.status(500).json({ success: false, message: 'Erreur lors du chargement de la valorisation.' });
+  }
+}
+
+/** GET /api/valuation/board — tous les titres, pour le comparateur et la liste de suivi (Pro). */
+export async function getBoard(req: AuthenticatedRequest, res: Response) {
+  try {
+    const limits = await limitsFor(req.user);
+    const allowed = limits.compareScoreAndValuation || limits.watchlistValuationColumn;
+    res.setHeader('Cache-Control', 'private, no-cache');
+    return res.json({ success: true, data: { allowed, rows: allowed ? await getValuationBoard() : [] }, disclaimer: VALUATION_DISCLAIMER });
+  } catch (error) {
+    log.error('valuation.getBoard', error);
+    return res.status(500).json({ success: false, message: 'Erreur lors du chargement des valorisations.' });
+  }
+}
+
+/** GET /api/valuation/:symbol/workbench — données du moteur, pour les trois scénarios (Investisseur). */
+export async function getWorkbench(req: AuthenticatedRequest, res: Response) {
+  try {
+    const [inputs, access, mine] = await Promise.all([
+      getAutoValuationInputs(req.params.symbol),
+      valuationAccess(req.user),
+      getUserValuation(req.user!.id, req.params.symbol)
+    ]);
+    if (!inputs) return res.status(404).json({ success: false, message: `Action ${req.params.symbol} introuvable.` });
+    return res.json({
+      success: true,
+      data: { stock: inputs.stock, context: inputs.context, input: inputs.input, editable: access === 'editable', mine: access === 'editable' ? mine : null },
+      disclaimer: VALUATION_DISCLAIMER
+    });
+  } catch (error) {
+    log.error('valuation.getWorkbench', error);
+    return res.status(500).json({ success: false, message: 'Erreur lors du chargement de la valorisation.' });
+  }
+}
+
+/** PUT /api/valuation/:symbol/mine — Pro. Hypothèses personnelles de l'abonné. */
+export async function putMine(req: AuthenticatedRequest, res: Response) {
+  try {
+    const saved = await saveUserValuation(req.user!.id, req.params.symbol, req.body);
+    if (!saved) return res.status(404).json({ success: false, message: `Action ${req.params.symbol} introuvable.` });
+    return res.json({ success: true, data: saved });
+  } catch (error) {
+    log.error('valuation.putMine', error);
+    return res.status(500).json({ success: false, message: 'Vos hypothèses n’ont pas pu être enregistrées.' });
+  }
+}
+
+/** DELETE /api/valuation/:symbol/mine — retour aux hypothèses d'AfriBourse. */
+export async function deleteMine(req: AuthenticatedRequest, res: Response) {
+  try {
+    await deleteUserValuation(req.user!.id, req.params.symbol);
+    return res.json({ success: true, data: null });
+  } catch (error) {
+    log.error('valuation.deleteMine', error);
+    return res.status(500).json({ success: false, message: 'Vos hypothèses n’ont pas pu être effacées.' });
   }
 }
 

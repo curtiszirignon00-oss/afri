@@ -20,7 +20,7 @@ export default function SurveyPopup() {
     const surveyDone = !!status?.survey_completed && !skippedLongAgo;
 
     // Don't show on the onboarding/survey/first-trade pages, or if already done
-    if (!isLoggedIn || isLoading || dismissed || surveyDone || pathname.startsWith('/onboarding') || pathname.startsWith('/survey') || pathname.startsWith('/premier-trade') || pathname.startsWith('/bienvenue')) {
+    if (!isLoggedIn || isLoading || dismissed || surveyDone || pathname.startsWith('/onboarding') || pathname.startsWith('/survey') || pathname.startsWith('/premier-trade') || pathname.startsWith('/bienvenue') || pathname.startsWith('/checkout')) {
         return null;
     }
 

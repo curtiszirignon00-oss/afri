@@ -1,4 +1,6 @@
 // Configuration centralisée de l'API
+import { asPlanRefusal, openUpgrade } from '../lib/planGate';
+
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 // Token JWT en mémoire — fallback pour Safari iOS qui bloque les cookies cross-site
@@ -101,6 +103,12 @@ export async function authFetch(url: string, options: RequestInit = {}): Promise
 
   // Si 403 CSRF, renouveler le token et retenter une seule fois
   if (res.status === 403 && isMutation) {
+    // Fonction réservée à une formule : fenêtre d'abonnement, inutile de réessayer
+    const refusal = asPlanRefusal(await res.clone().json().catch(() => null));
+    if (refusal) {
+      openUpgrade(refusal);
+      return res;
+    }
     csrfToken = null;
     await fetchCsrfToken();
     return fetch(url, { ...options, credentials: 'include', headers: buildHeaders() });

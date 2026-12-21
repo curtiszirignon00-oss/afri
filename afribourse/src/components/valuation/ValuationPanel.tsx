@@ -17,17 +17,14 @@ const SCENARIO_TABS: { id: ScenarioId; label: string }[] = [
   { id: 'optimistic', label: 'Optimiste' }
 ];
 
-import { PREMIUM_TIERS } from './access';
-
 /**
  * Onglet valorisation fondamentale. Réservé aux abonnés : accessible par lien
  * direct, sans entrée de navigation pour l'instant.
  */
 export default function ValuationPanel({ symbol }: { symbol: string }) {
   const { userProfile } = useAuth();
-  const tier = userProfile?.subscriptionTier ?? 'free';
-  const hasAccess = PREMIUM_TIERS.includes(tier);
   const isAdmin = userProfile?.role === 'admin';
+  const hasAccess = isAdmin;
 
   const valuation = useValuation(hasAccess ? symbol : '');
   const [showProjection, setShowProjection] = useState(false);

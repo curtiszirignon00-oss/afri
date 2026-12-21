@@ -39,6 +39,7 @@ import WhatsAppGroupCTA from './components/WhatsAppGroupCTA';
 // Fenêtres globales : rarement affichées, donc chargées à part (hors fichier de démarrage)
 const WelcomePopup = lazy(() => import('./components/WelcomePopup'));
 const CertificatePopup = lazy(() => import('./components/certificate/CertificatePopup'));
+const UpgradeDialogHost = lazy(() => import('./components/plan/UpgradeDialog'));
 const SessionExpiredModal = lazy(() => import('./components/ui/SessionExpiredModal').then(m => ({ default: m.SessionExpiredModal })));
 
 // Time Machine — Apprentissage guidé historique
@@ -55,6 +56,7 @@ const ValuationPage = lazy(() => import('./pages/ValuationPage'));
 const ValuationSheetPage = lazy(() => import('./pages/ValuationSheetPage'));
 const GRankingPage = lazy(() => import('./pages/GRankingPage'));
 const RealPortfolioPage = lazy(() => import('./pages/RealPortfolioPage'));
+const SimulatedPortfoliosPage = lazy(() => import('./pages/SimulatedPortfoliosPage'));
 const RealPortfolioImportPage = lazy(() => import('./pages/RealPortfolioImportPage'));
 const UniWaxDashboardPage = lazy(() => import('./pages/UniWaxDashboardPage'));
 const NewsPage = lazy(() => import('./components/NewsPage'));
@@ -66,7 +68,9 @@ const ContactPage = lazy(() => import('./components/ContactPage'));
 const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const HelpCenterPage = lazy(() => import('./components/HelpCenterPage'));
-const PremiumWaitlistPage = lazy(() => import('./pages/PremiumWaitlistPage'));
+const SubscriptionsPage = lazy(() => import('./pages/SubscriptionsPage'));
+const MySubscriptionPage = lazy(() => import('./pages/MySubscriptionPage'));
+const TermsOfSalePage = lazy(() => import('./pages/TermsOfSalePage'));
 const CheckoutPage = lazy(() => import('./components/CheckoutPage'));
 const DashboardPage = lazy(() => import('./components/DashboardPage'));
 const TransactionsPage = lazy(() => import('./components/TransactionsPage'));
@@ -93,7 +97,6 @@ const InstallmentPayPage = lazy(() => import('./pages/InstallmentPayPage'));
 const PaymentReturnPage = lazy(() => import('./pages/PaymentReturnPage'));
 const CohortCheckoutPage = lazy(() => import('./pages/CohortCheckoutPage'));
 const CertificatePage = lazy(() => import('./pages/CertificatePage'));
-const FormationPremiumPage = lazy(() => import('./pages/FormationPremiumPage'));
 const ParcoursPage = lazy(() => import('./pages/ParcoursPage'));
 const WebinarPage = lazy(() => import('./pages/WebinarPage'));
 // Page webinaires retirée de la navigation (déc. 2026) : seul le lien direct /webinaires-eco l'ouvre
@@ -220,6 +223,11 @@ function Layout() {
         <Suspense fallback={null}><SessionExpiredModal /></Suspense>
       </SilentErrorBoundary>
 
+      {/* Action réservée à une formule d'abonnement */}
+      <SilentErrorBoundary name="UpgradeDialog">
+        <Suspense fallback={null}><UpgradeDialogHost /></Suspense>
+      </SilentErrorBoundary>
+
       {/* Onboarding guidé nouveaux utilisateurs — global, persistant entre les pages */}
       <SilentErrorBoundary name="OnboardingChecklist">
         <Suspense fallback={null}>
@@ -314,7 +322,8 @@ function Layout() {
           <Route path="/parcours/cohorte-juillet" element={<CohortCheckoutPage />} />
           <Route path="/echelonner/:token" element={<InstallmentPayPage />} />
           <Route path="/paiement/retour" element={<PaymentReturnPage />} />
-          <Route path="/formation" element={<FormationPremiumPage />} />
+          {/* Formation Complète retirée le 20/12/2026 : les anciens liens mènent à l'Académie */}
+          <Route path="/formation/*" element={<Navigate to="/learn" replace />} />
           <Route path="/certificat/:uuid" element={<CertificatePage />} />
 
           {/* Time Machine — Apprentissage guidé historique */}
@@ -327,8 +336,9 @@ function Layout() {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/help" element={<HelpCenterPage />} />
-          {/* Abonnement Premium indisponible pour le moment → liste d'attente */}
-          <Route path="/subscriptions" element={<PremiumWaitlistPage />} />
+          <Route path="/subscriptions" element={<SubscriptionsPage />} />
+          <Route path="/conditions-de-vente" element={<TermsOfSalePage />} />
+          <Route path="/mon-abonnement" element={<ProtectedRoute requireOnboarding={false}><MySubscriptionPage /></ProtectedRoute>} />
           <Route path="/essai-gratuit" element={<TrialClaimPage />} />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/communities" element={<CommunitiesPage />} />
@@ -385,11 +395,11 @@ function Layout() {
           {/* URL publique lisible /u/:username — Passeport Investisseur */}
           <Route path="/u/:username" element={<ProfilePage />} />
 
-          {/* Checkout - Protégé avec vérification onboarding */}
+          {/* Paiement d'une formule : connexion requise, questionnaire d'accueil non */}
           <Route
             path="/checkout"
             element={
-              <ProtectedRoute requireOnboarding={true}>
+              <ProtectedRoute requireOnboarding={false}>
                 <CheckoutPage />
               </ProtectedRoute>
             }
@@ -428,6 +438,11 @@ function Layout() {
               </ProtectedRoute>
             }
           />
+
+          {/* Portefeuilles simulés : liste, puis un portefeuille */}
+          {['/portefeuilles', '/portefeuilles/:id'].map((path) => (
+            <Route key={path} path={path} element={<ProtectedRoute requireOnboarding={false}><SimulatedPortfoliosPage /></ProtectedRoute>} />
+          ))}
 
           {/* Portefeuille réel importé - Protégé (surface distincte du dashboard de simulation) */}
           <Route
@@ -584,6 +599,11 @@ function Layout() {
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-brand-400 mb-4">Informations</h4>
                 <ul className="space-y-2 text-sm">
                   <li>
+                    <Link to="/subscriptions" className="text-white/70 hover:text-brand-400 transition-colors">
+                      Formules et prix
+                    </Link>
+                  </li>
+                  <li>
                     <Link to="/about" className="text-white/70 hover:text-brand-400 transition-colors">
                       À propos
                     </Link>
@@ -596,6 +616,11 @@ function Layout() {
                   <li>
                     <Link to="/privacy" className="text-white/70 hover:text-brand-400 transition-colors">
                       Confidentialité
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/conditions-de-vente" className="text-white/70 hover:text-brand-400 transition-colors">
+                      Conditions de vente
                     </Link>
                   </li>
                   <li>

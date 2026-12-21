@@ -142,7 +142,7 @@ export function useSimbaChat({ kind, contextKey, welcome, enabled, extraBody, fe
 
     if (result.failure === 'paywall') {
       setPaywallHit(true);
-      patchLast((m) => ({ ...m, text: '', paywallHit: true, streaming: false }));
+      patchLast((m) => ({ ...m, text: result.message ?? '', paywallHit: true, streaming: false }));
     } else if (result.failure) {
       const fallback = FAILURE_TEXT[result.failure];
       patchLast((m) => ({ ...m, text: m.text || fallback, streaming: false }));

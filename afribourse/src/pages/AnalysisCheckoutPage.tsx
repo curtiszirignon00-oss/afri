@@ -5,6 +5,7 @@ import { CheckCircle, Loader2, AlertCircle, ArrowLeft, Flame } from 'lucide-reac
 import { API_BASE_URL, authFetch } from '../config/api';
 import { useAuth } from '../contexts/AuthContext';
 import { usePawaPayment, getCorrespondent, getAvailableCountries, getCurrency } from '../hooks/usePawaPayment';
+import PaymentApprovalSteps from '../components/payment/PaymentApprovalSteps';
 import { analytics } from '../services/analytics';
 import { formatCountdown } from '../utils/promo';
 import {
@@ -43,7 +44,7 @@ export default function AnalysisCheckoutPage() {
   const [payDialCode, setPayDialCode] = useState('+225');
   const [payPhone, setPayPhone] = useState('');
 
-  const { status: payStatus, errorMessage: payError, initiate, reset } = usePawaPayment(() => {
+  const { status: payStatus, errorMessage: payError, approval, initiate, reset } = usePawaPayment(() => {
     analytics.trackAction('analyses_payment_success', PACK_NAME, { amount: price });
   });
 
@@ -315,11 +316,7 @@ export default function AnalysisCheckoutPage() {
               )}
 
               {payStatus === 'pending' && (
-                <div className="text-center py-4 space-y-3">
-                  <Loader2 className="w-10 h-10 text-navy-700 animate-spin mx-auto" />
-                  <p className="font-bold text-navy-900">Vérifiez votre téléphone</p>
-                  <p className="text-sm text-slate-600">Entrez votre PIN Mobile Money pour confirmer {formatPrice(price)}</p>
-                </div>
+                <PaymentApprovalSteps approval={approval} amount={formatPrice(price)} />
               )}
 
               {payStatus === 'failed' && (

@@ -5,7 +5,10 @@ import type { PriceAlert } from '../types';
 
 export type AlertMetric =
   | 'price' | 'change_pct' | 'volume' | 'volume_ratio' | 'simba' | 'rsi14'
-  | 'ma50' | 'ma200' | 'per' | 'dividend_yield' | 'high52' | 'low52';
+  | 'ma50' | 'ma200' | 'per' | 'dividend_yield' | 'high52' | 'low52' | 'simba_change' | 'results';
+
+/** Critères de la formule Pro */
+export const PRO_METRICS: readonly AlertMetric[] = ['simba', 'simba_change', 'results'];
 export type AlertOp = 'gte' | 'lte';
 export interface AlertCondition { metric: AlertMetric; op: AlertOp; value?: number | null }
 export type AlertCombine = 'all' | 'any';
@@ -34,6 +37,8 @@ export const METRIC_META: Record<AlertMetric, MetricMeta> = {
   high52: { label: 'Nouveau plus haut sur 52 semaines', short: 'Nouveau plus haut 52 sem.', unit: '', needsValue: false, ops: ['gte'], group: 'Cours et séance', help: 'Le cours dépasse le plus haut de l’année écoulée.' },
   low52: { label: 'Nouveau plus bas sur 52 semaines', short: 'Nouveau plus bas 52 sem.', unit: '', needsValue: false, ops: ['lte'], group: 'Cours et séance', help: 'Le cours passe sous le plus bas de l’année écoulée.' },
   simba: { label: 'Score SIMBA', short: 'Score SIMBA', unit: '/100', needsValue: true, ops: ['gte', 'lte'], group: 'Score et fondamentaux', help: 'Note de confiance de 0 à 100 (fondamentaux, valorisation, derniers résultats, tendance), mise à jour chaque jour.', step: 5, min: 0, max: 100 },
+  simba_change: { label: 'Variation du Score SIMBA', short: 'Changement du Score SIMBA', unit: 'points', needsValue: true, ops: ['gte', 'lte'], group: 'Score et fondamentaux', help: 'Comparé au relevé hebdomadaire précédent. Une variation d’au moins 5 points est notable.', step: 1, min: 1, max: 50 },
+  results: { label: 'Publication de résultats', short: 'Publication de résultats', unit: '', needsValue: false, ops: ['gte'], group: 'Score et fondamentaux', help: 'Dès qu’un rapport trimestriel, semestriel ou annuel est déposé sur brvm.org. Relevé deux fois par jour ouvré.' },
   per: { label: 'PER', short: 'PER', unit: '', needsValue: true, ops: ['gte', 'lte'], group: 'Score et fondamentaux', help: 'Cours ÷ bénéfice par action du dernier exercice. Plus il est bas, moins l’action est chère par rapport à ses bénéfices.', step: 0.5, min: 0 },
   dividend_yield: { label: 'Rendement du dividende', short: 'Rendement', unit: '%', needsValue: true, ops: ['gte', 'lte'], group: 'Score et fondamentaux', help: 'Dernier dividende ÷ cours du jour.', step: 0.5, min: 0, max: 100 },
   rsi14: { label: 'RSI 14', short: 'RSI 14', unit: '', needsValue: true, ops: ['gte', 'lte'], group: 'Technique', help: 'Force des hausses récentes de 0 à 100 : au-dessus de 70 le titre a beaucoup monté, sous 30 il a beaucoup baissé.', step: 1, min: 0, max: 100 },
@@ -42,7 +47,7 @@ export const METRIC_META: Record<AlertMetric, MetricMeta> = {
 };
 
 export const METRIC_ORDER: AlertMetric[] = [
-  'price', 'change_pct', 'volume', 'volume_ratio', 'high52', 'low52', 'simba', 'per', 'dividend_yield', 'rsi14', 'ma50', 'ma200',
+  'price', 'change_pct', 'volume', 'volume_ratio', 'high52', 'low52', 'simba', 'simba_change', 'results', 'per', 'dividend_yield', 'rsi14', 'ma50', 'ma200',
 ];
 export const MAX_CONDITIONS = 5;
 
@@ -65,6 +70,7 @@ export function currentValue(metric: AlertMetric, s: AlertSnapshot): number | nu
   switch (metric) {
     case 'price': case 'ma50': case 'ma200': case 'high52': case 'low52': return s.price;
     case 'volume_ratio': return s.volume != null && s.avgVolume20 ? s.volume / s.avgVolume20 : null;
+    case 'simba_change': case 'results': return null; // connus du serveur seulement
     default: return s[metric];
   }
 }
@@ -102,6 +108,8 @@ export function fmtMetric(metric: AlertMetric, v: number | null | undefined): st
     case 'volume': return `${nf(v)} titres`;
     case 'volume_ratio': return `${nf(v, 1)} ×`;
     case 'simba': return `${nf(v)}/100`;
+    case 'simba_change': return `${nf(v)} points`;
+    case 'results': return '—';
     case 'dividend_yield': return `${nf(v, 2)} %`;
     case 'per': return nf(v, 1);
     case 'rsi14': return nf(v, 0);
@@ -112,6 +120,7 @@ export function describeCondition(c: AlertCondition): string {
   const m = METRIC_META[c.metric];
   if (c.metric === 'ma50' || c.metric === 'ma200') return `Cours ${c.op === 'gte' ? 'au-dessus' : 'en dessous'} de la ${m.label.toLowerCase()}`;
   if (!m.needsValue) return m.label;
+  if (c.metric === 'simba_change') return `Score SIMBA en ${c.op === 'gte' ? 'hausse' : 'baisse'} d’au moins ${nf(c.value ?? 0, 1)} points`;
   const v = c.metric === 'volume_ratio' ? `${nf(c.value ?? 0, 1)} fois la moyenne` : fmtMetric(c.metric, c.value ?? 0);
   return `${m.label} ${c.op === 'gte' ? '≥' : '≤'} ${v}`;
 }
@@ -136,6 +145,7 @@ export function suggestValue(metric: AlertMetric, op: AlertOp, s: AlertSnapshot)
     case 'volume': return s.avgVolume20 ? Math.round(s.avgVolume20 * 3 / 100) * 100 || 100 : 1000;
     case 'volume_ratio': return 3;
     case 'simba': return op === 'gte' ? 70 : 40;
+    case 'simba_change': return 5;
     case 'rsi14': return op === 'gte' ? 70 : 30;
     case 'per': return op === 'lte' ? 8 : 15;
     case 'dividend_yield': return op === 'gte' ? 7 : 3;

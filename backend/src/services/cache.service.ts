@@ -144,8 +144,8 @@ export async function cacheDelete(key: string): Promise<void> {
 }
 
 /** Courbe de valeur du portefeuille (GET /api/portfolios/my/history), par portefeuille. */
-export const portfolioHistoryCacheKey = (userId: string, walletType?: string) =>
-  `portfolio:history:${userId}:${walletType === 'CONCOURS' ? 'CONCOURS' : 'SANDBOX'}`;
+export const portfolioHistoryCacheKey = (userId: string, walletType?: string, portfolioId?: string | null) =>
+  `portfolio:history:${userId}:${portfolioId || (walletType === 'CONCOURS' ? 'CONCOURS' : 'SANDBOX')}`;
 
 /**
  * Vide la courbe en cache des deux portefeuilles de l'utilisateur. À appeler par tout ce qui

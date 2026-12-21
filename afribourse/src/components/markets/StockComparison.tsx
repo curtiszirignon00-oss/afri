@@ -6,10 +6,15 @@
 // Les ratios et l'évolution fondamentale viennent des comptes publiés (5 derniers exercices).
 import { Fragment, useState, useRef, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { X, Plus, Search, Trophy, Table2, LineChart as LineIcon, Radar as RadarIcon } from 'lucide-react';
 import ComparisonOverview from './ComparisonOverview';
 import { fetchAnnualFinancials } from '../../services/stockApi';
+import { fetchGScoreBoard } from '../../services/gscoreApi';
+import { fetchValuationBoard, VERDICT_LABEL } from '../../services/valuationApi';
+import { usePlan } from '../../hooks/usePlan';
+import { openComparisonUpgrade } from '../../hooks/useComparisonLimit';
+import PlanLock from '../plan/PlanLock';
 import { buildProfile, pillarScores, type FundamentalProfile } from '../../utils/comparisonFundamentals';
 import ShareButton from './ShareButton';
 import ComparisonChart, { COMPARISON_COLORS } from './ComparisonChart';
@@ -92,6 +97,15 @@ export default function StockComparison({ stocks, allStocks, onRemove, onAdd, on
         return () => document.removeEventListener('mousedown', outside);
     }, []);
 
+    // Scores et valorisations côte à côte : formule Pro (le serveur n'envoie rien sinon)
+    const { limits } = usePlan();
+    const proRows = Boolean(limits?.compareScoreAndValuation);
+    const { data: board } = useQuery({ queryKey: ['gscore-board'], queryFn: fetchGScoreBoard, staleTime: 15 * 60 * 1000, enabled: proRows });
+    const { data: valuations } = useQuery({ queryKey: ['valuation-board'], queryFn: fetchValuationBoard, staleTime: 10 * 60 * 1000, enabled: proRows });
+    const scoreOf = (s: Stock) => board?.rows.find(r => r.symbol === s.symbol);
+    const valuationOf = (s: Stock) => valuations?.rows.find(r => r.symbol === s.symbol);
+    const fmt0 = (v: number | null) => (v === null ? '—' : String(Math.round(v)));
+
     const f0 = (s: Stock) => s.fundamentals?.[0];
     const sr = (s: Stock) => series?.[s.symbol];
 
@@ -127,8 +141,28 @@ export default function StockComparison({ stocks, allStocks, onRemove, onAdd, on
     const lastYears = Array.from(new Set(profiles.map(p => p.lastYear).filter((y): y is number => y !== null)));
     const lastSpan = lastYears.length === 1 ? ` (${lastYears[0] - 1} → ${lastYears[0]})` : '';
 
-    const MARKET_SECTIONS = new Set(['Marché', 'Ratios de valorisation']);
+    const MARKET_SECTIONS = new Set(['Marché', 'Ratios de valorisation', 'Score SIMBA', 'Valeur estimée, scénario de base']);
     const SECTIONS: Section[] = [
+        ...(proRows ? [{
+            title: 'Score SIMBA',
+            metrics: [
+                { label: 'Note globale', hint: 'Sur 100, face à 3 ans de marché', value: (s: Stock) => scoreOf(s)?.note ?? null, format: fmt0, better: 'high' as const },
+                { label: 'Fondamentaux', value: (s: Stock) => scoreOf(s)?.components?.fondamentaux.percentile ?? null, format: fmt0, better: 'high' as const },
+                { label: 'Valorisation', value: (s: Stock) => scoreOf(s)?.components?.valorisation.percentile ?? null, format: fmt0, better: 'high' as const },
+                { label: 'Derniers résultats', value: (s: Stock) => scoreOf(s)?.components?.resultats.percentile ?? null, format: fmt0, better: 'high' as const },
+                { label: 'Tendance 6 mois', value: (s: Stock) => scoreOf(s)?.components?.tendance.percentile ?? null, format: fmt0, better: 'high' as const },
+            ],
+        }, {
+            title: 'Valeur estimée, scénario de base',
+            metrics: [
+                { label: 'Valeur par action', hint: 'Résultat d’un modèle, pas un cours cible', value: (s: Stock) => valuationOf(s)?.value ?? null, format: fmtInt },
+                { label: 'Écart au cours', value: (s: Stock) => { const u = valuationOf(s)?.upside; return u == null ? null : u * 100; }, format: (v: number | null) => fmtPct(v), tone: true },
+                {
+                    label: 'Lecture', value: () => null, format: () => '',
+                    render: (s: Stock) => { const v = valuationOf(s)?.verdict; return <span className="text-xs text-slate-600">{v ? VERDICT_LABEL[v] : '—'}</span>; },
+                },
+            ],
+        }] : []),
         {
             title: 'Marché',
             metrics: [
@@ -231,8 +265,7 @@ export default function StockComparison({ stocks, allStocks, onRemove, onAdd, on
         <div ref={dropdownRef} className="relative">
             <button
                 type="button"
-                onClick={() => canAddMore && setShowAdd(v => !v)}
-                disabled={!canAddMore}
+                onClick={() => (canAddMore ? setShowAdd(v => !v) : openComparisonUpgrade(comparisonLimit))}
                 aria-expanded={showAdd}
                 title={!canAddMore ? `Limite de ${comparisonLimit} actions atteinte` : 'Ajouter une action'}
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-navy-700 ring-1 ring-navy-700/15 hover:ring-navy-700/40 disabled:text-slate-400 disabled:ring-slate-200 disabled:cursor-not-allowed transition cursor-pointer"
@@ -385,6 +418,11 @@ export default function StockComparison({ stocks, allStocks, onRemove, onAdd, on
                                         </tbody>
                                     </table>
                                 </div>
+                                {limits && !proRows && (
+                                    <PlanLock feature="compare.scores" requiredPlan="pro" title="Comparez aussi les scores et les valorisations" className="mt-5">
+                                        Le Score SIMBA, ses quatre composantes et la valeur estimée de chaque titre, côte à côte.
+                                    </PlanLock>
+                                )}
                                 <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-500">
                                     <Trophy className="w-3.5 h-3.5 text-brand-600" aria-hidden="true" />
                                     Meilleure valeur de la ligne (PER, P/B et endettement : la plus basse). Données des comptes publiés, montants en milliards de FCFA. Un indicateur seul ne suffit pas à décider : regardez l'ensemble.

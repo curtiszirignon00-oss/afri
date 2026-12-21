@@ -1,3 +1,4 @@
+import { asPlanRefusal } from '../lib/planGate';
 import React, { createContext, useContext, useReducer, useCallback, useEffect } from 'react';
 import { apiClient } from '../lib/api-client';
 import { analytics } from '../services/analytics';
@@ -290,7 +291,8 @@ export function TimeMachineProvider({ children }: { children: React.ReactNode })
       });
       return data.session.id;
     } catch (err: any) {
-      const msg = err.response?.data?.error || 'Impossible de démarrer la session.';
+      // Formule insuffisante : la fenêtre d'abonnement explique déjà tout
+      const msg = asPlanRefusal(err.response?.data) ? null : err.response?.data?.error || 'Impossible de démarrer la session.';
       dispatch({ type: 'SET_ERROR', payload: msg });
       throw err;
     } finally {

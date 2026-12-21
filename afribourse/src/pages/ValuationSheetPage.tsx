@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { AUTO_PROFILE_LABELS } from '../lib/valuation';
 import { fetchPublishedSheet } from '../services/valuationApi';
 import AutoValuationSheet from '../components/valuation/AutoValuationSheet';
-import { hasValuationAccess } from '../components/valuation/access';
+import { useValuationSummary } from '../components/valuation/ValuationVerdict';
 import InfoTip from '../components/ui/InfoTip';
 
 /**
@@ -17,7 +17,8 @@ export default function ValuationSheetPage() {
   const { symbol = '' } = useParams<{ symbol: string }>();
   const ticker = symbol.toUpperCase();
   const { userProfile } = useAuth();
-  const allowed = hasValuationAccess(userProfile);
+  const { data: summary, isLoading: checking } = useValuationSummary(ticker);
+  const allowed = Boolean(summary && summary.access !== 'verdict');
 
   const { data: sheet, isLoading, error } = useQuery({
     queryKey: ['valuation-sheet', ticker],
@@ -31,6 +32,10 @@ export default function ValuationSheetPage() {
       <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Retour à {ticker}
     </Link>
   );
+
+  if (checking) {
+    return <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Chargement"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
+  }
 
   if (!allowed) {
     return (

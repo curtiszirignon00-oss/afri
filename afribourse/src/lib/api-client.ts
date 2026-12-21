@@ -2,6 +2,7 @@
 import axios from 'axios';
 import { fetchCsrfToken, getCsrfToken, invalidateCsrfToken, getAuthToken, setAuthToken, getRefreshToken, setRefreshToken } from '../config/api';
 import { RateLimitError } from './errors';
+import { asPlanRefusal, openUpgrade } from './planGate';
 
 function get429RetryDelay(headers: Record<string, string> | undefined): number {
   const raw = headers?.['retry-after'];
@@ -68,6 +69,13 @@ apiClient.interceptors.response.use(
     const status = error.response?.status;
     const originalConfig = error.config;
 
+    // ── Fonction réservée à une formule : fenêtre d'abonnement, inutile de réessayer ──
+    const refusal = status === 403 ? asPlanRefusal(error.response?.data) : null;
+    if (refusal) {
+      if (MUTATION_METHODS.includes(originalConfig?.method?.toLowerCase() ?? '')) openUpgrade(refusal);
+      return Promise.reject(error);
+    }
+
     // ── CSRF expiré (403) — renouvelle et retente une fois ───────────────────
     if (status === 403 && !originalConfig?._csrfRetried) {
       const method = originalConfig?.method?.toLowerCase();
@@ -116,7 +124,7 @@ apiClient.interceptors.response.use(
           setAuthToken(null);
           setRefreshToken(null);
           const PUBLIC_PATHS = ['/', '/markets', '/indices', '/stock', '/news', '/learn',
-            '/glossary', '/about', '/contact', '/privacy', '/help', '/subscriptions',
+            '/glossary', '/about', '/contact', '/privacy', '/help', '/subscriptions', '/conditions-de-vente',
             '/community', '/communities', '/classement', '/login', '/signup',
             '/webinaires', '/webinaires-eco', '/webinaires-presentiel', '/pay',
             '/parcours', '/formation', '/echelonner', '/paiement', '/certificat',
@@ -125,7 +133,7 @@ apiClient.interceptors.response.use(
           const currentPath = window.location.pathname;
           const isPublic = currentPath.startsWith('/webinaires') || currentPath.startsWith('/parcours')
             || PUBLIC_PATHS.some(p => currentPath === p || currentPath.startsWith(p + '/'));
-          if (!isPublic) window.location.href = '/login';
+          if (!isPublic) window.location.href = `/login?redirect=${encodeURIComponent(currentPath + window.location.search)}`;
         } finally {
           isRefreshing = false;
         }

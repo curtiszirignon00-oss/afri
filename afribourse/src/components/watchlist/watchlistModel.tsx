@@ -7,6 +7,7 @@ import type { Stock, WatchlistFlag, WatchlistItemEnriched } from '../../hooks/us
 import type { ScreenerSeries } from '../markets/screenerUtils';
 import { capOf, fmt1, fmtCap, fmtInt, fmtPct, peOf, sparkPath, toneStroke, toneText } from '../markets/screenerUtils';
 import { LEVEL_STYLE, type GScoreRow } from '../../services/gscoreApi';
+import { VERDICT_LABEL, type ValuationBoardRow } from '../../services/valuationApi';
 import type { AlertSnapshot } from '../../utils/alertRules';
 
 export interface WRow {
@@ -15,6 +16,8 @@ export interface WRow {
   stock?: Stock;
   series?: ScreenerSeries;
   g?: GScoreRow;
+  /** Formule Pro */
+  v?: ValuationBoardRow;
 }
 
 // ── Valeurs dérivées ─────────────────────────────────────────────────────────
@@ -33,7 +36,7 @@ export function chgAbsOf(r: WRow) {
 }
 export const volumeOf = (r: WRow) => num(r.item?.volume) ?? num(r.stock?.volume);
 const divOf = (r: WRow) => num((r.stock as (Stock & { dividend_yield?: number | null }) | undefined)?.dividend_yield)
-  ?? num(r.g?.components.fondamentaux.ratios.dividendYield) ?? num(r.stock?.fundamentals?.[0]?.dividend_yield);
+  ?? num(r.g?.ratios.dividendYield) ?? num(r.stock?.fundamentals?.[0]?.dividend_yield);
 const gapTo = (p: number | null, ref: number | null | undefined) => (p != null && ref ? (p / ref - 1) * 100 : null);
 export function rangePos(r: WRow): number | null {
   const p = priceOf(r), lo = num(r.series?.low52), hi = num(r.series?.high52);
@@ -56,7 +59,7 @@ export function snapshotOf(r: WRow): AlertSnapshot {
     rsi14: num(r.series?.rsi14),
     ma50: num(r.series?.ma50),
     ma200: num(r.series?.ma200),
-    per: r.stock ? peOf(r.stock) : num(r.g?.components.fondamentaux.ratios.pe),
+    per: r.stock ? peOf(r.stock) : num(r.g?.ratios.pe),
     dividend_yield: divOf(r),
     prevHigh52: num(r.series?.prevHigh52),
     prevLow52: num(r.series?.prevLow52),
@@ -75,7 +78,7 @@ export const flagHex = (f?: WatchlistFlag | null) => FLAGS.find(x => x.id === f)
 
 // ── Colonnes ─────────────────────────────────────────────────────────────────
 export type ColId =
-  | 'price' | 'chgAbs' | 'chgPct' | 'high' | 'low' | 'volume' | 'spark' | 'simba'
+  | 'price' | 'chgAbs' | 'chgPct' | 'high' | 'low' | 'volume' | 'spark' | 'simba' | 'value' | 'upside'
   | 'p1w' | 'p1m' | 'p3m' | 'p6m' | 'ytd' | 'p1y'
   | 'per' | 'div' | 'cap' | 'pbr' | 'roe'
   | 'rsi' | 'ma50' | 'ma200' | 'range52' | 'volRatio'
@@ -147,6 +150,10 @@ export const COLUMNS: ColDef[] = [
   { id: 'volume', label: 'Volume', group: 'Séance', help: 'Titres échangés pendant la séance. Un volume élevé confirme qu’il y a un vrai mouvement.', width: 88, sort: volumeOf, render: r => plainCell(fmtInt(volumeOf(r))) },
   { id: 'spark', label: 'Tendance', group: 'Séance', help: 'Mini-courbe des clôtures sur la période choisie.', width: 112, render: (r, ctx) => <Spark r={r} ctx={ctx} /> },
   { id: 'simba', label: 'Score SIMBA', group: 'Suivi', help: 'Note de confiance de 0 à 100 : fondamentaux, valorisation, derniers résultats et tendance, comparés à 3 ans de marché BRVM.', width: 120, sort: r => num(r.g?.note), render: r => <SimbaCell g={r.g} /> },
+  { id: 'value', label: 'Valeur estimée', group: 'Suivi', help: 'Valeur par action du scénario de base. Résultat d’un modèle, pas un cours cible. Formule Pro.', width: 112, sort: r => num(r.v?.value),
+    render: r => plainCell(fmtInt(r.v?.value ?? null)) },
+  { id: 'upside', label: 'Écart valeur', group: 'Suivi', help: 'Écart entre la valeur estimée et le cours : positif, le modèle juge l’action sous-évaluée. Formule Pro.', width: 108, sort: r => num(r.v?.upside),
+    render: r => r.v?.upside == null ? dash : <span title={r.v.verdict ? VERDICT_LABEL[r.v.verdict] : undefined}>{pctCell(r.v.upside * 100)}</span> },
   { id: 'p1w', label: '1 sem.', group: 'Performance', help: 'Performance sur une semaine.', width: 80, sort: spanPerf('p1w'), render: r => pctCell(spanPerf('p1w')(r)) },
   { id: 'p1m', label: '1 mois', group: 'Performance', help: 'Performance sur un mois.', width: 80, sort: spanPerf('p1m'), render: r => pctCell(spanPerf('p1m')(r)) },
   { id: 'p3m', label: '3 mois', group: 'Performance', help: 'Performance sur trois mois.', width: 80, sort: spanPerf('p3m'), render: r => pctCell(spanPerf('p3m')(r)) },
@@ -156,8 +163,8 @@ export const COLUMNS: ColDef[] = [
   { id: 'per', label: 'PER', group: 'Fondamentaux', help: 'Cours ÷ bénéfice par action du dernier exercice : combien d’années de bénéfices on paie.', width: 70, sort: r => snapshotOf(r).per, render: r => plainCell(fmt1(snapshotOf(r).per)) },
   { id: 'div', label: 'Rdt div.', group: 'Fondamentaux', help: 'Dernier dividende ÷ cours du jour.', width: 80, sort: divOf, render: r => plainCell(fmtPct(divOf(r), false)) },
   { id: 'cap', label: 'Capitalisation', group: 'Fondamentaux', help: 'Cours × nombre de titres, en milliards de FCFA.', width: 108, sort: r => (r.stock ? capOf(r.stock) : null) ?? num(r.item?.market_cap), render: r => plainCell(fmtCap((r.stock ? capOf(r.stock) : null) ?? num(r.item?.market_cap))) },
-  { id: 'pbr', label: 'PBR', group: 'Fondamentaux', help: 'Cours ÷ fonds propres par action : 1 = l’action vaut ses capitaux propres comptables.', width: 64, sort: r => num(r.g?.components.fondamentaux.ratios.pb), render: r => plainCell(fmt1(num(r.g?.components.fondamentaux.ratios.pb))) },
-  { id: 'roe', label: 'ROE', group: 'Fondamentaux', help: 'Bénéfice ÷ fonds propres : ce que l’entreprise gagne avec l’argent des actionnaires.', width: 72, sort: r => num(r.g?.components.fondamentaux.ratios.roe), render: r => plainCell(fmtPct(num(r.g?.components.fondamentaux.ratios.roe), false)) },
+  { id: 'pbr', label: 'PBR', group: 'Fondamentaux', help: 'Cours ÷ fonds propres par action : 1 = l’action vaut ses capitaux propres comptables.', width: 64, sort: r => num(r.g?.ratios.pb), render: r => plainCell(fmt1(num(r.g?.ratios.pb))) },
+  { id: 'roe', label: 'ROE', group: 'Fondamentaux', help: 'Bénéfice ÷ fonds propres : ce que l’entreprise gagne avec l’argent des actionnaires.', width: 72, sort: r => num(r.g?.ratios.roe), render: r => plainCell(fmtPct(num(r.g?.ratios.roe), false)) },
   { id: 'rsi', label: 'RSI 14', group: 'Technique', help: 'Force des hausses récentes, de 0 à 100. Au-dessus de 70 : le titre a beaucoup monté ; sous 30 : il a beaucoup baissé. Ce n’est pas un conseil d’achat ou de vente.', width: 72, sort: r => num(r.series?.rsi14),
     render: r => { const v = num(r.series?.rsi14); return v == null ? dash : <span className={`tabular-nums ${v >= 70 || v <= 30 ? 'font-bold text-navy-700' : 'text-navy-700'}`}>{Math.round(v)}</span>; } },
   { id: 'ma50', label: 'vs MM50', group: 'Technique', help: 'Écart entre le cours et sa moyenne des 50 dernières séances (tendance sur environ 2 mois et demi).', width: 84, sort: r => gapTo(priceOf(r), r.series?.ma50), render: r => pctCell(gapTo(priceOf(r), r.series?.ma50)) },

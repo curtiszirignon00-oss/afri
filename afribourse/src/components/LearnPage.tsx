@@ -26,8 +26,6 @@ import {
     FileText,
     ExternalLink,
     Library,
-    PieChart,
-    CandlestickChart,
     Layers,
     Landmark,
     History,
@@ -35,17 +33,12 @@ import {
     Lightbulb,
     ClipboardList,
     PartyPopper,
-    GraduationCap,
     Check,
     RotateCcw,
     type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-    isFormationPremiumModule, FORMATION_UNLOCK_TIERS, FORMATION_PRICE_LABEL,
-    FORMATION_FREE_COUNT, FORMATION_PREMIUM_COUNT, FORMATION_FREE_RANGE, FORMATION_PREMIUM_RANGE,
-} from '../config/formation';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, authFetch } from '../config/api';
 import { useCreatePost } from '../hooks/useSocial';
@@ -132,17 +125,13 @@ function ModuleContent({ module, onComplete }: {
 const CATEGORIES: { id: string; label: string; icon: LucideIcon }[] = [
     { id: 'all',          label: 'Tous les modules',      icon: Library },
     { id: 'brvm',         label: 'Connaissance BRVM',     icon: Landmark },
-    { id: 'fondamentale', label: 'Analyse fondamentale',  icon: PieChart },
-    { id: 'technique',    label: 'Analyse technique',     icon: CandlestickChart },
-    { id: 'portefeuille', label: 'Portefeuille',          icon: Layers },
+    { id: 'pratique',     label: 'Passer à l’action',     icon: Layers },
     { id: 'psychologie',  label: 'Psychologie',           icon: Brain },
 ];
 
 const CATEGORY_FILTERS: Record<string, number[]> = {
-    psychologie:  [0, 3, 8, 13],
-    fondamentale: [9, 10, 11, 14, 15, 16],
-    technique:    [12, 17, 19],
-    portefeuille: [7, 13, 18, 19],
+    psychologie:  [0, 3, 8],
+    pratique:     [6, 7],
     brvm:         [1, 2, 4, 5],
 };
 
@@ -196,7 +185,6 @@ export default function LearnPage() {
     const completingRef = useRef(false);
     const [quizPassingScore, setQuizPassingScore] = useState(70);
 
-    const [showModulePaywall, setShowModulePaywall] = useState(false);
     const [showCertificate, setShowCertificate] = useState(false);
     const [showCertPaywall, setShowCertPaywall] = useState(false);
 
@@ -211,8 +199,6 @@ export default function LearnPage() {
         navigate(m ? `/learn/${m.slug}` : '/learn');
     }, [navigate]);
 
-    const isPremiumModule = (orderIndex: number) => isFormationPremiumModule(orderIndex);
-    const userHasPremium = FORMATION_UNLOCK_TIERS.includes(userProfile?.subscriptionTier ?? '');
     const userHasInvestisseurPlus = ['investisseur-plus', 'premium', 'pro', 'max'].includes(userProfile?.subscriptionTier ?? '');
 
     const [readingProgress, setReadingProgress] = useState(0);
@@ -231,14 +217,6 @@ export default function LearnPage() {
     const isModuleCompleted = useCallback((moduleSlug: string): boolean => {
         return progress.some(p => p.module.slug === moduleSlug && p.is_completed);
     }, [progress]);
-
-    /** Module payant à acheter ? Source de vérité : le marquage `locked` du serveur, qui relit
-     *  l'abonnement réel en base (le profil côté navigateur peut différer : essai, admin…).
-     *  Repli sur le profil si le serveur ne renvoie pas encore ce champ. */
-    const needsPurchase = useCallback((module: LearningModule): boolean => {
-        if (!isPremiumModule(module.order_index ?? 0) || isModuleCompleted(module.slug)) return false;
-        return typeof module.locked === 'boolean' ? module.locked : !userHasPremium;
-    }, [isModuleCompleted, userHasPremium]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const isModuleUnlocked = useCallback((module: LearningModule): boolean => {
         if (!module.order_index || module.order_index <= 1) {
@@ -267,12 +245,6 @@ export default function LearnPage() {
         setQuizSlug(null);
         try {
             const response = await authFetch(`${API_BASE_URL}/learning-modules/${moduleSlug}/quiz`);
-            if (response.status === 403) {
-                // Module payant non débloqué (contrôle serveur)
-                setQuizQuestions([]);
-                setShowModulePaywall(true);
-                return;
-            }
             if (response.status === 404) {
                 // Pas de quiz pour ce module, pas d'erreur
                 setQuizQuestions([]);
@@ -306,7 +278,6 @@ export default function LearnPage() {
         const progressUrl = `${API_BASE_URL}/learning-modules/progress`;
 
         try {
-            // authFetch : le serveur ne renvoie le contenu des modules payants qu'aux acheteurs
             const allModulesPromise = authFetch(allModulesUrl).then(res => {
                 if (!res.ok) throw new Error(`Erreur ${res.status}: Impossible de charger les modules.`);
                 return res.json();
@@ -861,10 +832,9 @@ export default function LearnPage() {
         const prevModule = pos > 0 ? pathModules[pos - 1] : null;
         const nextModule = pos >= 0 && pos < pathModules.length - 1 ? pathModules[pos + 1] : null;
 
-        const mustBuy = needsPurchase(selectedModule);
-        const seqLocked = !mustBuy && !isCompleted && !isModuleUnlocked(selectedModule);
+        const seqLocked = !isCompleted && !isModuleUnlocked(selectedModule);
         const blockingModule = seqLocked ? getPreviousIncompleteModule(selectedModule) : null;
-        const canRead = !mustBuy && !seqLocked;
+        const canRead = !seqLocked;
         const num = String(selectedModule.order_index ?? 0).padStart(2, '0');
         const moduleUrl = `${SITE_URL}/learn/${selectedModule.slug}`;
         const bestScore = moduleProgress?.quiz_score;
@@ -876,25 +846,8 @@ export default function LearnPage() {
             </p>
         );
 
-        // Bloc « accès » réutilisé : achat, ordre du parcours, connexion
-        const accessGate = mustBuy ? (
-            <section className="py-10 border-y border-navy-700/10">
-                <p className="flex items-center gap-2 text-sm font-bold text-brand-700 mb-2">
-                    <Crown className="w-4 h-4" aria-hidden="true" /> Module Premium
-                </p>
-                <h2 className="text-2xl font-extrabold text-navy-700 mb-2">Ce module fait partie de la Formation Complète</h2>
-                <p className="text-slate-600 mb-6 max-w-xl">
-                    {FORMATION_PREMIUM_COUNT} modules avancés ({FORMATION_PREMIUM_RANGE}), tous les quiz inclus — paiement unique de {FORMATION_PRICE_LABEL}, accès à vie.
-                </p>
-                <button
-                    type="button"
-                    onClick={() => setShowModulePaywall(true)}
-                    className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors cursor-pointer"
-                >
-                    <Lock className="w-4 h-4" aria-hidden="true" /> Débloquer · {FORMATION_PRICE_LABEL}
-                </button>
-            </section>
-        ) : seqLocked ? (
+        // Bloc « accès » réutilisé : ordre du parcours, connexion
+        const accessGate = seqLocked ? (
             <section className="py-10 border-y border-navy-700/10">
                 <p className="flex items-center gap-2 text-sm font-bold text-slate-500 mb-2">
                     <Lock className="w-4 h-4" aria-hidden="true" /> Module verrouillé
@@ -936,7 +889,7 @@ export default function LearnPage() {
                             <div className="flex items-center justify-between gap-3">
                                 <dt className="text-slate-500">Statut</dt>
                                 <dd className={`font-semibold ${isCompleted ? 'text-brand-700' : 'text-navy-700'}`}>
-                                    {isCompleted ? 'Terminé' : mustBuy ? 'Premium' : seqLocked ? 'Verrouillé' : 'En cours'}
+                                    {isCompleted ? 'Terminé' : seqLocked ? 'Verrouillé' : 'En cours'}
                                 </dd>
                             </div>
                             {hasQuiz && bestScore != null && (
@@ -963,7 +916,6 @@ export default function LearnPage() {
                             {pathModules.map(m => {
                                 const current = m.slug === selectedModule.slug;
                                 const done = isModuleCompleted(m.slug);
-                                const premium = needsPurchase(m);
                                 return (
                                     <li key={m.id}>
                                         <Link
@@ -981,9 +933,7 @@ export default function LearnPage() {
                                             <span className="flex-1 line-clamp-2">{m.title}</span>
                                             {done
                                                 ? <CheckCircle className="w-3.5 h-3.5 mt-0.5 text-brand-500 shrink-0" aria-label="Terminé" />
-                                                : premium
-                                                    ? <Crown className="w-3.5 h-3.5 mt-0.5 text-brand-600 shrink-0" aria-label="Premium" />
-                                                    : null}
+                                                : null}
                                         </Link>
                                     </li>
                                 );
@@ -996,12 +946,6 @@ export default function LearnPage() {
 
         const sharedOverlays = (
             <>
-                <PremiumPaywall
-                    isOpen={showModulePaywall}
-                    onClose={() => setShowModulePaywall(false)}
-                    feature={`Ce module fait partie de la Formation Complète (${FORMATION_PREMIUM_RANGE})`}
-                    plan="premium-modules"
-                />
                 <PremiumPaywall
                     isOpen={showCertPaywall}
                     onClose={() => setShowCertPaywall(false)}
@@ -1091,15 +1035,9 @@ export default function LearnPage() {
                             <div className="flex flex-wrap items-center gap-3 py-6">
                                 {quizState.passed ? (
                                     nextModule ? (
-                                        needsPurchase(nextModule) ? (
-                                            <button type="button" onClick={() => setShowModulePaywall(true)} className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-6 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors cursor-pointer">
-                                                <Crown className="w-4 h-4" aria-hidden="true" /> Débloquer le module suivant
-                                            </button>
-                                        ) : (
-                                            <Link to={`/learn/${nextModule.slug}`} className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
-                                                Module suivant <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                                            </Link>
-                                        )
+                                        <Link to={`/learn/${nextModule.slug}`} className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
+                                            Module suivant <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                                        </Link>
                                     ) : (
                                         <Link to="/learn" className="inline-flex items-center gap-2 rounded-lg bg-navy-700 px-6 py-3 text-sm font-bold text-white hover:bg-navy-800 transition-colors">
                                             Voir le parcours
@@ -1338,7 +1276,7 @@ export default function LearnPage() {
                         inLanguage: 'fr',
                         timeRequired: `PT${selectedModule.duration_minutes || 15}M`,
                         educationalLevel: getDifficultyLabel(selectedModule.difficulty_level),
-                        isAccessibleForFree: !isPremiumModule(selectedModule.order_index ?? 0),
+                        isAccessibleForFree: true,
                         isPartOf: { '@type': 'Course', '@id': `${SITE_URL}/learn#course`, name: 'Formation Investissement BRVM' },
                         provider: { '@type': 'EducationalOrganization', name: 'AfriBourse', url: SITE_URL },
                     })}</script>
@@ -1392,7 +1330,6 @@ export default function LearnPage() {
                             <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" aria-hidden="true" />{selectedModule.duration_minutes || 15} min</span>
                             <span className="flex items-center gap-1.5"><BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />{getDifficultyLabel(selectedModule.difficulty_level)}</span>
                             {hasQuiz && <span className="flex items-center gap-1.5"><Brain className="w-3.5 h-3.5" aria-hidden="true" />Quiz inclus</span>}
-                            {mustBuy && <span className="flex items-center gap-1.5 font-semibold text-brand-700"><Crown className="w-3.5 h-3.5" aria-hidden="true" />Premium</span>}
                             {isCompleted && <span className="flex items-center gap-1.5 font-semibold text-brand-700"><CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />Terminé</span>}
                         </div>
 
@@ -1555,7 +1492,6 @@ export default function LearnPage() {
                                     <span className="flex items-center gap-1 sm:justify-end text-xs font-bold uppercase tracking-wide text-slate-400">Suivant <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" /></span>
                                     <span className="mt-1 block font-bold text-navy-700 group-hover:text-brand-700 transition-colors leading-snug">
                                         <span className="font-mono text-brand-600 mr-2">{String(nextModule.order_index ?? 0).padStart(2, '0')}</span>{nextModule.title}
-                                        {needsPurchase(nextModule) && <Crown className="inline w-3.5 h-3.5 ml-1.5 text-brand-600 -mt-0.5" aria-label="Premium" />}
                                     </span>
                                 </Link>
                             )}
@@ -1599,13 +1535,10 @@ export default function LearnPage() {
         return orderedModules.find(m => !isModuleCompleted(m.slug)) ?? null;
     })();
     const hasStarted = completedCount > 0 || progress.length > 0;
-    const resumeIsPaywalled = !!resumeModule
-        && needsPurchase(resumeModule);
 
     const openResumeModule = () => {
         if (!resumeModule) return;
         if (!isLoggedIn) { navigate('/signup'); return; }
-        if (resumeIsPaywalled) { setShowModulePaywall(true); return; }
         trackAction(ACTION_TYPES.START_MODULE, 'Reprise du parcours', {
             moduleSlug: resumeModule.slug,
             moduleTitle: resumeModule.title,
@@ -1649,14 +1582,14 @@ export default function LearnPage() {
     return (
         <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
             <Helmet>
-                <title>Formation Investissement BRVM — 20 Modules, 9 Gratuits | AfriBourse</title>
-                <meta name="description" content="Apprenez à investir sur la BRVM avec 20 modules structurés, des quiz et des certificats. 9 modules gratuits pour démarrer, puis la Formation Complète en accès à vie." />
+                <title>Formation Investissement BRVM — 9 Modules Gratuits | AfriBourse</title>
+                <meta name="description" content="Apprenez à investir sur la BRVM avec 9 modules gratuits : bases de la bourse, acteurs du marché, lecture d'une fiche valeur, passage d'ordre. Quiz et certificat." />
                 <meta name="keywords" content="brvm, formation brvm, apprendre brvm, investir brvm, brvm formation gratuite, cours brvm gratuit, brvm bourse débutant, comment investir brvm, brvm action formation, bourse afrique formation, UEMOA investissement formation, éducation financière Afrique" />
                 <link rel="canonical" href={`${SITE_URL}/learn`} />
                 <meta property="og:type" content="website" />
                 <meta property="og:site_name" content="AfriBourse" />
-                <meta property="og:title" content="Formation Investissement BRVM — 20 Modules, 9 Gratuits | AfriBourse" />
-                <meta property="og:description" content="20 modules sur l'investissement BRVM dont 9 gratuits, avec quiz et certificats." />
+                <meta property="og:title" content="Formation Investissement BRVM — 9 Modules Gratuits | AfriBourse" />
+                <meta property="og:description" content="9 modules gratuits pour investir sur la BRVM, avec quiz et certificat." />
                 <meta property="og:image" content={OG_IMAGE} />
                 <meta property="og:image:width" content="1200" />
                 <meta property="og:image:height" content="630" />
@@ -1664,7 +1597,7 @@ export default function LearnPage() {
                 <meta name="twitter:card" content="summary_large_image" />
                 <meta name="twitter:site" content="@AfriBourse" />
                 <meta name="twitter:title" content="Formation BRVM — 9 Modules Gratuits | AfriBourse" />
-                <meta name="twitter:description" content="20 modules sur l'investissement BRVM, dont 9 gratuits. Quiz et certificats." />
+                <meta name="twitter:description" content="9 modules gratuits pour investir sur la BRVM. Quiz et certificat." />
                 <meta name="twitter:image" content={OG_IMAGE} />
                 <script type="application/ld+json">{JSON.stringify({
                   "@context": "https://schema.org",
@@ -1679,7 +1612,7 @@ export default function LearnPage() {
                   "@type": "Course",
                   "@id": "https://www.africbourse.com/learn#course",
                   "name": "Formation Investissement BRVM",
-                  "description": "Formation complète en investissement boursier sur la BRVM. 20 modules couvrant les bases, l'analyse technique, fondamentale et les stratégies avancées.",
+                  "description": "Formation gratuite à l'investissement boursier sur la BRVM : 9 modules, des bases de la bourse au premier ordre.",
                   "url": "https://www.africbourse.com/learn",
                   "provider": {
                     "@type": "EducationalOrganization",
@@ -1689,8 +1622,8 @@ export default function LearnPage() {
                   },
                   "inLanguage": "fr",
                   "isAccessibleForFree": true,
-                  "educationalLevel": "Débutant à Avancé",
-                  "teaches": ["Investissement boursier", "Analyse technique", "Analyse fondamentale", "BRVM", "Marchés financiers africains"],
+                  "educationalLevel": "Débutant",
+                  "teaches": ["Investissement boursier", "Actions, obligations et OPCVM", "Passer un ordre", "BRVM", "Marchés financiers africains"],
                   "hasCourseInstance": {
                     "@type": "CourseInstance",
                     "courseMode": "online",
@@ -1715,13 +1648,6 @@ export default function LearnPage() {
                 onClose={() => setShowCertPaywall(false)}
                 feature="Le téléchargement et le partage du certificat officiel AfriBourse sont réservés aux abonnés Premium"
                 plan="investisseur-plus"
-            />
-            {/* Paywall Formation Complète (cartes de la liste + bouton Reprendre) */}
-            <PremiumPaywall
-                isOpen={showModulePaywall}
-                onClose={() => setShowModulePaywall(false)}
-                feature={`Ce module fait partie de la Formation Complète (${FORMATION_PREMIUM_RANGE})`}
-                plan="premium-modules"
             />
 
             <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-12 xl:gap-16">
@@ -1817,7 +1743,7 @@ export default function LearnPage() {
                         Académie de l'<span className="text-brand-600">Investissement</span>
                     </h1>
                     <p className="mt-3 text-base md:text-lg text-slate-600 max-w-2xl">
-                        {totalModules || 20} modules courts, des quiz et un certificat — à votre rythme.
+                        {totalModules || 9} modules courts, des quiz et un certificat — à votre rythme.
                     </p>
                 </header>
 
@@ -1865,16 +1791,11 @@ export default function LearnPage() {
                                 <button
                                     type="button"
                                     onClick={openResumeModule}
-                                    className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold transition-colors active:scale-95 cursor-pointer ${resumeIsPaywalled
-                                        ? 'bg-brand-500 text-navy-900 hover:bg-brand-400'
-                                        : 'bg-navy-700 text-white hover:bg-navy-800'
-                                        }`}
+                                    className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold transition-colors active:scale-95 cursor-pointer bg-navy-700 text-white hover:bg-navy-800`}
                                 >
                                     {!isLoggedIn
                                         ? 'Créer mon compte gratuit'
-                                        : resumeIsPaywalled
-                                            ? <><Crown className="w-4 h-4" aria-hidden="true" /> Débloquer la suite</>
-                                            : hasStarted ? 'Continuer' : 'Commencer'}
+                                        : hasStarted ? 'Continuer' : 'Commencer'}
                                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
                                 </button>
                             </div>
@@ -1903,7 +1824,7 @@ export default function LearnPage() {
                                 <p className="mt-1 text-sm text-slate-600">
                                     {userHasInvestisseurPlus
                                         ? 'Vous avez terminé tous les modules du Parcours Investisseur BRVM. Votre certificat est disponible.'
-                                        : 'Passez à Investisseur+ pour débloquer et télécharger votre certificat officiel AfriBourse.'}
+                                        : 'Votre certificat officiel AfriBourse est inclus à partir de la formule Investisseur.'}
                                 </p>
                             </div>
                             <button
@@ -1919,19 +1840,6 @@ export default function LearnPage() {
                                     : <><Crown className="w-4 h-4" aria-hidden="true" /> Débloquer le certificat</>}
                             </button>
                         </section>
-                    )}
-
-                    {/* Gratuit / Formation Complète */}
-                    {!loading && !error && allModules.some(needsPurchase) && (
-                        <p className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
-                            <GraduationCap className="w-4 h-4 text-brand-600 shrink-0" aria-hidden="true" />
-                            <span><strong className="text-navy-700">{FORMATION_FREE_COUNT} modules gratuits</strong> ({FORMATION_FREE_RANGE}) ·</span>
-                            <span><strong className="text-navy-700">{FORMATION_PREMIUM_COUNT} modules avancés</strong> ({FORMATION_PREMIUM_RANGE}) dans la</span>
-                            <Link to="/formation?src=learn_banner" className="inline-flex items-center gap-1 font-bold text-brand-700 hover:text-brand-800 underline decoration-brand-300 underline-offset-4">
-                                Formation Complète · {FORMATION_PRICE_LABEL}
-                                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                            </Link>
-                        </p>
                     )}
 
                     {loading && (
@@ -1963,7 +1871,6 @@ export default function LearnPage() {
                             <p className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500" aria-hidden="true">
                                 <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-brand-500" />Terminé</span>
                                 <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-navy-700" />Disponible</span>
-                                <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-[repeating-linear-gradient(90deg,#F48418_0_4px,transparent_4px_7px)]" />Premium</span>
                                 <span className="inline-flex items-center gap-2"><span className="h-1 w-5 rounded-full bg-navy-700/15" />Verrouillé</span>
                             </p>
 
@@ -1972,11 +1879,7 @@ export default function LearnPage() {
                                     const isCompleted = isModuleCompleted(module.slug);
                                     const isUnlocked = isModuleUnlocked(module);
                                     const previousModule = getPreviousIncompleteModule(module);
-                                    // Module payant non débloqué : le paywall prime sur le verrou de progression,
-                                    // pour que l'offre soit visible là où l'intention d'achat est la plus forte.
-                                    const isPaywalled = needsPurchase(module);
-                                    const isPremiumIncluded = isPremiumModule(module.order_index ?? 0) && !isPaywalled;
-                                    const isSequenceLocked = !isUnlocked && !isPaywalled;
+                                    const isSequenceLocked = !isUnlocked;
                                     const num = module.order_index ?? index + 1;
                                     const started = progress.some(p => p.module.slug === module.slug && !p.is_completed);
 
@@ -1989,11 +1892,9 @@ export default function LearnPage() {
 
                                     const rule = isCompleted
                                         ? 'bg-brand-500'
-                                        : isPaywalled
-                                            ? 'bg-[repeating-linear-gradient(90deg,#F48418_0_6px,transparent_6px_10px)]'
-                                            : isSequenceLocked
-                                                ? 'bg-navy-700/15'
-                                                : 'bg-navy-700';
+                                        : isSequenceLocked
+                                            ? 'bg-navy-700/15'
+                                            : 'bg-navy-700';
 
                                     const linkCls = 'inline-flex items-center gap-1 text-sm font-semibold text-navy-700 hover:text-brand-700 underline-offset-4 hover:underline transition-colors cursor-pointer';
 
@@ -2030,16 +1931,6 @@ export default function LearnPage() {
                                                         <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Terminé
                                                     </span>
                                                 )}
-                                                {isPaywalled && (
-                                                    <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
-                                                        <Crown className="w-3.5 h-3.5" aria-hidden="true" /> Premium · {FORMATION_PRICE_LABEL}
-                                                    </span>
-                                                )}
-                                                {isPremiumIncluded && !isCompleted && (
-                                                    <span className="inline-flex items-center gap-1 font-semibold text-navy-700">
-                                                        <Crown className="w-3.5 h-3.5 text-brand-500" aria-hidden="true" /> Premium · inclus
-                                                    </span>
-                                                )}
                                             </p>
 
                                             {module.description && (
@@ -2050,12 +1941,7 @@ export default function LearnPage() {
 
                                             {/* Liens d'action */}
                                             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-                                                {isPaywalled ? (
-                                                    <button type="button" onClick={() => setShowModulePaywall(true)} className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:text-brand-800 hover:underline underline-offset-4 cursor-pointer">
-                                                        <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                                                        Débloquer · {FORMATION_PRICE_LABEL}
-                                                    </button>
-                                                ) : isSequenceLocked ? (
+                                                {isSequenceLocked ? (
                                                     <span className="inline-flex items-center gap-1.5 text-sm text-slate-500">
                                                         <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                                                         {previousModule ? <>Après « {previousModule.title} »</> : 'Verrouillé'}

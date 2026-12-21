@@ -1,5 +1,5 @@
 // Prix et devise des dépôts : tout est décidé par le serveur, rien n'est pris chez le client.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => {
   const model = () => ({
@@ -15,7 +15,7 @@ const h = vi.hoisted(() => {
     prisma: {
       payment: model(), refund: model(), webinarRegistration: model(), userPromo: model(),
       packReferralCode: model(), packReferral: model(), user: model(), installmentPlan: model(),
-      paymentLink: model(), $transaction: vi.fn().mockResolvedValue([]),
+      paymentLink: model(), subscription: model(), newsArticle: model(), $transaction: vi.fn().mockResolvedValue([]),
     },
     initiateDeposit: vi.fn(),
     initiateRefund: vi.fn(),
@@ -50,9 +50,9 @@ vi.mock('../../services/email.service', () => ({
 vi.mock('../../services/meta-capi.service', () => ({ buildUserData: vi.fn(() => ({})), sendMetaEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../webinar.controller', () => ({ CURRENT_COHORT: 'test-cohort', checkAnalysisSeat: vi.fn().mockResolvedValue(null) }));
 
-import { createDeposit, handleRefundCallback } from '../pawapay.controller';
+import { createDeposit, handleRefundCallback, processVerifiedDeposit } from '../pawapay.controller';
 import { payViaLink } from '../paymentLink.controller';
-import { resolveChargeCurrency } from '../../services/pawapay.service';
+import { resolveChargeCurrency, toStatementText } from '../../services/pawapay.service';
 import { ANALYSIS_PACK_ID, ANALYSIS_PACK_IDS, analysisPackPrice } from '../../config/analysisPacks';
 
 const PACK = 'pack-parcours-investisseur';
@@ -139,9 +139,32 @@ describe('createDeposit — Pack Parcours', () => {
   });
 });
 
+describe('createDeposit — note de recherche à l\'unité', () => {
+  const NOTE = `note-${'b'.repeat(24)}`;
+  const article = { id: 'b'.repeat(24), title: 'Étude « SONATEL »', category: 'note-recherche', published_at: new Date(Date.now() - 1000) };
+  afterEach(() => { delete process.env.SUBSCRIPTIONS_ON_SALE; });
+
+  it('prix et titre du serveur, jamais ceux du client', async () => {
+    process.env.SUBSCRIPTIONS_ON_SALE = 'true';
+    h.prisma.newsArticle.findUnique.mockResolvedValueOnce(article);
+    const res = await deposit({ ...base, planId: NOTE, planName: 'Pirate', amount: '1' }, { id: 'note-user' });
+    expect(res.statusCode).toBe(201);
+    expect(charged().stored).toMatchObject({ amount: '5000', planId: NOTE, planName: 'Note de recherche : Étude « SONATEL »', userId: 'note-user' });
+  });
+
+  it('refuse sans compte, vente fermée, ou note absente', async () => {
+    expect((await deposit({ ...base, planId: NOTE }, { id: 'note-user' })).statusCode).toBe(403);
+    process.env.SUBSCRIPTIONS_ON_SALE = 'true';
+    expect((await deposit({ ...base, planId: NOTE })).statusCode).toBe(401);
+    expect((await deposit({ ...base, planId: NOTE }, { id: 'note-user' })).statusCode).toBe(404);
+    expect(h.initiateDeposit).not.toHaveBeenCalled();
+    expect(h.prisma.payment.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('createDeposit — catalogue et devise', () => {
   it('refuse une offre inconnue au lieu de croire le montant du client', async () => {
-    for (const planId of ['w1-fondamentaux', 'cohorte-juillet-2026', 'nimporte']) {
+    for (const planId of ['w1-fondamentaux', 'cohorte-juillet-2026', 'premium-modules', 'nimporte']) {
       const res = await deposit({ ...base, planId, amount: '100' });
       expect(res.statusCode, planId).toBe(400);
     }
@@ -150,9 +173,9 @@ describe('createDeposit — catalogue et devise', () => {
   });
 
   it('ignore le montant et la devise envoyés par le client', async () => {
-    const res = await deposit({ ...base, planId: 'premium-modules', amount: '5', currency: 'UGX' }, { id: 'u1' });
+    const res = await deposit({ ...base, planId: 'webinaire-introduction-bourse', amount: '5', currency: 'UGX' }, { id: 'u1' });
     expect(res.statusCode).toBe(201);
-    expect(charged().sent).toMatchObject({ amount: '14700', currency: 'XOF' });
+    expect(charged().sent).toMatchObject({ amount: '5000', currency: 'XOF' });
   });
 
   it('Cameroun : même montant, en XAF', async () => {
@@ -172,7 +195,6 @@ describe('createDeposit — catalogue et devise', () => {
 
   it('les autres offres du catalogue gardent leur prix', async () => {
     const cases: [Record<string, unknown>, string][] = [
-      [{ planId: 'investisseur-plus' }, '9900'],
       [{ planId: 'webinaire-introduction-bourse' }, '5000'],
       [{ planId: 'presentiel-calavi-benin' }, '50000'],
       [{ planId: ANALYSIS_PACK_ID, pack: ANALYSIS_PACK_IDS[0] }, String(analysisPackPrice(ANALYSIS_PACK_IDS[0]))],
@@ -219,6 +241,97 @@ describe('lien de paiement', () => {
     expect(res.statusCode).toBe(400);
     expect(h.initiateDeposit).not.toHaveBeenCalled();
   });
+});
+
+describe('lien de paiement — suivi jusqu\'à l\'encaissement', () => {
+  const link = { token: 't', planId: 'sur-mesure', planName: 'Sur mesure', amount: 12345, currency: 'XOF', email: 'A@b.com', used: false, expiresAt: new Date(Date.now() + 1e9) };
+  const pay = async () => {
+    const res = mockRes();
+    await payViaLink({ params: { token: 't' }, body: { correspondent: 'ORANGE_CIV', phone: '2250700000000' } } as any, res);
+    return res;
+  };
+
+  it('enregistre le paiement et ne brûle pas le lien avant l\'encaissement', async () => {
+    h.prisma.paymentLink.findUnique.mockResolvedValue(link);
+    const res = await pay();
+    expect(res.body).toMatchObject({ status: 'ACCEPTED', approval: { mode: 'manual', steps: ['Composez #120#', 'Entrez le code PIN'] } });
+    expect(charged().stored).toMatchObject({ amount: '12345', planId: 'sur-mesure', metadata: { paymentLinkToken: 't', registrationEmail: 'a@b.com' } });
+    expect(h.prisma.paymentLink.update.mock.calls.every(([a]: any) => a.data.used === undefined)).toBe(true);
+  });
+
+  it('refuse une seconde demande tant que la première attend, l\'accepte si elle a échoué', async () => {
+    h.prisma.paymentLink.findUnique.mockResolvedValue({ ...link, depositId: 'd1' });
+    h.prisma.payment.findUnique.mockResolvedValueOnce({ status: 'PENDING', created_at: new Date() });
+    expect((await pay()).statusCode).toBe(409);
+    expect(h.initiateDeposit).not.toHaveBeenCalled();
+    h.prisma.payment.findUnique.mockResolvedValueOnce({ status: 'FAILED', created_at: new Date() });
+    expect((await pay()).body).toMatchObject({ status: 'ACCEPTED' });
+  });
+
+  it('marque le lien utilisé à l\'encaissement, et garde nos métadonnées', async () => {
+    h.prisma.payment.findUnique.mockResolvedValueOnce({
+      depositId: 'd1', status: 'PENDING', planId: 'sur-mesure', amount: '12345', currency: 'XOF', userId: null, metadata: { paymentLinkToken: 't', trackingConsent: false },
+    });
+    expect(await processVerifiedDeposit('d1', { depositId: 'd1', status: 'COMPLETED', requestedAmount: '12345', depositedAmount: '12345', currency: 'XOF' } as any)).toBe('processed');
+    expect(h.prisma.paymentLink.updateMany.mock.calls[0][0]).toMatchObject({ where: { token: 't' }, data: { used: true, depositId: 'd1' } });
+    expect(h.prisma.payment.updateMany.mock.calls[0][0].data.metadata).toMatchObject({ paymentLinkToken: 't', depositedAmount: '12345' });
+  });
+});
+
+describe('abonnements', () => {
+  const buy = (planId: string, user?: { id: string }) => deposit({ ...base, planId, amount: '1' }, user);
+  afterEach(() => { delete process.env.SUBSCRIPTIONS_ON_SALE; });
+
+  it('pas en vente par défaut', async () => {
+    expect((await buy('investisseur-mensuel', { id: 'u1' })).statusCode).toBe(403);
+    expect(h.prisma.payment.create).not.toHaveBeenCalled();
+  });
+
+  it('exige un compte, puis facture le prix de la grille', async () => {
+    process.env.SUBSCRIPTIONS_ON_SALE = 'true';
+    expect((await buy('pro-mensuel')).statusCode).toBe(401);
+    for (const [id, price] of [['investisseur-mensuel', '5800'], ['investisseur-annuel', '58000'], ['pro-mensuel', '12900'], ['pro-annuel', '129000']]) {
+      h.initiateDeposit.mockClear();
+      expect((await buy(id, { id: 'u1' })).statusCode, id).toBe(201);
+      expect(h.initiateDeposit.mock.calls[0][0].amount, id).toBe(price);
+    }
+  });
+
+  it('les anciennes offres à accès définitif ne se vendent plus', async () => {
+    process.env.SUBSCRIPTIONS_ON_SALE = 'true';
+    for (const id of ['investisseur-plus', 'pro']) expect((await buy(id, { id: 'u1' })).statusCode, id).toBe(400);
+  });
+
+  it('un paiement confirmé ouvre une période datée, sans toucher au palier définitif', async () => {
+    h.prisma.payment.findUnique.mockResolvedValueOnce({ depositId: 'd2', status: 'PENDING', planId: 'investisseur-mensuel', amount: '5800', currency: 'XOF', userId: 'u1', metadata: { trackingConsent: false } });
+    expect(await processVerifiedDeposit('d2', { depositId: 'd2', status: 'COMPLETED', requestedAmount: '5800', depositedAmount: '5800', currency: 'XOF' } as any)).toBe('processed');
+    const { data } = h.prisma.subscription.create.mock.calls[0][0];
+    expect(data).toMatchObject({ userId: 'u1', plan: 'investisseur', period: 'mensuel', paidAmount: 5800, depositId: 'd2' });
+    expect(Math.round((data.endsAt - data.startsAt) / 86_400_000)).toBe(30);
+    expect(h.prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('remboursement total : accès fermé ; partiel : accès conservé', async () => {
+    const run = async (refunded: string) => {
+      vi.clearAllMocks();
+      h.getRefund.mockResolvedValue({ refundId: 'r', status: 'COMPLETED' });
+      h.prisma.refund.findUnique.mockResolvedValue({ refundId: 'r', status: 'PENDING', paymentId: 'p' });
+      h.prisma.payment.findUnique.mockResolvedValue({ depositId: 'd2', planId: 'investisseur-mensuel', amount: '5800' });
+      h.prisma.refund.findMany.mockResolvedValue([{ amount: refunded }]);
+      h.prisma.subscription.findUnique.mockResolvedValue({ id: 's', userId: 'u1', status: 'active', plan: 'investisseur', bonusDays: 0, startsAt: new Date(), endsAt: new Date(Date.now() + 1e9) });
+      const res = mockRes();
+      await handleRefundCallback({ body: { refundId: 'r' } } as any, res);
+      return h.prisma.subscription.update.mock.calls;
+    };
+    expect((await run('5800'))[0][0]).toMatchObject({ where: { id: 's' }, data: { status: 'refunded' } });
+    expect(await run('1000')).toHaveLength(0);
+  });
+});
+
+it('libellé PawaPay : 22 caractères, sans accent ni symbole', () => {
+  expect(toStatementText('AfriBourse Investisseur+')).toBe('AfriBourse Investisseu');
+  expect(toStatementText('AfriBourse Évènement — été')).toMatch(/^[A-Za-z0-9 ]{4,22}$/);
+  expect(toStatementText('+')).toBe('AfriBourse');
 });
 
 describe('webhook remboursement', () => {

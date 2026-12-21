@@ -1,265 +1,133 @@
-import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CreditCard, Smartphone, Building2, CheckCircle, Tag } from 'lucide-react';
+// /checkout?offre=pro-annuel : récapitulatif et paiement Mobile Money d'une formule.
+// L'adresse suffit à retrouver l'offre (lien d'e-mail, page rechargée) ; le serveur fixe le montant.
+import { useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Loader2, Lock } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../contexts/AuthContext';
 import { authFetch, API_BASE_URL } from '../config/api';
-import PaymentModal from './payment/PaymentModal';
+import { MOBILE_OPERATORS } from '../config/paymentOptions';
+import { useMySubscription, usePlans } from '../hooks/usePlan';
+import { getAvailableCountries } from '../hooks/usePawaPayment';
+import { fcfa, freeMonths, highlights, parseOffer } from '../lib/planComparison';
+import { rememberPaymentReturn } from '../lib/paymentReturn';
 import { metaPixel } from '../utils/metaPixel';
+import PaymentModal from './payment/PaymentModal';
+import PeriodSwitch from './subscription/PeriodSwitch';
 
-interface PromoInfo {
-  hasDiscount: boolean;
-  discountPercent?: number;
-  originalAmount?: number;
-  discountedAmount?: number;
-  remainingUses?: number;
-  maxUses?: number;
-}
+interface Promo { hasDiscount: boolean; discountPercent?: number; discountedAmount?: number; remainingUses?: number }
 
-interface PaymentMethod {
-  id: string;
-  name: string;
-  icon: typeof CreditCard;
-  description: string;
-  type: 'mobile' | 'card' | 'bank';
-}
-
-const MOBILE_METHODS = new Set(['orange-money', 'mtn-momo', 'moov-money', 'free-money']);
+const OPERATORS = MOBILE_OPERATORS.filter((o) => getAvailableCountries(o.id).length > 0);
+const longDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function CheckoutPage() {
-  const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { userProfile } = useAuth();
-  const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [promo, setPromo] = useState<PromoInfo | null>(null);
+  const [params, setParams] = useSearchParams();
+  const offer = parseOffer(params.get('offre'));
+  const offerId = offer ? `${offer.plan}-${offer.period}` : '';
+  const { data: plans, isLoading } = usePlans();
+  const { data: mine } = useMySubscription();
+  const [operator, setOperator] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [paid, setPaid] = useState(false);
+  const promo = useQuery({
+    queryKey: ['promo', userProfile?.id, offerId],
+    queryFn: async (): Promise<Promo> => {
+      const res = await authFetch(`${API_BASE_URL}/promo/check?planId=${offerId}`);
+      return res.ok ? res.json() : { hasDiscount: false };
+    },
+    enabled: Boolean(offerId && userProfile?.id),
+  });
 
-  const { planId, planName, price, source } = location.state || {};
+  if (!offer) return <Navigate to="/subscriptions" replace />;
+  if (isLoading || promo.isLoading) return <div className="flex min-h-[60vh] items-center justify-center" role="status" aria-label="Chargement"><Loader2 className="h-6 w-6 animate-spin text-navy-700" /></div>;
+  const plan = plans?.plans.find((p) => p.id === offer.plan);
+  if (!plans || !plan?.prices || !plans.onSale) return <Navigate to={`/subscriptions?formule=${offer.plan}`} replace />;
 
-  if (!planId || !planName || !price) {
-    navigate('/subscriptions');
-    return null;
-  }
+  const price = plan.prices[offer.period];
+  const amount = promo.data?.hasDiscount && promo.data.discountedAmount ? promo.data.discountedAmount : price;
+  const planName = `Formule ${plan.name}, ${offer.period === 'annuel' ? '12 mois' : '30 jours'}`;
 
-  // Extraire le montant brut depuis "9 900 XOF / mois" → "9900"
-  const rawAmount = price.replace(/\s/g, '').split('XOF')[0];
-  const displayAmount = price.split(' / ')[0]; // "9 900 XOF"
+  // Mêmes règles que le serveur (planPurchase), en une phrase
+  const start = mine?.plan === offer.plan && mine.endsAt && !mine.inGrace ? `Votre formule en cours va jusqu’au ${longDate(mine.endsAt)} : cette période s’ajoute à la suite.`
+    : mine?.plan === 'pro' && mine.endsAt && offer.plan === 'investisseur' && !mine.inGrace ? `Votre formule Pro va jusqu’au ${longDate(mine.endsAt)}. Investisseur prendra la suite.`
+    : mine?.plan === 'investisseur' && offer.plan === 'pro' && !mine.inGrace ? 'Pro s’ouvre dès le paiement. Vos jours Investisseur payés et non utilisés sont convertis en jours Pro.'
+    : 'Vos accès s’ouvrent dès la confirmation du paiement.';
 
-  // Montant effectif (remplacé par le prix promo si applicable — le backend le valide aussi côté serveur)
-  const effectiveAmount = promo?.hasDiscount && promo.discountedAmount
-    ? String(promo.discountedAmount)
-    : rawAmount;
-
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  useEffect(() => {
-    authFetch(`${API_BASE_URL}/promo/check?planId=${planId}`)
-      .then(r => r.json())
-      .then((data: PromoInfo) => setPromo(data))
-      .catch(() => {/* non bloquant */});
-  }, [planId]);
-
-  const paymentMethods: PaymentMethod[] = [
-    { id: 'orange-money', name: 'Orange Money',       icon: Smartphone,  description: 'Paiement Orange Money',        type: 'mobile' },
-    { id: 'mtn-momo',     name: 'MTN Mobile Money',   icon: Smartphone,  description: 'Paiement MTN MoMo',            type: 'mobile' },
-    { id: 'moov-money',   name: 'Moov Money',         icon: Smartphone,  description: 'Paiement Moov Money',          type: 'mobile' },
-    { id: 'free-money',   name: 'Free Money',         icon: Smartphone,  description: 'Paiement Free Money',          type: 'mobile' },
-    { id: 'wave',         name: 'Wave',               icon: Smartphone,  description: 'Bientôt disponible',           type: 'mobile' },
-    { id: 'visa',         name: 'Visa / Mastercard',  icon: CreditCard,  description: 'Bientôt disponible',           type: 'card'   },
-    { id: 'bank-transfer',name: 'Virement Bancaire',  icon: Building2,   description: 'Bientôt disponible',           type: 'bank'   },
-  ];
-
-  const isMobileMethod = (id: string) => MOBILE_METHODS.has(id);
-  const isMethodAvailable = (id: string) => isMobileMethod(id);
-
-  const handlePay = async () => {
-    if (!selectedMethod || !userProfile) return;
-
-    // Tracker l'intention d'abonnement (analytics)
-    try {
-      await authFetch(`${API_BASE_URL}/subscriptions/intent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planId, planName, price,
-          userId: userProfile.id,
-          feature: `Checkout - ${selectedMethod}`,
-          source: source || 'checkout',
-          paymentMethod: selectedMethod,
-        }),
-      });
-    } catch { /* non bloquant */ }
-
-    if (isMobileMethod(selectedMethod)) {
-      metaPixel.addPaymentInfo(planName, Number(effectiveAmount) || 0); // Meta : Ajout d'infos de paiement
-      setShowPaymentModal(true);
-    }
+  const pay = () => {
+    if (!operator) return;
+    authFetch(`${API_BASE_URL}/subscriptions/intent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planId: offerId, planName: plan.name, price: fcfa(amount), feature: null, source: 'checkout', paymentMethod: operator }),
+    }).catch(() => { /* statistique : ne bloque pas le paiement */ });
+    metaPixel.addPaymentInfo(planName, amount);
+    rememberPaymentReturn({ to: '/mon-abonnement', label: 'Voir mon abonnement' });
+    setPaying(true);
   };
-
-  const handlePaymentSuccess = () => {
-    setShowPaymentModal(false);
-    navigate('/dashboard', {
-      state: { paymentSuccess: true, planName },
-      replace: true,
-    });
+  const onPaid = () => {
+    setPaid(true);
+    queryClient.invalidateQueries({ queryKey: ['my-subscription'] });
+    queryClient.invalidateQueries({ queryKey: ['subscription-history'] });
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        {/* Retour */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-slate-600 hover:text-navy-900 mb-8 transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Retour
-        </button>
+    <div className="bg-white">
+      <Helmet><title>Paiement | AfriBourse</title><meta name="robots" content="noindex" /></Helmet>
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+        <Link to={`/subscriptions?formule=${offer.plan}`} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-navy-700">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Toutes les formules
+        </Link>
+        <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-navy-700">Votre formule {plan.name}</h1>
 
-        <div className="bg-white rounded-2xl overflow-hidden border border-navy-700/10">
-          {/* Header */}
-          <div className="bg-navy-700 px-8 py-6 text-white">
-            <h1 className="text-3xl font-bold mb-2">Finaliser votre abonnement</h1>
-            <p className="text-white/75">Choisissez votre méthode de paiement</p>
+        <div className="mt-8 grid gap-10 lg:grid-cols-[3fr_2fr]">
+          <div className="space-y-9">
+            <section aria-labelledby="duree">
+              <h2 id="duree" className="mb-3 text-lg font-bold text-navy-700">Durée</h2>
+              <PeriodSwitch value={offer.period} months={freeMonths(plan.prices)} onChange={(p) => setParams({ offre: `${offer.plan}-${p}` }, { replace: true })} />
+            </section>
+            <section aria-labelledby="moyen">
+              <h2 id="moyen" className="mb-3 text-lg font-bold text-navy-700">Moyen de paiement</h2>
+              <div role="radiogroup" aria-labelledby="moyen" className="grid gap-2.5 sm:grid-cols-2">
+                {OPERATORS.map((o) => (
+                  <button key={o.id} type="button" role="radio" aria-checked={operator === o.id} onClick={() => setOperator(o.id)}
+                    className={`flex min-h-14 items-center gap-3 rounded-lg border-2 px-4 text-left font-bold text-navy-700 transition-colors ${operator === o.id ? 'border-navy-700 bg-navy-50' : 'border-navy-700/15 hover:border-brand-500'}`}>
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: o.dot }} aria-hidden="true" />{o.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-sm text-slate-600">
+                Votre pays ou votre opérateur n’est pas proposé ? <Link to="/contact" className="font-semibold text-navy-700 underline underline-offset-2">Écrivez-nous</Link>, nous ouvrirons votre accès autrement.
+              </p>
+            </section>
           </div>
 
-          <div className="p-8">
-            {/* Récapitulatif */}
-            <div className="bg-slate-50 rounded-xl p-6 mb-8">
-              <h2 className="text-lg font-semibold text-navy-900 mb-4">Récapitulatif</h2>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-2xl font-bold text-navy-900">{planName}</p>
-                  <p className="text-slate-600">Abonnement mensuel</p>
-                </div>
-                <div className="text-right">
-                  {promo?.hasDiscount ? (
-                    <>
-                      <p className="text-lg line-through text-slate-400">{promo.originalAmount?.toLocaleString('fr-FR')} XOF</p>
-                      <p className="text-3xl font-bold text-brand-700">{promo.discountedAmount?.toLocaleString('fr-FR')} XOF</p>
-                      <p className="text-slate-600">/ mois</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-3xl font-bold text-navy-700">{price.split(' ')[0]}</p>
-                      <p className="text-slate-600">{price.split(' ')[1]} / mois</p>
-                    </>
-                  )}
-                </div>
-              </div>
-              {promo?.hasDiscount && (
-                <div className="mt-4 flex items-center gap-2 bg-brand-50 border border-brand-200 rounded-lg px-4 py-2">
-                  <Tag className="w-4 h-4 text-brand-700 shrink-0" />
-                  <p className="text-sm text-brand-700 font-medium">
-                    Offre spéciale — {promo.discountPercent}% de réduction pendant {promo.maxUses} mois
-                    {promo.remainingUses !== undefined && promo.remainingUses < promo.maxUses! && (
-                      <span className="ml-1 text-brand-700">({promo.remainingUses} mois restant{promo.remainingUses > 1 ? 's' : ''})</span>
-                    )}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Méthodes de paiement */}
-            <div className="mb-8">
-              <h2 className="text-xl font-bold text-navy-900 mb-2">Méthode de paiement</h2>
-              <p className="text-sm text-slate-500 mb-4">Mobile Money disponible · Carte et virement bientôt</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {paymentMethods.map((method) => {
-                  const Icon = method.icon;
-                  const isSelected = selectedMethod === method.id;
-                  const available = isMethodAvailable(method.id);
-
-                  return (
-                    <button
-                      key={method.id}
-                      onClick={() => available && setSelectedMethod(method.id)}
-                      disabled={!available}
-                      className={`relative p-4 rounded-lg border-2 transition-all duration-200 text-left
-                        ${isSelected ? 'border-navy-700 bg-navy-50' : 'border-slate-200 bg-white hover:border-brand-500 hover:bg-slate-50'}
-                        ${!available ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={`p-2 rounded-lg ${isSelected ? 'bg-navy-50' : 'bg-slate-100'}`}>
-                          <Icon className={`w-6 h-6 ${isSelected ? 'text-navy-700' : 'text-slate-600'}`} />
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-navy-900 mb-1">{method.name}</h3>
-                          <p className="text-sm text-slate-500">{method.description}</p>
-                          {available && (
-                            <span className="inline-block mt-1 text-xs font-medium text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-                              Disponible
-                            </span>
-                          )}
-                        </div>
-                        {isSelected && <CheckCircle className="w-6 h-6 text-navy-700 flex-shrink-0" />}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Bouton payer */}
-            <button
-              onClick={handlePay}
-              disabled={!selectedMethod || !isMethodAvailable(selectedMethod)}
-              className={`w-full py-4 px-6 rounded-lg font-semibold text-lg transition-all duration-300
-                ${!selectedMethod || !isMethodAvailable(selectedMethod)
-                  ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                  : promo?.hasDiscount
-                    ? 'bg-navy-700 text-white shadow-lg hover:shadow-xl'
-                    : 'bg-navy-700 text-white shadow-lg hover:shadow-xl'
-                }`}
-            >
-              Payer {promo?.hasDiscount && promo.discountedAmount
-                ? `${promo.discountedAmount.toLocaleString('fr-FR')} XOF`
-                : displayAmount}
+          <aside className="h-fit rounded-2xl bg-navy-700 p-6 text-white sm:p-7" aria-label="Récapitulatif">
+            <p className="text-sm text-white/75">{planName}</p>
+            {amount !== price && <p className="mt-2 text-white/60 line-through">{fcfa(price)}</p>}
+            <p className="mt-1 text-3xl font-extrabold tabular-nums">{fcfa(amount)}</p>
+            {amount !== price && <p className="mt-1 text-sm font-semibold text-brand-300">Remise de {promo.data?.discountPercent} % appliquée</p>}
+            <p className="mt-4 text-sm leading-relaxed text-white/80">{start}</p>
+            <ul className="mt-4 space-y-1.5 border-t border-white/15 pt-4 text-sm text-white/80">
+              {highlights(plan).slice(0, 4).map((h) => <li key={h}>{h}</li>)}
+            </ul>
+            <button type="button" onClick={pay} disabled={!operator}
+              className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-500 px-5 font-bold text-navy-900 transition-colors hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-60">
+              {operator ? `Payer ${fcfa(amount)}` : 'Choisissez un moyen de paiement'}
             </button>
-
-            <div className="mt-6 text-center">
-              <p className="text-sm text-slate-500">Paiement 100% sécurisé via PawaPay</p>
-            </div>
-          </div>
-        </div>
-
-        {/* FAQ */}
-        <div className="mt-8 bg-white rounded-xl p-6 border border-navy-700/10">
-          <h3 className="text-lg font-semibold text-navy-900 mb-4">Questions fréquentes</h3>
-          <div className="space-y-4 text-sm">
-            <div>
-              <p className="font-medium text-navy-900">Comment fonctionne le paiement Mobile Money ?</p>
-              <p className="text-slate-600 mt-1">
-                Vous entrez votre numéro et vous recevez une demande de paiement sur votre téléphone.
-                Il suffit d'entrer votre PIN pour confirmer — c'est tout.
-              </p>
-            </div>
-            <div>
-              <p className="font-medium text-navy-900">Quand commence mon abonnement ?</p>
-              <p className="text-slate-600 mt-1">
-                Votre abonnement est activé immédiatement après confirmation du paiement.
-              </p>
-            </div>
-            <div>
-              <p className="font-medium text-navy-900">Puis-je annuler à tout moment ?</p>
-              <p className="text-slate-600 mt-1">
-                Oui, vous pouvez annuler depuis votre compte. L'abonnement reste actif jusqu'à la fin de la période payée.
-              </p>
-            </div>
-          </div>
+            <p className="mt-4 text-xs leading-relaxed text-white/70">
+              Aucun prélèvement automatique. En payant, vous acceptez les <Link to="/conditions-de-vente" target="_blank" className="underline">conditions de vente</Link>.
+            </p>
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-white/70"><Lock className="h-3 w-3" aria-hidden="true" /> Paiement sécurisé par PawaPay</p>
+          </aside>
         </div>
       </div>
 
-      {/* Modal de paiement PawaPay */}
-      {selectedMethod && showPaymentModal && (
-        <PaymentModal
-          isOpen={showPaymentModal}
-          onClose={() => setShowPaymentModal(false)}
-          onSuccess={handlePaymentSuccess}
-          planId={planId}
-          planName={planName}
-          amount={effectiveAmount}
-          currency="XOF"
-          paymentMethod={selectedMethod}
-        />
+      {operator && paying && (
+        <PaymentModal isOpen onClose={() => { setPaying(false); if (paid) navigate('/mon-abonnement', { replace: true }); }} onSuccess={onPaid}
+          planId={offerId} planName={planName} amount={String(amount)} paymentMethod={operator} />
       )}
     </div>
   );

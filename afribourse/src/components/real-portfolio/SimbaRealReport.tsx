@@ -15,14 +15,16 @@ const QUICK_SUGGESTIONS = [
   "D'où vient ma plus-value latente ?",
 ];
 
-export default function SimbaRealReport() {
+/** portfolioId : absent pour le premier portefeuille, dont la conversation existait déjà. */
+export default function SimbaRealReport({ portfolioId }: { portfolioId?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
 
   const { messages, isStreaming, status, paywallHit, hasConversation, send, resetConversation, rate } = useSimbaChat({
     kind: 'portfolio',
-    contextKey: 'REAL',
+    contextKey: portfolioId ? `REAL:${portfolioId}` : 'REAL',
+    extraBody: { portfolioId },
     streamPath: '/ai/real-portfolio/stream',
     welcome: "Bonjour ! Je suis SIMBA. Sur ton portefeuille réel, je fais du reporting : performance, allocation, exposition et contribution de chaque ligne. Je ne formule pas de recommandation d'achat ou de vente.",
     enabled: isOpen,
@@ -89,7 +91,7 @@ export default function SimbaRealReport() {
           <div className="p-3 border-t border-white/10">
             {paywallHit ? (
               <a href="/subscriptions" className="flex items-center justify-center gap-2 w-full bg-white text-navy-900 hover:bg-white/90 font-semibold text-sm py-3 rounded-full">
-                <Zap className="w-4 h-4" /> Passer à Premium pour continuer
+                <Zap className="w-4 h-4" /> Voir les formules
               </a>
             ) : (
               <div className="relative flex items-center">

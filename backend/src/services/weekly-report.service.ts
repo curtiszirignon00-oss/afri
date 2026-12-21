@@ -159,6 +159,7 @@ export async function sendWeeklyReports(): Promise<void> {
           portfolios: {
             some: {
               is_virtual: true,
+              wallet_type: { not: 'EXTRA' },
               positions: { some: { quantity: { gt: 0 } } },
             },
           },

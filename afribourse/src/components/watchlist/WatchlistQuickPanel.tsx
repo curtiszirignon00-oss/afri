@@ -174,9 +174,9 @@ export default function WatchlistQuickPanel({ row, alerts, onClose, onOpenAlerts
                 <div className="mt-2 flex items-center gap-3">
                   <span className="text-3xl font-extrabold text-navy-700 tabular-nums">{g.note}<span className="text-sm text-slate-400">/100</span></span>
                   <span className={`text-xs font-bold px-2 py-1 rounded-full ${LEVEL_STYLE[g.level].chip}`}>{g.level}</span>
-                  <span className="ml-auto text-[11px] text-slate-400">{g.rank}ᵉ sur {g.universe}</span>
+                  {g.rank != null && <span className="ml-auto text-[11px] text-slate-400">{g.rank}ᵉ sur {g.universe}</span>}
                 </div>
-                <ul className="mt-3 space-y-1.5">
+                {g.components ? <ul className="mt-3 space-y-1.5">
                   {([
                     ['Fondamentaux', g.components.fondamentaux.percentile],
                     ['Valorisation', g.components.valorisation.percentile],
@@ -191,8 +191,8 @@ export default function WatchlistQuickPanel({ row, alerts, onClose, onOpenAlerts
                       <span className="w-7 text-right tabular-nums text-navy-700">{p ?? '—'}</span>
                     </li>
                   ))}
-                </ul>
-                {g.reliability.warnings.length > 0 && <p className="mt-2 text-[11px] text-slate-400">{g.reliability.warnings[0]}</p>}
+                </ul> : <p className="mt-2 text-xs text-slate-500">Le détail des quatre composantes est inclus dans la formule Investisseur.</p>}
+                {g.reliability && g.reliability.warnings.length > 0 && <p className="mt-2 text-[11px] text-slate-400">{g.reliability.warnings[0]}</p>}
               </>
             ) : <p className="mt-2 text-xs text-slate-500">Pas de Score SIMBA pour ce titre (historique ou données insuffisants).</p>}
           </section>

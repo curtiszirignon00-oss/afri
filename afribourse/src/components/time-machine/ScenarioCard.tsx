@@ -1,12 +1,6 @@
 import { Clock, TrendingUp, ChevronRight, Timer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const TIER_BADGE: Record<string, { label: string; cls: string }> = {
-  FREE:  { label: 'Gratuit',        cls: 'bg-green-100 text-green-700' },
-  PLUS:  { label: 'Investisseur+',  cls: 'bg-navy-50 text-navy-700' },
-  MAX:   { label: 'Max',            cls: 'bg-navy-50 text-navy-700' },
-};
-
 const CAT_COLOR: Record<string, string> = {
   WORLD_CRISIS:   'from-red-50 to-brand-50 border-red-200',
   BULL_RUN:       'from-green-50 to-green-50 border-green-200',
@@ -33,7 +27,6 @@ interface Props {
 
 export default function ScenarioCard({ scenario }: Props) {
   const navigate = useNavigate();
-  const tier = TIER_BADGE[scenario.tier] ?? TIER_BADGE.FREE;
   const gradient = CAT_COLOR[scenario.category] ?? CAT_COLOR.BRVM_EVENT;
   const isLocked = !!scenario.comingSoon;
 
@@ -78,9 +71,6 @@ export default function ScenarioCard({ scenario }: Props) {
           {!isLocked && (
             <span className="w-2 h-2 rounded-full bg-green-400 inline-block" title="Disponible" />
           )}
-          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${tier.cls}`}>
-            {tier.label}
-          </span>
         </div>
         {!isLocked && (
           <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors shrink-0 mt-0.5" />

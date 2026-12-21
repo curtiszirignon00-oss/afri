@@ -9,6 +9,7 @@ import {
     useMarkAllNotificationsAsRead,
     type Notification
 } from '../../hooks/useNotifications';
+import { internalPath } from '../../lib/planComparison';
 
 // Icon mapping for notification types
 const notificationIcons: Record<string, { icon: typeof Bell; color: string; bgColor: string }> = {
@@ -112,6 +113,8 @@ export default function NotificationDropdown() {
             navigate(`/certificat/${notification.metadata.certificateId}`);
         } else if (notification.metadata?.articleSlug) {
             navigate(`/news/${notification.metadata.articleSlug}`);
+        } else if (internalPath(notification.metadata?.url)) {
+            navigate(notification.metadata!.url);
         } else {
             navigate('/notifications');
         }

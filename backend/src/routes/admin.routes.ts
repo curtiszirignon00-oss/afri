@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getPlatformStats, getPremiumIntents, getFormationLeads, getFormationFunnelAdmin, forceVerifyUser, getTrialStats, getAIFeedbackStats, getAIUsage, sendWebinarLaunchCampaign } from '../controllers/admin.controller';
+import { getPlatformStats, getPremiumIntents, forceVerifyUser, getTrialStats, getAIFeedbackStats, getAIUsage, sendWebinarLaunchCampaign } from '../controllers/admin.controller';
 import { listAdminArticles, getAdminArticle, createAdminArticle, updateAdminArticle, deleteAdminArticle, uploadArticleCover } from '../controllers/articles.controller';
 import { uploadSingleImage } from '../config/upload.config';
 import { listModules, createModule, updateModule, issueCertificate, listCertificatesAdmin, revokeCertificate, resendCertificateEmail } from '../controllers/certificate.controller';
@@ -14,12 +14,6 @@ router.get('/platform-stats', admin, getPlatformStats);
 
 // Obtenir la liste des utilisateurs avec intentions premium
 router.get('/premium-intents', admin, getPremiumIntents);
-
-// Prospects formation : toute personne ayant cliqué « Payer » sur /formation (+ numéro)
-router.get('/formation-leads', admin, getFormationLeads);
-
-// Entonnoir /formation + prospects à relancer (visites, étapes, paiements) — ?days=30
-router.get('/formation-funnel', admin, getFormationFunnelAdmin);
 
 // Forcer la vérification d'email d'un utilisateur
 router.post('/force-verify-email', admin, forceVerifyUser);

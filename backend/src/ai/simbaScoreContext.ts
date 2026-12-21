@@ -10,6 +10,7 @@
 
 import { computeGScores, getTrackRecord, type GScoreRow } from '../services/gscore/gscore.service';
 import { fmtDec } from './format';
+import { simbaAccess } from './simbaAccess';
 
 const pct = (v: number | null | undefined, digits = 1) =>
   v == null || !Number.isFinite(v) ? 'N/D' : `${v >= 0 ? '+' : ''}${fmtDec(v * 100, digits)} %`;
@@ -36,7 +37,15 @@ function methodBlock(): string {
 - Limites : ${(t.limits as string[] ?? []).join(' ')}`;
 }
 
-function rowBlock(r: GScoreRow, asOf: string, window: { from: string; to: string }): string {
+/** Formule Gratuite : la note et son niveau seulement ; le détail est dans les formules payantes. */
+function noteOnlyBlock(r: GScoreRow, asOf: string, withMethod: boolean): string {
+  return `## SCORE SIMBA DE ${r.symbol} (calcul officiel Afribourse du ${asOf}, affiché sur la fiche du titre)
+- Note **${r.note}/100**, niveau « ${r.level} ».
+- Le détail des quatre composantes n'est pas inclus dans la formule de l'utilisateur. S'il demande pourquoi le titre a cette note, dis en une phrase que le détail est inclus à partir de la formule Investisseur, puis réponds avec les données de marché et les comptes dont tu disposes, sans chiffrer ni deviner les composantes.
+${withMethod ? `\n${methodBlock()}` : ''}`;
+}
+
+function rowBlock(r: GScoreRow, asOf: string, window: { from: string; to: string }, withRank = true): string {
   const c = r.components;
   const f = c.fondamentaux.ratios;
   const n = c.valorisation.notes;
@@ -58,7 +67,7 @@ function rowBlock(r: GScoreRow, asOf: string, window: { from: string; to: string
     : '';
 
   return `## SCORE SIMBA DE ${r.symbol} (calcul officiel Afribourse du ${asOf}, affiché sur la fiche du titre)
-- Note **${r.note}/100**, niveau « ${r.level} », ${r.rank}e sur ${r.universe} titres notés cette semaine.
+- Note **${r.note}/100**, niveau « ${r.level} »${withRank ? `, ${r.rank}e sur ${r.universe} titres notés cette semaine` : ''}.
 - Sens de la note : meilleure situation que ${r.note} % de celles observées sur toute la BRVM entre ${window.from} et ${window.to}.
 - Composantes (poids égaux ; position sur 100, 50 = situation médiane du marché depuis 3 ans) :
   · Fondamentaux ${position(c.fondamentaux.percentile)} — PER ${ratio(f.pe)}, P/B ${ratio(f.pb)}, ROE ${ratio(f.roe, 2, ' %')}, marge nette ${ratio(f.netMargin, 2, ' %')}, rendement du dividende ${ratio(f.dividendYield, 2, ' %')}, dette/fonds propres ${ratio(f.debtToEquity)}${c.fondamentaux.lastYear ? ` (exercice ${c.fondamentaux.lastYear})` : ''}
@@ -88,8 +97,10 @@ export function isScoreQuestion(question: string, history: { role: string; conte
 export async function buildSimbaScoreBlock(ticker: string, withMethod = true): Promise<string> {
   const board = await computeGScores();
   const row = board.rows.find((r) => r.symbol === ticker.toUpperCase());
+  const level = simbaAccess().score;
+  if (row && level === 'note') return noteOnlyBlock(row, board.asOf, withMethod);
   const head = row
-    ? rowBlock(row, board.asOf, board.referenceWindow)
+    ? rowBlock(row, board.asOf, board.referenceWindow, level === 'ranking')
     : `## SCORE SIMBA DE ${ticker.toUpperCase()}
 - Titre non noté cette semaine (historique de cours trop court ou aucun échange depuis plus de 10 jours) : ne donne pas de note.
 `;
@@ -99,13 +110,20 @@ export async function buildSimbaScoreBlock(ticker: string, withMethod = true): P
 /** Résultat de l'outil getSimbaScore : un ou plusieurs titres, ou le classement. */
 export async function getSimbaScoreTool(args: { symbols?: string[]; ranking?: 'top' | 'bottom'; limit?: number; sector?: string }) {
   const board = await computeGScores();
-  const compact = (r: GScoreRow) => ({
+  const access = simbaAccess().score;
+  if (access !== 'ranking' && !args.symbols?.length) {
+    return { error: 'Le classement des titres par Score SIMBA est inclus dans la formule Pro. Dis-le à l’utilisateur, sans donner de classement.' };
+  }
+  const compact = (r: GScoreRow) => access === 'note' ? {
+    symbol: r.symbol, name: r.name, sector: r.sector, note: r.note, level: r.level,
+    detail: 'composantes incluses à partir de la formule Investisseur : ne pas les chiffrer',
+  } : ({
     symbol: r.symbol,
     name: r.name,
     sector: r.sector,
     note: r.note,
     level: r.level,
-    rank: `${r.rank}/${r.universe}`,
+    ...(access === 'ranking' ? { rank: `${r.rank}/${r.universe}` } : {}),
     components: {
       fondamentaux: r.components.fondamentaux.percentile,
       valorisation: r.components.valorisation.percentile,

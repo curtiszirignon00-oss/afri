@@ -6,7 +6,6 @@ import { getUsageSummary } from '../ai/usageLog';
 import { getRouterState } from '../ai/providers';
 import { getAIHealth } from '../ai/aiHealth';
 import { sendWebinarLaunchEmail } from '../services/email.service';
-import { getFormationFunnel } from '../services/formationFunnel.service';
 
 interface AuthRequest extends Request {
   user?: {
@@ -104,69 +103,6 @@ export const getPremiumIntents = async (req: AuthRequest, res: Response) => {
     return res.status(200).json({ success: true, data: intents });
   } catch (error) {
     log.error('Erreur getPremiumIntents:', error);
-    return res.status(500).json({ success: false, message: 'Erreur serveur' });
-  }
-};
-
-/**
- * Liste des prospects formation (page /formation) — toute personne ayant cliqué
- * sur « Payer » et saisi son numéro. Chaque clic crée un Payment (planId=premium-modules)
- * avant l'appel PawaPay : on capture donc le lead même si le paiement n'aboutit pas.
- * (admin uniquement)
- */
-/**
- * Entonnoir de la page /formation et prospects à relancer (admin uniquement).
- * Recoupe visites (PageView), étapes (UserActionTracking formation_*) et paiements.
- */
-export const getFormationFunnelAdmin = async (req: AuthRequest, res: Response) => {
-  try {
-    const days = Math.min(Math.max(parseInt(String(req.query.days ?? '30'), 10) || 30, 1), 180);
-    const funnel = await getFormationFunnel(days);
-    return res.status(200).json({ success: true, data: funnel });
-  } catch (error) {
-    log.error('Erreur getFormationFunnelAdmin:', error);
-    return res.status(500).json({ success: false, message: 'Erreur serveur' });
-  }
-};
-
-export const getFormationLeads = async (req: AuthRequest, res: Response) => {
-  try {
-    const userId = req.user?.id;
-
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user || user.role !== 'admin') {
-      return res.status(403).json({ success: false, message: 'Accès refusé. Admin uniquement.' });
-    }
-
-    const leads = await prisma.payment.findMany({
-      where: { planId: 'premium-modules' },
-      orderBy: { created_at: 'desc' },
-      select: {
-        id: true,
-        phone: true,
-        correspondent: true,
-        amount: true,
-        currency: true,
-        status: true,
-        created_at: true,
-        user: {
-          select: {
-            id: true,
-            name: true,
-            lastname: true,
-            email: true,
-          },
-        },
-      },
-    });
-
-    return res.status(200).json({ success: true, data: leads });
-  } catch (error) {
-    log.error('Erreur getFormationLeads:', error);
     return res.status(500).json({ success: false, message: 'Erreur serveur' });
   }
 };

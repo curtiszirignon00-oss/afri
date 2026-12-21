@@ -1,16 +1,8 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { Clock, TrendingUp, Wallet, ArrowLeft, Play, Lock } from 'lucide-react';
-import { useState } from 'react';
 import { useTimeMachineScenario } from '../hooks/useTimeMachine';
 import { useTimeMachine } from '../contexts/TimeMachineContext';
 import KofiBubble from '../components/time-machine/KofiBubble';
-import PaywallGate from '../components/time-machine/PaywallGate';
-
-const TIER_LABEL: Record<string, string> = {
-  FREE: 'Gratuit',
-  PLUS: 'Investisseur+',
-  MAX: 'Max',
-};
 
 export default function TimeMachineScenarioPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -18,18 +10,14 @@ export default function TimeMachineScenarioPage() {
   const { startSession, isSubmitting, error } = useTimeMachine();
 
   const { data: scenario, isLoading } = useTimeMachineScenario(slug);
-  const [paywallTier, setPaywallTier] = useState<'PLUS' | 'MAX' | null>(null);
 
   async function handleStart() {
     if (!slug) return;
     try {
       const sessionId = await startSession(slug);
       navigate(`/time-machine/${slug}/play?session=${sessionId}`);
-    } catch (err: any) {
-      if (err.response?.status === 403) {
-        const rt = err.response?.data?.requiredTier;
-        setPaywallTier(rt === 'MAX' ? 'MAX' : 'PLUS');
-      }
+    } catch {
+      // Formule insuffisante : la fenêtre d'abonnement s'ouvre seule. Autre erreur : message du contexte.
     }
   }
 
@@ -54,13 +42,6 @@ export default function TimeMachineScenarioPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {paywallTier && (
-        <PaywallGate
-          requiredTier={paywallTier}
-          scenarioTitle={scenario.title}
-        />
-      )}
-
       {/* Back */}
       <div className="max-w-3xl mx-auto px-4 pt-8">
         <button
@@ -77,9 +58,6 @@ export default function TimeMachineScenarioPage() {
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           <div className="bg-navy-700 p-8 text-white space-y-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white">
-                {TIER_LABEL[scenario.tier] ?? scenario.tier}
-              </span>
               <span className="text-xs text-white/75">{scenario.category}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold leading-tight">{scenario.title}</h1>

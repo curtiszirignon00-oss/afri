@@ -138,7 +138,7 @@ async function calculateUserPortfolioStats(userId: string): Promise<UserPortfoli
         name: true,
         lastname: true,
         portfolios: {
-          where: { is_virtual: true }, // Portfolios de simulation
+          where: { is_virtual: true, wallet_type: { not: 'EXTRA' } }, // Portfolios de simulation
           orderBy: { created_at: 'asc' },
           select: {
             id: true,
@@ -284,6 +284,7 @@ export async function sendBiweeklyPortfolioSummaries(): Promise<void> {
         portfolios: {
           some: {
             is_virtual: true,
+            wallet_type: { not: 'EXTRA' },
             positions: {
               some: {
                 quantity: { gt: 0 },

@@ -3,16 +3,20 @@ import { log } from '../config/logger';
 import prisma from '../config/prisma';
 import { NewsArticle } from '@prisma/client';
 import { cacheGet, cacheSet } from './cache.service';
+import { RESEARCH_CATEGORY, hiddenNotes, isResearchNote, noteForReader, withoutNoteBody, type ArticleForReader, type Reader } from './researchNotes.service';
 
 // Articles « non listés » : accessibles uniquement via leur lien /news/:slug
 // (exclus des listes, de la une, du sitemap et de SIMBA).
 export const UNLISTED_CATEGORY = 'prive';
-const LISTED = { NOT: { category: UNLISTED_CATEGORY } };
+/** Articles visibles dans les listes ; fonction, car les notes programmées dépendent de l'heure. */
+export const listed = () => ({ NOT: [{ category: UNLISTED_CATEGORY }, hiddenNotes()] });
+/** Sans les notes de recherche : leur texte est réservé aux abonnés. */
+const FREE_LISTED = { NOT: [{ category: UNLISTED_CATEGORY }, { category: RESEARCH_CATEGORY }] };
 
 export async function getLatestNewsArticle(): Promise<NewsArticle | null> {
   try {
     const latestArticle = await prisma.newsArticle.findFirst({
-      where: LISTED,
+      where: FREE_LISTED,
       orderBy: {
         published_at: 'desc', // Get the most recent
       },
@@ -32,7 +36,7 @@ export async function getLatestNewsArticle(): Promise<NewsArticle | null> {
 export async function getFeaturedNews(limit: number = 3): Promise<NewsArticle[]> {
   try {
     const featuredArticles = await prisma.newsArticle.findMany({
-      where: { is_featured: true, ...LISTED },
+      where: { is_featured: true, ...FREE_LISTED },
       orderBy: { published_at: 'desc' },
       take: limit,
     });
@@ -51,6 +55,7 @@ const CATEGORY_DB_VALUES: Record<string, string[]> = {
   dividendes: ['dividendes', 'Dividendes', 'Dividende'],
   interview:  ['interview', 'Interview', 'Interviews'],
   resultats:  ['resultats', 'Résultats', 'Resultats'],
+  notes:      [RESEARCH_CATEGORY],
 };
 
 export async function getRecentNews(limit: number = 8, category?: string, ticker?: string): Promise<NewsArticle[]> {
@@ -63,20 +68,21 @@ export async function getRecentNews(limit: number = 8, category?: string, ticker
     if (ticker) where.tickers = { has: ticker };
 
     const articles = await prisma.newsArticle.findMany({
-      where: { ...where, ...LISTED },
+      where: { ...where, ...listed() },
       orderBy: { published_at: 'desc' },
       take: limit,
     });
-    return articles;
+    return articles.map(withoutNoteBody);
   } catch (error) {
     log.error("❌ Erreur récupération recent news:", error);
     throw error;
   }
 }
 
-export async function getNewsBySlug(slug: string): Promise<NewsArticle | null> {
+export async function getNewsBySlug(slug: string, reader: Reader | null = null): Promise<ArticleForReader | null> {
   try {
-    return await prisma.newsArticle.findFirst({ where: { slug } });
+    const article = await prisma.newsArticle.findFirst({ where: { slug } });
+    return article && isResearchNote(article) ? await noteForReader(article, reader) : article;
   } catch (error) {
     log.error('❌ Erreur récupération article by slug:', error);
     throw error;
@@ -87,7 +93,7 @@ export async function getNewsBySlug(slug: string): Promise<NewsArticle | null> {
 // La liste complète envoyait le texte intégral et le contenu riche de chaque article
 // (~2,9 Mo pour 50 articles). Ici : uniquement ce qu'affiche une liste, + un extrait
 // et la durée de lecture calculés côté serveur. Mis en cache 2 minutes.
-export type NewsListItem = Omit<NewsArticle, 'content' | 'rich_content'> & {
+export type NewsListItem = Omit<NewsArticle, 'content' | 'rich_content' | 'announce_email' | 'pro_announced_at' | 'announced_at'> & {
   content: string | null;      // conservé seulement pour les rares articles sans slug (lus dans un panneau)
   rich_content: string | null;
   excerpt: string;
@@ -101,7 +107,7 @@ const stripHtml = (html: string) =>
     .replace(/\s+/g, ' ').trim();
 
 export async function getRecentNewsLight(limit = 50, category?: string, ticker?: string): Promise<NewsListItem[]> {
-  const key = `news:light:v3:${limit}:${category ?? ''}:${ticker ?? ''}`;
+  const key = `news:light:v4:${limit}:${category ?? ''}:${ticker ?? ''}`;
   const cached = await cacheGet<NewsListItem[]>(key);
   if (cached) return cached;
 
@@ -113,7 +119,7 @@ export async function getRecentNewsLight(limit = 50, category?: string, ticker?:
   if (ticker) where.tickers = { has: ticker };
   // Pas de rich_content (le champ le plus lourd) : relu seulement pour les articles sans slug
   const rows = await prisma.newsArticle.findMany({
-    where: { ...where, ...LISTED },
+    where: { ...where, ...listed() },
     orderBy: { published_at: 'desc' },
     take: limit,
     select: {
@@ -133,8 +139,10 @@ export async function getRecentNewsLight(limit = 50, category?: string, ticker?:
   const list: NewsListItem[] = full.map(a => {
     const text = a.content ? stripHtml(a.content) : '';
     const words = text ? text.split(' ').length : 0;
-    const excerpt = (a.summary?.trim() || text).slice(0, 240);
-    const keepBody = !a.slug; // pas de page dédiée : le contenu est lu dans le panneau
+    // Note de recherche : jamais d'extrait du texte, seulement le résumé écrit pour la vitrine
+    const isNote = isResearchNote(a);
+    const excerpt = (a.summary?.trim() || (isNote ? '' : text)).slice(0, 240);
+    const keepBody = !a.slug && !isNote; // pas de page dédiée : le contenu est lu dans le panneau
     return {
       ...a,
       content: keepBody ? a.content : null,

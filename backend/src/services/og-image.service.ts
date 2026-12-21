@@ -269,11 +269,11 @@ export const PAGE_CONFIGS: Record<string, PageOGData> = {
   },
   learn: {
     title: 'Formation BRVM',
-    subtitle: '20 modules dont 9 gratuits · Quiz · Certifications',
+    subtitle: '9 modules gratuits · Quiz · Certificat',
     category: 'Formation',
     icon: 'graduation-cap',
     accentColor: ORANGE,
-    features: ['20 modules de débutant à avancé', 'Un quiz corrigé par module', 'Certificat à la clé'],
+    features: ['9 modules gratuits, de la première action au premier ordre', 'Un quiz corrigé par module', 'Certificat à la clé'],
   },
   glossary: {
     title: "Glossaire de l'investisseur",

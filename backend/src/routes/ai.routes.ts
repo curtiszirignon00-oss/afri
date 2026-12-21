@@ -15,6 +15,8 @@ import {
   serveCachedMarketAnalysis,
 } from '../controllers/ai.controller';
 import { aiRateLimit } from '../middlewares/ai-rate-limiter.middleware';
+import { withSimbaAccess } from '../ai/simbaAccess';
+import { planSimbaPortfolios, planSimbaQuestion } from '../middlewares/plan.middleware';
 import {
   streamAnalyst,
   streamPortfolio,
@@ -28,21 +30,21 @@ import { admin } from '../middlewares/auth.middleware';
 const router = Router();
 
 // Toutes les routes IA nécessitent une authentification + rate limiting granulaire
-router.post('/tutor',              auth, aiRateLimit('tutor'),               askTutor);
+router.post('/tutor',              auth, aiRateLimit('tutor'), planSimbaQuestion, withSimbaAccess, askTutor);
 router.post('/stock-analysis',     auth, aiRateLimit('stock-analysis'),      analyzeStock);
-router.post('/coach',              auth, aiRateLimit('coach'),               coachIA);
-router.post('/analyst',            auth, aiRateLimit('coach'),               coachAnalyst);
+router.post('/coach',              auth, aiRateLimit('coach'), planSimbaQuestion, withSimbaAccess, coachIA);
+router.post('/analyst',            auth, aiRateLimit('coach'), planSimbaQuestion, withSimbaAccess, coachAnalyst);
 router.post('/market-analysis',    auth, serveCachedMarketAnalysis, aiRateLimit('market-analysis'), analyzeMarket);
 router.post('/explain',            auth, aiRateLimit('explain'),             explainConceptHandler);
-router.post('/portfolio-analysis', auth, aiRateLimit('portfolio-analysis'),  analyzePortfolioHandler);
-router.post('/portfolio-advisor',  auth, aiRateLimit('coach'),               portfolioAdvisorIA);
+router.post('/portfolio-analysis', auth, aiRateLimit('portfolio-analysis'), planSimbaPortfolios, analyzePortfolioHandler);
+router.post('/portfolio-advisor',  auth, aiRateLimit('coach'), planSimbaPortfolios, planSimbaQuestion, withSimbaAccess, portfolioAdvisorIA);
 router.post('/quiz',               auth, aiRateLimit('quiz'),                generateQuizHandler);
 
 // Chats en streaming (réponse mot à mot) + mémoire des conversations
-router.post('/analyst/stream',           auth, aiRateLimit('coach'), streamAnalyst);
-router.post('/portfolio-advisor/stream', auth, aiRateLimit('coach'), streamPortfolio);
-router.post('/real-portfolio/stream',    auth, aiRateLimit('coach'), streamRealPortfolio); // reporting factuel (CREPMG)
-router.post('/tutor/stream',             auth, aiRateLimit('tutor'), streamTutor);
+router.post('/analyst/stream',           auth, aiRateLimit('coach'), planSimbaQuestion, withSimbaAccess, streamAnalyst);
+router.post('/portfolio-advisor/stream', auth, aiRateLimit('coach'), planSimbaPortfolios, planSimbaQuestion, withSimbaAccess, streamPortfolio);
+router.post('/real-portfolio/stream',    auth, aiRateLimit('coach'), planSimbaPortfolios, planSimbaQuestion, streamRealPortfolio); // reporting factuel (CREPMG)
+router.post('/tutor/stream',             auth, aiRateLimit('tutor'), planSimbaQuestion, withSimbaAccess, streamTutor);
 router.get('/conversations/:kind',       auth, getConversation);
 router.delete('/conversations/:kind',    auth, deleteConversation);
 

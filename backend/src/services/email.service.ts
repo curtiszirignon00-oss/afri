@@ -1625,7 +1625,7 @@ export async function sendLearningSummaryEmail({
                 <div class="module-name">${m.title}</div>
                 <div class="module-meta">${translateDifficulty(m.difficulty)}${m.durationMinutes ? ` • ${m.durationMinutes} min` : ''}</div>
               </div>
-              <a href="${config.app.frontendUrl}/formation/${m.slug}" style="color: #3b82f6; text-decoration: none; font-weight: 600;">Commencer →</a>
+              <a href="${config.app.frontendUrl}/learn/${m.slug}" style="color: #3b82f6; text-decoration: none; font-weight: 600;">Commencer →</a>
             </div>
           `).join('')}
         </div>
@@ -1640,7 +1640,7 @@ export async function sendLearningSummaryEmail({
         </p>
 
         <div style="text-align: center;">
-          <a href="${config.app.frontendUrl}/formation" class="button">Accéder à la Formation</a>
+          <a href="${config.app.frontendUrl}/learn" class="button">Accéder à la Formation</a>
         </div>
 
         <div class="footer">
@@ -7539,7 +7539,7 @@ function absoluteImageUrl(src?: string | null): string | null {
 const CATEGORY_LABELS: Record<string, string> = {
   marches: 'Marchés', analyse: 'Analyse', economie: 'Économie',
   interview: 'Interview', resultats: 'Résultats', dividendes: 'Dividendes',
-  startup: 'Startup',
+  startup: 'Startup', 'note-recherche': 'Note de recherche',
 };
 
 interface SendNewArticleEmailParams {

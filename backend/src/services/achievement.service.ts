@@ -325,7 +325,7 @@ export async function checkFormationAchievements(userId: string) {
 export async function checkTradingAchievements(userId: string) {
   try {
     const portfolio = await prisma.portfolio.findFirst({
-      where: { userId },
+      where: { userId, wallet_type: { not: 'EXTRA' } },
       include: {
         transactions: true,
         positions: true
@@ -551,7 +551,7 @@ export async function getNextAchievements(userId: string, limit: number = 3) {
         include: { module: { select: { difficulty_level: true } } }
       }),
       prisma.portfolio.findFirst({
-        where: { userId },
+        where: { userId, wallet_type: { not: 'EXTRA' } },
         include: { transactions: true, positions: true }
       }),
       prisma.follow.count({ where: { followingId: userId } }),

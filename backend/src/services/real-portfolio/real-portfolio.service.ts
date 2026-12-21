@@ -27,24 +27,44 @@ export interface DraftOptions {
   deletedIds?: string[];
   /** Passage snapshot → relevé : les lignes d'ouverture existantes sont remplacées. */
   replaceOpenings?: boolean;
+  /** Portefeuille visé ; absent = le plus ancien. */
+  portfolioId?: string | null;
+  /** Les lignes créent un portefeuille supplémentaire, sans toucher aux existants. */
+  newPortfolio?: boolean;
+}
+
+async function targetPortfolio(userId: string, opts: DraftOptions) {
+  if (opts.newPortfolio) return null;
+  const portfolio = await findPortfolio(userId, opts.portfolioId);
+  if (!portfolio && opts.portfolioId) throw new RealPortfolioError(404, 'Portefeuille réel introuvable.');
+  return portfolio;
 }
 
 const MAX_ROWS = 1000;
 
 // ─── Accès ─────────────────────────────────────────────────────────────────
 
-export async function findPortfolio(userId: string) {
+/** Sans identifiant : le plus ancien. Un identifiant inconnu ne renvoie rien (jamais un autre portefeuille). */
+export async function findPortfolio(userId: string, portfolioId?: string | null) {
   return prisma.realPortfolio.findFirst({
-    where: { userId },
+    where: { userId, ...(portfolioId ? { id: portfolioId } : {}) },
     orderBy: { created_at: 'asc' },
     include: { cash: true },
   });
 }
 
-async function requirePortfolio(userId: string) {
-  const p = await findPortfolio(userId);
-  if (!p) throw new RealPortfolioError(404, 'Aucun portefeuille réel.');
+async function requirePortfolio(userId: string, portfolioId?: string | null) {
+  const p = await findPortfolio(userId, portfolioId);
+  if (!p) throw new RealPortfolioError(404, 'Portefeuille réel introuvable.');
   return p;
+}
+
+/** Portefeuilles réels de l'utilisateur, du plus ancien au plus récent. */
+export async function listPortfolios(userId: string) {
+  const rows = await prisma.realPortfolio.findMany({
+    where: { userId }, orderBy: { created_at: 'asc' }, select: { id: true, name: true, broker: true, created_at: true },
+  });
+  return rows.map(p => ({ id: p.id, name: p.name, broker: p.broker, createdAt: p.created_at }));
 }
 
 function toLedger(t: RealTransaction): LedgerTx {
@@ -81,7 +101,7 @@ function openingIds(txs: RealTransaction[]): string[] {
 }
 
 export async function validateDraft(userId: string, rows: DraftRow[], opts: DraftOptions = {}) {
-  const portfolio = await findPortfolio(userId);
+  const portfolio = await targetPortfolio(userId, opts);
   const txs = portfolio ? await loadTxs(portfolio.id) : [];
   const deletedIds = [...(opts.deletedIds ?? []), ...(opts.replaceOpenings ? openingIds(txs) : [])];
   const { report } = await buildReport(rows, txs.map(toLedger), { ...opts, deletedIds }, portfolio?.cash?.amount ?? null, portfolio?.declared_capital ?? null);
@@ -103,7 +123,7 @@ export interface CommitInput extends DraftOptions {
  * Revalide côté serveur : refuse (422 + rapport) s'il reste une ligne ⛔.
  */
 export async function commitRows(userId: string, input: CommitInput) {
-  let portfolio = await findPortfolio(userId);
+  let portfolio = await targetPortfolio(userId, input);
   const txs = portfolio ? await loadTxs(portfolio.id) : [];
 
   // Une modification ne peut viser qu'une transaction de ce portefeuille.
@@ -221,13 +241,13 @@ async function rebuildPositions(portfolioId: string, splitsOf?: Parameters<typeo
   ]);
 }
 
-export async function deleteTransaction(userId: string, txId: string) {
-  return commitRows(userId, { rows: [], deletedIds: [txId] });
+export async function deleteTransaction(userId: string, txId: string, portfolioId?: string | null) {
+  return commitRows(userId, { rows: [], deletedIds: [txId], portfolioId });
 }
 
-export async function updateCash(userId: string, amount: number) {
+export async function updateCash(userId: string, amount: number, portfolioId?: string | null) {
   if (!Number.isFinite(amount) || amount < 0) throw new RealPortfolioError(400, 'Liquidité invalide.');
-  const p = await requirePortfolio(userId);
+  const p = await requirePortfolio(userId, portfolioId);
   return prisma.realCashPosition.upsert({
     where: { portfolioId: p.id },
     update: { amount, as_of: new Date() },
@@ -235,8 +255,8 @@ export async function updateCash(userId: string, amount: number) {
   });
 }
 
-export async function updateSettings(userId: string, data: { name?: string; broker?: string | null; declaredCapital?: number | null; mode?: ImportMode }) {
-  const p = await requirePortfolio(userId);
+export async function updateSettings(userId: string, data: { name?: string; broker?: string | null; declaredCapital?: number | null; mode?: ImportMode }, portfolioId?: string | null) {
+  const p = await requirePortfolio(userId, portfolioId);
   return prisma.realPortfolio.update({
     where: { id: p.id },
     data: {
@@ -248,8 +268,8 @@ export async function updateSettings(userId: string, data: { name?: string; brok
   });
 }
 
-export async function deletePortfolio(userId: string) {
-  const p = await requirePortfolio(userId);
+export async function deletePortfolio(userId: string, portfolioId?: string | null) {
+  const p = await requirePortfolio(userId, portfolioId);
   // Suppression explicite des enfants : la cascade Prisma n'est pas émulée sur deleteMany.
   await prisma.$transaction([
     prisma.realTransaction.deleteMany({ where: { portfolioId: p.id } }),
@@ -262,8 +282,8 @@ export async function deletePortfolio(userId: string) {
 
 // ─── Lecture : dashboard ───────────────────────────────────────────────────
 
-export async function getDashboard(userId: string) {
-  const portfolio = await findPortfolio(userId);
+export async function getDashboard(userId: string, portfolioId?: string | null) {
+  const portfolio = await findPortfolio(userId, portfolioId);
   if (!portfolio) return null;
   const txs = await loadTxs(portfolio.id);
   const ctx = await loadMarketContext(txs.map(t => ({ ticker: t.stock_ticker, from: toIso(t.trade_date) })), undefined, false);
@@ -351,8 +371,8 @@ export async function getDashboard(userId: string) {
   };
 }
 
-export async function getTransactions(userId: string) {
-  const p = await requirePortfolio(userId);
+export async function getTransactions(userId: string, portfolioId?: string | null) {
+  const p = await requirePortfolio(userId, portfolioId);
   const txs = await prisma.realTransaction.findMany({ where: { portfolioId: p.id }, orderBy: [{ trade_date: 'desc' }, { created_at: 'desc' }] });
   return txs.map(t => ({
     id: t.id,
@@ -370,8 +390,8 @@ export async function getTransactions(userId: string) {
   }));
 }
 
-export async function getHistory(userId: string) {
-  const p = await requirePortfolio(userId);
+export async function getHistory(userId: string, portfolioId?: string | null) {
+  const p = await requirePortfolio(userId, portfolioId);
   const txs = await loadTxs(p.id);
   if (txs.length === 0) return { points: [], cash: p.cash?.amount ?? 0 };
   const ctx = await loadMarketContext(txs.map(t => ({ ticker: t.stock_ticker, from: toIso(t.trade_date) })));

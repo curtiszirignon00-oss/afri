@@ -427,7 +427,7 @@ async function applyReward(userId: string, reward: any) {
     case 'virtual_cash':
       // Ajouter de l'argent au portfolio
       const portfolio = await prisma.portfolio.findFirst({
-        where: { userId }
+        where: { userId, wallet_type: { not: 'EXTRA' } }
       });
       
       if (portfolio) {

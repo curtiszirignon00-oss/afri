@@ -12,6 +12,7 @@
  */
 
 import prisma from '../config/prisma';
+import { recordSimbaAnswer } from '../services/simbaQuota.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -26,6 +27,8 @@ export interface AICallEvent {
   blockedReason?: string;
   question?: string;        // premiers 200 chars (anonymisé)
   success: boolean;
+  /** Réponse interrompue par le client : true seulement s'il en a déjà reçu une partie */
+  partiallyAnswered?: boolean;
   errorMessage?: string;    // cause de l'échec (status / message provider)
   model?: string;           // route ayant répondu, ex. « groq:openai/gpt-oss-120b »
   /** Contrôle des chiffres (numberCheck) : nombres cités / nombres introuvables dans les données fournies */
@@ -44,7 +47,12 @@ export interface AIFeedbackEvent {
 
 // ─── Track un appel IA ────────────────────────────────────────────────────────
 
+/** Conversations qui consomment le quota SIMBA de l'utilisateur (pas les analyses pré-calculées). */
+const QUOTA_ENDPOINTS = new Set(['analyst', 'portfolio', 'real-portfolio', 'coach', 'tutor']);
+
 export async function trackAICall(event: AICallEvent): Promise<void> {
+  const answered = event.success && !event.blocked && (event.provider !== 'aborted' || event.partiallyAnswered === true);
+  if (answered && QUOTA_ENDPOINTS.has(event.endpoint)) void recordSimbaAnswer(event.userId, event.tokensUsed ?? 0);
   try {
     await prisma.userActionTracking.create({
       data: {

@@ -4,6 +4,28 @@
 
 import { API_BASE_URL, authFetch } from '../config/api';
 
+// ─── Portefeuille affiché ─────────────────────────────────────────────────
+// Un seul portefeuille réel est ouvert à la fois ; toutes les requêtes portent sur lui.
+// null = le plus ancien (le seul, pour la plupart des utilisateurs).
+const SELECTED_KEY = 'afribourse:real-portfolio:selected';
+let selected: string | null = null;
+try { selected = localStorage.getItem(SELECTED_KEY); } catch { /* stockage indisponible */ }
+const listeners = new Set<() => void>();
+
+export const getSelectedRealPortfolio = () => selected;
+export function selectRealPortfolio(id: string | null) {
+  if (selected === id) return;
+  selected = id;
+  try { if (id) localStorage.setItem(SELECTED_KEY, id); else localStorage.removeItem(SELECTED_KEY); } catch { /* idem */ }
+  listeners.forEach((l) => l());
+}
+export function subscribeRealPortfolio(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export interface RealPortfolioSummary { id: string; name: string; broker: string | null; createdAt: string }
+
 export type TxSide = 'OPENING' | 'BUY' | 'SELL';
 export type ImportMode = 'SNAPSHOT' | 'TRANSACTIONS';
 export type RowStatus = 'VALID' | 'WARNING' | 'BLOCKING';
@@ -148,7 +170,8 @@ export class RealPortfolioApiError extends Error {
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isForm = init.body instanceof FormData;
-  const res = await authFetch(`${API_BASE_URL}/real-portfolio${path}`, {
+  const query = selected && !path.startsWith('/discovery') && path !== '/list' ? `?portfolioId=${selected}` : '';
+  const res = await authFetch(`${API_BASE_URL}/real-portfolio${path}${query}`, {
     ...init,
     headers: isForm ? init.headers : { 'Content-Type': 'application/json', ...(init.headers as Record<string, string>) },
   });
@@ -169,10 +192,15 @@ export const realPortfolioApi = {
     try {
       return await call<RealDashboard>('');
     } catch (e) {
-      if (e instanceof RealPortfolioApiError && e.status === 404) return null;
+      if (e instanceof RealPortfolioApiError && e.status === 404) {
+        // Portefeuille supprimé, ou choisi avec un autre compte : on revient au premier
+        if (selected) { selectRealPortfolio(null); return realPortfolioApi.getDashboard(); }
+        return null;
+      }
       throw e;
     }
   },
+  list: () => call<{ portfolios: RealPortfolioSummary[]; max: number | null }>('/list'),
   getHistory: () => call<{ points: HistoryPoint[]; cash: number }>('/history'),
   getTransactions: () => call<RealTransaction[]>('/transactions'),
 
@@ -187,13 +215,13 @@ export const realPortfolioApi = {
     fd.append('file', file);
     return call<ParsedTable>('/extract', { method: 'POST', body: fd });
   },
-  mapRows: (body: { rows: Record<string, unknown>[]; mapping: ColumnMapping; mode: ImportMode; snapshotDate?: string }) =>
+  mapRows: (body: { rows: Record<string, unknown>[]; mapping: ColumnMapping; mode: ImportMode; snapshotDate?: string; newPortfolio?: boolean }) =>
     call<{ rows: DraftRow[]; report: ValidationReport }>('/map', json('POST', body)),
-  validate: (body: { rows: DraftRow[]; mode?: ImportMode; declaredCapital?: number | null; cash?: number | null; replaceOpenings?: boolean; deletedIds?: string[] }) =>
+  validate: (body: { rows: DraftRow[]; mode?: ImportMode; declaredCapital?: number | null; cash?: number | null; replaceOpenings?: boolean; deletedIds?: string[]; newPortfolio?: boolean }) =>
     call<ValidationReport>('/validate', json('POST', body)),
   commit: (body: {
     rows: DraftRow[]; mode?: ImportMode; declaredCapital?: number | null; cash?: number | null; replaceOpenings?: boolean;
-    source?: ImportSource; fileName?: string | null; name?: string; broker?: string | null;
+    source?: ImportSource; fileName?: string | null; name?: string; broker?: string | null; newPortfolio?: boolean;
   }) => call<{ portfolioId: string; report: ValidationReport }>('/commit', json('POST', body)),
   deleteTransaction: (id: string) => call<{ report: ValidationReport }>(`/transactions/${id}`, { method: 'DELETE' }),
   updateCash: (amount: number) => call('/cash', json('PUT', { amount })),

@@ -9,13 +9,35 @@ import type { AlertSnapshot } from '../utils/alertRules';
 import { getScreenerSeries, type ScreenerSeries } from './stock.service.prisma';
 import { computeGScores } from './gscore/gscore.service';
 import { computeMarketRatios } from './marketRatios';
+import { toResultPublication } from './publications.service';
 import { log } from '../config/logger';
+
+const DAY_MS = 86_400_000;
+
+/** Note de chaque titre au dernier relevé hebdomadaire d'au moins trois jours : en deçà, la variation n'a pas de sens. */
+export async function previousNotes(tickers: string[]): Promise<Map<string, number>> {
+  const last = await prisma.gScoreSnapshot.findFirst({
+    where: { date: { lte: new Date(Date.now() - 3 * DAY_MS) } }, orderBy: { date: 'desc' }, select: { date: true },
+  });
+  if (!last) return new Map();
+  const rows = await prisma.gScoreSnapshot.findMany({ where: { date: last.date, stock_ticker: { in: tickers } }, select: { stock_ticker: true, note: true } });
+  return new Map(rows.map((r) => [r.stock_ticker, r.note]));
+}
+
+/** Dernière publication relevée par titre, si elle est récente (un dépôt ancien retrouvé n'est pas une nouvelle). */
+async function latestResults(tickers: string[]): Promise<Map<string, { at: Date; label: string }>> {
+  const rows = await prisma.financialPublication.findMany({
+    where: { stock_ticker: { in: tickers }, created_at: { gte: new Date(Date.now() - 15 * DAY_MS) }, published_at: { gte: new Date(Date.now() - 45 * DAY_MS) } },
+    orderBy: { created_at: 'asc' },
+  });
+  return new Map(rows.map((r) => [r.stock_ticker, { at: r.created_at, label: toResultPublication(r).periodLabel }]));
+}
 
 export async function loadAlertSnapshots(tickers: string[]): Promise<Map<string, AlertSnapshot>> {
   const out = new Map<string, AlertSnapshot>();
   if (tickers.length === 0) return out;
 
-  const [stocks, series, board] = await Promise.all([
+  const [stocks, series, board, before, results] = await Promise.all([
     prisma.stock.findMany({
       where: { symbol: { in: tickers } },
       select: {
@@ -26,6 +48,8 @@ export async function loadAlertSnapshots(tickers: string[]): Promise<Map<string,
     }),
     getScreenerSeries().catch((e) => { log.error('[alertes] screener indisponible', e); return null; }),
     computeGScores().catch((e) => { log.error('[alertes] Score SIMBA indisponible', e); return null; }),
+    previousNotes(tickers).catch((e) => { log.error('[alertes] relevé du score indisponible', e); return new Map<string, number>(); }),
+    latestResults(tickers).catch((e) => { log.error('[alertes] publications indisponibles', e); return new Map<string, { at: Date; label: string }>(); }),
   ]);
   const seriesBy = new Map<string, ScreenerSeries>((series?.items ?? []).map((i: ScreenerSeries) => [i.symbol, i]));
   const simbaBy = new Map<string, number>((board?.rows ?? []).map((r) => [r.symbol, r.note]));
@@ -37,12 +61,15 @@ export async function loadAlertSnapshots(tickers: string[]): Promise<Map<string,
     const dividend = latest?.dividend ?? previous?.dividend ?? null;
     const ratios = price ? computeMarketRatios({ price, shares: null, eps, equity: null, dividend }) : null;
     const sr = seriesBy.get(s.symbol);
+    const note = simbaBy.get(s.symbol) ?? null, earlier = before.get(s.symbol) ?? null;
     out.set(s.symbol, {
       price,
       change_pct: Number.isFinite(s.daily_change_percent) ? s.daily_change_percent : null,
       volume: Number.isFinite(s.volume) ? s.volume : null,
       avgVolume20: sr?.avgVolume20 ?? null,
-      simba: simbaBy.get(s.symbol) ?? null,
+      simba: note,
+      simba_change: note !== null && earlier !== null ? note - earlier : null,
+      results: results.get(s.symbol) ?? null,
       rsi14: sr?.rsi14 ?? null,
       ma50: sr?.ma50 ?? null,
       ma200: sr?.ma200 ?? null,

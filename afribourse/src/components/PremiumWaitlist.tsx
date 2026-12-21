@@ -1,5 +1,5 @@
 // src/components/PremiumWaitlist.tsx
-// L'abonnement Premium (Investisseur+) est indisponible pour le moment : on propose
+// Tant que les abonnements ne sont pas en vente : on propose
 // de s'inscrire à la liste d'attente. Réutilise SubscriptionIntent (source « waitlist »,
 // une seule inscription par utilisateur côté backend) → visible dans les stats admin.
 import { useEffect, useState } from 'react';
@@ -7,18 +7,22 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { BellRing, CheckCircle2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
+import { usePlans } from '../hooks/usePlan';
+import { fcfa } from '../lib/planComparison';
 import { authFetch, API_BASE_URL } from '../config/api';
 import { toUserMessage } from '../lib/userFacingError';
 
 interface Props {
   /** Fonctionnalité qui a amené l'utilisateur ici (suivi admin) */
   feature?: string;
+  plan?: 'investisseur' | 'pro';
 }
 
-export default function PremiumWaitlist({ feature }: Props) {
+export default function PremiumWaitlist({ feature, plan = 'investisseur' }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoggedIn, userProfile } = useAuth();
+  const { data: plans } = usePlans();
   const [registered, setRegistered] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -46,9 +50,9 @@ export default function PremiumWaitlist({ feature }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          planId: 'investisseur-plus',
-          planName: 'Investisseur+',
-          price: '9 900 XOF',
+          planId: plan,
+          planName: plan === 'pro' ? 'Pro' : 'Investisseur',
+          price: fcfa(plans?.plans.find((p) => p.id === plan)?.prices?.mensuel ?? 0),
           feature: feature ?? null,
           source: 'waitlist',
         }),
@@ -69,7 +73,7 @@ export default function PremiumWaitlist({ feature }: Props) {
         <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
         <div>
           <p className="font-semibold text-green-900 text-sm">Vous êtes sur la liste d’attente</p>
-          <p className="text-green-800 text-sm">Nous vous préviendrons dès le retour de l’abonnement Premium.</p>
+          <p className="text-green-800 text-sm">Nous vous préviendrons dès l’ouverture des abonnements.</p>
         </div>
       </div>
     );

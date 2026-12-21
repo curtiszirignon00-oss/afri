@@ -8,10 +8,12 @@ import {
 } from '../../hooks/usePriceAlerts';
 import type { PriceAlert } from '../../types';
 import {
-  METRIC_META, METRIC_ORDER, MAX_CONDITIONS, conditionMet, conditionsOf, currentValue, describeAlert, describeCondition,
+  METRIC_META, METRIC_ORDER, PRO_METRICS, MAX_CONDITIONS, conditionMet, conditionsOf, currentValue, describeAlert, describeCondition,
   fmtMetric, ruleMet, suggestValue,
   type AlertCombine, type AlertCondition, type AlertMetric, type AlertOp, type AlertRepeat, type AlertSnapshot,
 } from '../../utils/alertRules';
+import { usePlan } from '../../hooks/usePlan';
+import { openUpgrade } from '../../lib/planGate';
 
 interface Props {
   ticker: string;
@@ -24,7 +26,7 @@ interface Draft { conditions: AlertCondition[]; combine: AlertCombine; repeat: A
 
 const GROUPS = ['Cours et séance', 'Score et fondamentaux', 'Technique'] as const;
 const opLabel = (m: AlertMetric, op: AlertOp) =>
-  m === 'ma50' || m === 'ma200' ? (op === 'gte' ? 'Cours au-dessus' : 'Cours en dessous') : op === 'gte' ? '≥ supérieur ou égal' : '≤ inférieur ou égal';
+  m === 'simba_change' ? (op === 'gte' ? 'en hausse d’au moins' : 'en baisse d’au moins') : m === 'ma50' || m === 'ma200' ? (op === 'gte' ? 'Cours au-dessus' : 'Cours en dessous') : op === 'gte' ? '≥ supérieur ou égal' : '≤ inférieur ou égal';
 
 function newCondition(metric: AlertMetric, s: AlertSnapshot): AlertCondition {
   const op = METRIC_META[metric].ops[metric === 'price' ? 1 : 0] ?? METRIC_META[metric].ops[0];
@@ -67,15 +69,26 @@ export default function AlertRuleDialog({ ticker, name, snapshot, onClose }: Pro
 
   const setCond = (i: number, patch: Partial<AlertCondition>) =>
     setDraft(d => ({ ...d, conditions: d.conditions.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
-  const changeMetric = (i: number, metric: AlertMetric) => setDraft(d => ({ ...d, conditions: d.conditions.map((c, j) => (j === i ? newCondition(metric, snapshot) : c)) }));
+  const { limits } = usePlan();
+  const locked = (m: AlertMetric) => Boolean(limits) && PRO_METRICS.includes(m) && !(m === 'results' ? limits!.resultsAlerts : limits!.scoreAlerts);
+  const changeMetric = (i: number, metric: AlertMetric) => {
+    if (locked(metric)) {
+      openUpgrade({
+        feature: metric === 'results' ? 'alerts.results' : 'alerts.score', requiredPlan: 'pro',
+        message: metric === 'results' ? `Soyez prévenu dès que ${ticker} publie ses résultats.` : `Soyez prévenu quand le Score SIMBA de ${ticker} change.`,
+      });
+      return;
+    }
+    setDraft(d => ({ ...d, conditions: d.conditions.map((c, j) => (j === i ? newCondition(metric, snapshot) : c)) }));
+  };
   const changeOp = (i: number, op: AlertOp) => {
     const c = draft.conditions[i];
     setCond(i, { op, ...(METRIC_META[c.metric].needsValue && (c.metric === 'simba' || c.metric === 'rsi14' || c.metric === 'change_pct') ? { value: suggestValue(c.metric, op, snapshot) } : {}) });
   };
   const addCond = () => {
     const used = new Set(draft.conditions.map(c => c.metric));
-    const next = METRIC_ORDER.find(m => !used.has(m)) ?? 'price';
-    setDraft(d => ({ ...d, conditions: [...d.conditions, newCondition(next === 'price' ? 'simba' : next, snapshot)] }));
+    const next = METRIC_ORDER.find(m => !used.has(m) && !locked(m)) ?? 'change_pct';
+    setDraft(d => ({ ...d, conditions: [...d.conditions, newCondition(next, snapshot)] }));
   };
 
   const invalid = draft.conditions.some(c => METRIC_META[c.metric].needsValue && (c.value == null || !isFinite(c.value)));
@@ -185,7 +198,7 @@ export default function AlertRuleDialog({ ticker, name, snapshot, onClose }: Pro
                         className="h-10 rounded-lg border border-navy-700/15 bg-white px-2 text-sm text-navy-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
                         {GROUPS.map(g => (
                           <optgroup key={g} label={g}>
-                            {METRIC_ORDER.filter(x => METRIC_META[x].group === g).map(x => <option key={x} value={x}>{METRIC_META[x].short}</option>)}
+                            {METRIC_ORDER.filter(x => METRIC_META[x].group === g).map(x => <option key={x} value={x}>{METRIC_META[x].short}{locked(x) ? ' (Pro)' : ''}</option>)}
                           </optgroup>
                         ))}
                       </select>
@@ -207,13 +220,13 @@ export default function AlertRuleDialog({ ticker, name, snapshot, onClose }: Pro
                       ) : <span className="hidden sm:block" />}
                     </div>
                     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
-                      <span>Actuellement : <strong className="text-navy-700 tabular-nums">{fmtMetric(c.metric, cur)}</strong>
+                      {m.needsValue && c.metric !== 'simba_change' || c.metric === 'ma50' || c.metric === 'ma200' || c.metric === 'high52' || c.metric === 'low52' ? <span>Actuellement : <strong className="text-navy-700 tabular-nums">{fmtMetric(c.metric, cur)}</strong>
                         {(c.metric === 'ma50' || c.metric === 'ma200') && <> · moyenne <strong className="text-navy-700 tabular-nums">{fmtMetric(c.metric, c.metric === 'ma50' ? snapshot.ma50 : snapshot.ma200)}</strong></>}
                         {c.metric === 'high52' && <> · plus haut <strong className="text-navy-700 tabular-nums">{fmtMetric('price', snapshot.prevHigh52)}</strong></>}
                         {c.metric === 'low52' && <> · plus bas <strong className="text-navy-700 tabular-nums">{fmtMetric('price', snapshot.prevLow52)}</strong></>}
-                      </span>
+                      </span> : null}
                       {ok === true && <span className="font-bold text-emerald-700">déjà remplie</span>}
-                      {ok === null && !invalid && <span className="text-slate-400">donnée indisponible pour l’instant</span>}
+                      {ok === null && !invalid && cur === null && !PRO_METRICS.includes(c.metric) && <span className="text-slate-400">donnée indisponible pour l’instant</span>}
                     </p>
                     <p className="mt-1 text-[11px] text-slate-400">{m.help}</p>
                   </li>
@@ -272,7 +285,7 @@ export default function AlertRuleDialog({ ticker, name, snapshot, onClose }: Pro
               )}
               {!draft.inApp && !draft.email && <p className="mt-1.5 text-xs text-red-600">Choisissez au moins un moyen d’être prévenu.</p>}
             </div>
-            <p className="mt-2 text-[11px] text-slate-400">Contrôlée toutes les 15 minutes pendant la séance BRVM (09h45 – 15h15 GMT). Information, pas un conseil en investissement.</p>
+            <p className="mt-2 text-[11px] text-slate-400">{draft.conditions.some(c => c.metric === 'results') ? 'Publications relevées à 12h30 et 18h00 GMT les jours ouvrés. ' : ''}Cours contrôlés toutes les 15 minutes pendant la séance BRVM (09h45 – 15h15 GMT). Information, pas un conseil en investissement.</p>
           </section>
         </div>
 

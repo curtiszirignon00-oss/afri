@@ -11,6 +11,7 @@ import {
     useMarkAllNotificationsAsRead,
     type Notification
 } from '../hooks/useNotifications';
+import { internalPath } from '../lib/planComparison';
 
 /** Icône + rubrique par type (charte : pastille bleu marine, icône orange). */
 const TYPE_META: Record<string, { icon: typeof Bell; label: string }> = {
@@ -100,7 +101,7 @@ function targetOf(n: Notification): string | null {
         case 'CERTIFICATE':
             return meta?.certificateId ? `/certificat/${meta.certificateId}` : null;
         case 'SYSTEM':
-            return meta?.articleSlug ? `/news/${meta.articleSlug}` : null;
+            return meta?.articleSlug ? `/news/${meta.articleSlug}` : internalPath(meta?.url) ? meta!.url : null;
         default:
             return null;
     }

@@ -12,7 +12,8 @@ import {
   evaluateRule, shouldFire, describeCondition, describeResult,
   type AlertCondition, type AlertCombine, type AlertRepeat, type AlertRuleInput,
 } from '../utils/alertRules';
-import type { PriceAlertWithUser } from './price-alert.service.prisma';
+import { limitsFor } from './entitlements.service';
+import { getActiveAlerts, type PriceAlertWithUser } from './price-alert.service.prisma';
 
 const ALERTS_PER_USER = 200;
 
@@ -87,6 +88,24 @@ async function sendRuleEmail(p: { email: string; name: string | null; ticker: st
   await sendEmail({ to: p.email, subject: `Alerte ${p.ticker} : ${p.lines[0]}`, html, text });
 }
 
+const conditionsOf = (alert: PriceAlertWithUser) => (Array.isArray(alert.conditions) ? alert.conditions : []) as unknown as AlertCondition[];
+
+/** Une alerte Pro reste en place après la fin de l'abonnement, mais ne se déclenche plus avant son renouvellement. */
+async function stillIncluded(alert: PriceAlertWithUser): Promise<boolean> {
+  const metrics = conditionsOf(alert).map(c => c.metric);
+  const score = metrics.includes('simba') || metrics.includes('simba_change'), results = metrics.includes('results');
+  if (!score && !results) return true;
+  const limits = await limitsFor(alert.user);
+  return (!score || limits.scoreAlerts) && (!results || limits.resultsAlerts);
+}
+
+/** Alertes « publication de résultats » des titres qui viennent de publier (appelé après le relevé de brvm.org). */
+export async function checkResultsAlerts(tickers: string[]): Promise<number> {
+  const concerned = (await getActiveAlerts())
+    .filter(a => a.alert_type === 'MULTI' && tickers.includes(a.stock_ticker) && conditionsOf(a).some(c => c.metric === 'results'));
+  return checkMultiCriteriaAlerts(concerned);
+}
+
 /** Contrôle toutes les règles multicritères actives. Renvoie le nombre de déclenchements. */
 export async function checkMultiCriteriaAlerts(alerts: PriceAlertWithUser[]): Promise<number> {
   if (alerts.length === 0) return 0;
@@ -101,13 +120,16 @@ export async function checkMultiCriteriaAlerts(alerts: PriceAlertWithUser[]): Pr
 
   for (const alert of alerts) {
     try {
-      const snap = snapshots.get(alert.stock_ticker);
-      const conditions = (alert.conditions ?? []) as unknown as AlertCondition[];
-      if (!snap || !Array.isArray(conditions) || conditions.length === 0) continue;
+      const ticker = snapshots.get(alert.stock_ticker);
+      const conditions = conditionsOf(alert);
+      if (!ticker || conditions.length === 0) continue;
+      // Une publication ne compte que si elle est arrivée après l'alerte, et une seule fois
+      const since = alert.last_triggered_at ?? alert.created_at;
+      const snap = ticker.results && ticker.results.at <= since ? { ...ticker, results: null } : ticker;
       const combine = (alert.combine === 'any' ? 'any' : 'all') as AlertCombine;
       const repeat = (alert.repeat === 'session' ? 'session' : 'once') as AlertRepeat;
       const { met, results } = evaluateRule(conditions, combine, snap);
-      if (!shouldFire(met, repeat, alert.last_triggered_at, now)) continue;
+      if (!shouldFire(met, repeat, alert.last_triggered_at, now) || !(await stillIncluded(alert))) continue;
 
       const lines = results.filter(r => r.ok).map(describeResult);
       const once = repeat === 'once';

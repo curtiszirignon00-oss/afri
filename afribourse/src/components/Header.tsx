@@ -1,4 +1,4 @@
-import { TrendingUp, BookOpen, User, BarChart3, LogOut, LayoutDashboard, Activity, Users, Star, Wallet } from 'lucide-react';
+import { TrendingUp, BookOpen, User, BarChart3, LogOut, LayoutDashboard, Activity, Users, Star, Wallet, CreditCard } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -354,6 +354,16 @@ export default function Header() {
                         <span>Ma Watchlist</span>
                       </Link>
 
+                      <Link
+                        to="/mon-abonnement"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center space-x-3 w-full px-4 py-2 text-sm font-semibold text-navy-700 hover:bg-navy-700/[0.05]"
+                      >
+                        <CreditCard className="w-4 h-4" aria-hidden="true" />
+                        <span>Mon abonnement</span>
+                      </Link>
+
                       {/* Admin Links - Only visible for admin users */}
                       {userProfile?.role === 'admin' && (
                         <>
@@ -377,6 +387,16 @@ export default function Header() {
                           >
                             <Activity className="w-4 h-4" aria-hidden="true" />
                             <span>Analytics</span>
+                          </Link>
+
+                          <Link
+                            to="/admin/subscription-stats"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center space-x-3 w-full px-4 py-2 text-sm font-semibold text-navy-700 hover:bg-navy-700/[0.05]"
+                          >
+                            <CreditCard className="w-4 h-4" aria-hidden="true" />
+                            <span>Abonnements</span>
                           </Link>
 
                           <Link
@@ -453,6 +473,15 @@ export default function Header() {
                             >
                               <User className="w-4 h-4 text-slate-400" aria-hidden="true" />
                               Mon profil
+                            </Link>
+                            <Link
+                              to="/mon-abonnement"
+                              role="menuitem"
+                              onClick={() => setMobileAccountOpen(false)}
+                              className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
+                            >
+                              <CreditCard className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                              Mon abonnement
                             </Link>
                             <Link
                               to="/portefeuille-reel"

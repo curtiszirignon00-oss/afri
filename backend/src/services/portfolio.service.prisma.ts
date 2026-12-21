@@ -9,28 +9,27 @@ import { Portfolio, Position, Transaction } from '@prisma/client';
 
 // --- Find/Create Portfolio (Keep existing functions) ---
 
-export async function findPortfolioByUserId(userId: string, walletType?: string): Promise<Portfolio | null> {
-  try {
-    const targetWalletType = walletType || 'SANDBOX';
+/**
+ * Choisit un portefeuille parmi ceux de l'utilisateur (triés du plus ancien au plus récent).
+ *  - portfolioId : portefeuille simulé précis. Jamais celui du Concours, qui a ses propres horaires
+ *    d'ordre : l'atteindre par son identifiant contournerait ces contrôles.
+ *  - CONCOURS : le portefeuille du challenge.
+ *  - sinon : le portefeuille principal ; les portefeuilles EXTRA ne s'ouvrent que par identifiant.
+ */
+export function pickPortfolio<T extends { id: string; wallet_type: string }>(all: T[], walletType?: string, portfolioId?: string | null): T | null {
+  if (portfolioId) return all.find(p => p.id === portfolioId && p.wallet_type !== 'CONCOURS') ?? null;
+  if (walletType === 'CONCOURS') return all.find(p => p.wallet_type === 'CONCOURS') ?? null;
+  return all.find(p => p.wallet_type !== 'CONCOURS' && p.wallet_type !== 'EXTRA') ?? null;
+}
 
-    // Récupérer tous les portfolios de l'utilisateur, triés par date de création (le plus ancien d'abord)
-    const allPortfolios = await prisma.portfolio.findMany({
-      where: { userId: userId },
+export async function findPortfolioByUserId(userId: string, walletType?: string, portfolioId?: string | null) {
+  try {
+    const all = await prisma.portfolio.findMany({
+      where: { userId },
       include: { positions: true },
       orderBy: { created_at: 'asc' } // Le plus ancien d'abord
     });
-
-    if (allPortfolios.length === 0) {
-      return null;
-    }
-
-    // Pour CONCOURS: chercher le portfolio avec wallet_type === 'CONCOURS'
-    if (targetWalletType === 'CONCOURS') {
-      return allPortfolios.find(p => p.wallet_type === 'CONCOURS') || null;
-    }
-
-    // Pour SANDBOX: retourner le premier (plus ancien) portfolio qui n'est pas CONCOURS
-    return allPortfolios.find(p => p.wallet_type !== 'CONCOURS') || null;
+    return pickPortfolio(all, walletType, portfolioId);
   } catch (error) {
     log.error('Error finding portfolio by user ID:', error);
     throw error;
@@ -98,7 +97,8 @@ export async function buyStock(
   userId: string,
   stockTicker: string,
   quantity: number,
-  walletType: 'SANDBOX' | 'CONCOURS' = 'SANDBOX'
+  walletType: 'SANDBOX' | 'CONCOURS' = 'SANDBOX',
+  portfolioId?: string | null,
 ): Promise<{ portfolio: Portfolio, transaction: Transaction }> {
   // We use Prisma Transaction to ensure all database operations succeed or fail together
   return prisma.$transaction(async (tx) => {
@@ -111,14 +111,7 @@ export async function buyStock(
       orderBy: { created_at: 'asc' } // Le plus ancien d'abord
     });
 
-    let portfolio: (Portfolio & { positions: Position[] }) | null = null;
-
-    if (walletType === 'CONCOURS') {
-      portfolio = allPortfolios.find(p => p.wallet_type === 'CONCOURS') || null;
-    } else {
-      // Pour SANDBOX: retourner le premier (plus ancien) portfolio qui n'est pas CONCOURS
-      portfolio = allPortfolios.find(p => p.wallet_type !== 'CONCOURS') || null;
-    }
+    const portfolio = pickPortfolio<Portfolio & { positions: Position[] }>(allPortfolios, walletType, portfolioId);
 
     if (!portfolio) {
       throw new Error(`Portefeuille ${walletType} non trouvé pour cet utilisateur.`);
@@ -193,7 +186,8 @@ export async function sellStock(
   userId: string,
   stockTicker: string,
   quantity: number,
-  walletType: 'SANDBOX' | 'CONCOURS' = 'SANDBOX'
+  walletType: 'SANDBOX' | 'CONCOURS' = 'SANDBOX',
+  portfolioId?: string | null,
 ): Promise<{ portfolio: Portfolio, transaction: Transaction }> {
   return prisma.$transaction(async (tx) => {
     const pricePerShare = await assertTradable(tx, stockTicker);
@@ -205,14 +199,7 @@ export async function sellStock(
       orderBy: { created_at: 'asc' } // Le plus ancien d'abord
     });
 
-    let portfolio: (Portfolio & { positions: Position[] }) | null = null;
-
-    if (walletType === 'CONCOURS') {
-      portfolio = allPortfolios.find(p => p.wallet_type === 'CONCOURS') || null;
-    } else {
-      // Pour SANDBOX: retourner le premier (plus ancien) portfolio qui n'est pas CONCOURS
-      portfolio = allPortfolios.find(p => p.wallet_type !== 'CONCOURS') || null;
-    }
+    const portfolio = pickPortfolio<Portfolio & { positions: Position[] }>(allPortfolios, walletType, portfolioId);
 
     if (!portfolio) {
       throw new Error(`Portefeuille ${walletType} non trouvé.`);
@@ -280,13 +267,13 @@ export async function sellStock(
 // Add this function to portfolio.service.prisma.ts
 
 // Function to get real portfolio history (cash + stock positions value)
-export async function getPortfolioHistory(userId: string, walletType?: string): Promise<{ date: string; value: number }[]> {
+export async function getPortfolioHistory(userId: string, walletType?: string, portfolioId?: string | null): Promise<{ date: string; value: number }[]> {
   try {
     const targetWalletType = walletType || 'SANDBOX';
     log.debug(`📊 [HISTORY] Getting history for userId=${userId}, walletType=${targetWalletType}`);
 
     // 1. Find the user's portfolio with all necessary data using the wallet-aware function
-    const portfolio = await findPortfolioByUserId(userId, walletType);
+    const portfolio = await findPortfolioByUserId(userId, walletType, portfolioId);
 
     if (!portfolio) {
       log.debug(`📊 [HISTORY] No portfolio found for ${targetWalletType}`);
@@ -294,19 +281,6 @@ export async function getPortfolioHistory(userId: string, walletType?: string): 
     }
 
     log.debug(`📊 [HISTORY] Found portfolio: id=${portfolio.id}, wallet_type=${portfolio.wallet_type}`);
-
-    // Vérifier que le portfolio trouvé correspond bien au type demandé
-    // Note: Les anciens portfolios SANDBOX peuvent avoir wallet_type = null/undefined
-    const portfolioIsConours = portfolio.wallet_type === 'CONCOURS';
-
-    if (targetWalletType === 'CONCOURS' && !portfolioIsConours) {
-      log.debug(`⚠️ [HISTORY] Mismatch! Asked for CONCOURS but got ${portfolio.wallet_type || 'SANDBOX (null)'}`);
-      return []; // Ne pas retourner l'historique du mauvais wallet
-    }
-    if (targetWalletType !== 'CONCOURS' && portfolioIsConours) {
-      log.debug(`⚠️ [HISTORY] Mismatch! Asked for SANDBOX but got CONCOURS`);
-      return []; // Ne pas retourner l'historique du mauvais wallet
-    }
 
     // 2. Get transactions for this specific portfolio
     const transactions = await prisma.transaction.findMany({
@@ -570,4 +544,72 @@ export async function getPortfolioSummary(userId: string) {
     log.error(`Error getting portfolio summary for user ${userId}:`, error);
     throw error;
   }
+}
+
+// ─── Portefeuilles simulés multiples (formules Investisseur et Pro) ──────────
+
+export const MIN_CUSTOM_AMOUNT = 10_000;
+export const MAX_CUSTOM_AMOUNT = 1_000_000_000;
+export const DEFAULT_AMOUNT = 1_000_000;
+
+/** Portefeuilles simulés de l'utilisateur (principal + supplémentaires, hors Concours), valorisés. */
+export async function listSimulatedPortfolios(userId: string) {
+  const all = await prisma.portfolio.findMany({
+    where: { userId, wallet_type: { not: 'CONCOURS' } },
+    include: { positions: { where: { quantity: { gt: 0 } } } },
+    orderBy: { created_at: 'asc' },
+  });
+  const main = pickPortfolio(all);
+  const shown = all.filter(p => p.id === main?.id || p.wallet_type === 'EXTRA');
+  const tickers = [...new Set(shown.flatMap(p => p.positions.map(x => x.stock_ticker)))];
+  const stocks = tickers.length
+    ? await prisma.stock.findMany({ where: { symbol: { in: tickers } }, select: { symbol: true, current_price: true } })
+    : [];
+  const priceOf = new Map(stocks.map(s => [s.symbol, s.current_price]));
+  return shown.map(p => {
+    const securities = p.positions.reduce((sum, x) => sum + x.quantity * (priceOf.get(x.stock_ticker) || x.average_buy_price), 0);
+    const totalValue = p.cash_balance + securities;
+    return {
+      id: p.id,
+      name: p.name,
+      isMain: p.id === main?.id,
+      createdAt: p.created_at,
+      initialBalance: p.initial_balance,
+      cashBalance: p.cash_balance,
+      totalValue,
+      gainLossPercent: p.initial_balance > 0 ? ((totalValue - p.initial_balance) / p.initial_balance) * 100 : 0,
+      positionsCount: p.positions.length,
+    };
+  });
+}
+
+/** Montant de départ d'un portefeuille supplémentaire ; null si hors bornes. */
+export function customAmount(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') return DEFAULT_AMOUNT;
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) && n >= MIN_CUSTOM_AMOUNT && n <= MAX_CUSTOM_AMOUNT ? n : null;
+}
+
+export async function createExtraPortfolio(userId: string, name: string, amount: number) {
+  return prisma.portfolio.create({
+    data: { userId, name, initial_balance: amount, cash_balance: amount, is_virtual: true, wallet_type: 'EXTRA' },
+  });
+}
+
+export async function renamePortfolio(userId: string, id: string, name: string): Promise<boolean> {
+  const { count } = await prisma.portfolio.updateMany({ where: { id, userId, wallet_type: { not: 'CONCOURS' } }, data: { name } });
+  return count > 0;
+}
+
+/** Seuls les portefeuilles supplémentaires se suppriment : le principal porte l'historique du compte. */
+export async function deleteExtraPortfolio(userId: string, id: string): Promise<boolean> {
+  const own = await prisma.portfolio.findFirst({ where: { id, userId, wallet_type: 'EXTRA' }, select: { id: true } });
+  if (!own) return false;
+  await prisma.$transaction([
+    prisma.transaction.deleteMany({ where: { portfolioId: id } }),
+    prisma.position.deleteMany({ where: { portfolioId: id } }),
+    prisma.portfolioSnapshot.deleteMany({ where: { portfolioId: id } }),
+    prisma.portfolio.delete({ where: { id } }),
+  ]);
+  return true;
 }

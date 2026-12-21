@@ -19,6 +19,9 @@ import { useWatchlistLists, useWatchlistListMutations, newSectionId, type ListEn
 import { usePriceAlerts } from '../hooks/usePriceAlerts';
 import { useScreenerSeries, fmtPct } from '../components/markets/screenerUtils';
 import { fetchGScoreBoard } from '../services/gscoreApi';
+import { fetchValuationBoard } from '../services/valuationApi';
+import { usePlan } from '../hooks/usePlan';
+import { LockedAction } from '../components/plan/PlanLock';
 import { getStockLogo } from '../utils/stockLogos';
 import { useQuotaLimitNudge } from '../hooks/useNudgeTriggers';
 import Popover, { menuItem } from '../components/watchlist/Popover';
@@ -185,6 +188,10 @@ export default function WatchlistPage() {
   const { data: stocks = [] } = useStocks();
   const { data: series, isLoading: seriesLoading } = useScreenerSeries();
   const { data: board } = useQuery({ queryKey: ['gscore-board'], queryFn: fetchGScoreBoard, staleTime: 15 * 60 * 1000 });
+  // Colonnes réservées : Score SIMBA et valorisation (formule Pro)
+  const { limits } = usePlan();
+  const { data: valuations } = useQuery({ queryKey: ['valuation-board'], queryFn: fetchValuationBoard, staleTime: 10 * 60 * 1000, enabled: Boolean(limits?.watchlistValuationColumn) });
+  const isLocked = (id: ColId) => Boolean(limits) && ((id === 'simba' && !limits!.watchlistScoreColumn) || ((id === 'value' || id === 'upside') && !limits!.watchlistValuationColumn));
   const { data: alerts = [] } = usePriceAlerts();
   const mut = useWatchlistListMutations();
   const updateItem = useUpdateWatchlistItem();
@@ -221,7 +228,8 @@ export default function WatchlistPage() {
   const itemBy = useMemo(() => new Map(items.map(i => [i.stock_ticker, i])), [items]);
   const stockBy = useMemo(() => new Map(stocks.map(s => [s.symbol, s])), [stocks]);
   const gBy = useMemo(() => new Map((board?.rows ?? []).map(r => [r.symbol, r])), [board]);
-  const rowOf = useCallback((t: string): WRow => ({ ticker: t, item: itemBy.get(t), stock: stockBy.get(t), series: series?.[t], g: gBy.get(t) }), [itemBy, stockBy, series, gBy]);
+  const vBy = useMemo(() => new Map((valuations?.rows ?? []).map(r => [r.symbol, r])), [valuations]);
+  const rowOf = useCallback((t: string): WRow => ({ ticker: t, item: itemBy.get(t), stock: stockBy.get(t), series: series?.[t], g: gBy.get(t), v: vBy.get(t) }), [itemBy, stockBy, series, gBy, vBy]);
   const alertsBy = useMemo(() => {
     const m = new Map<string, PriceAlert[]>();
     for (const a of alerts) m.set(a.stock_ticker, [...(m.get(a.stock_ticker) ?? []), a]);
@@ -229,7 +237,7 @@ export default function WatchlistPage() {
   }, [alerts]);
 
   // Colonnes de la vue
-  const cols = (colPrefs[view]?.length ? colPrefs[view] : DEFAULT_COLS[view]).filter(id => COL_BY_ID[id]).map(id => COL_BY_ID[id]);
+  const cols = (colPrefs[view]?.length ? colPrefs[view] : DEFAULT_COLS[view]).filter(id => COL_BY_ID[id] && !isLocked(id)).map(id => COL_BY_ID[id]);
   const ctx = { spark, seriesLoading };
 
   // Segments (sections) + filtres + tri à l'intérieur de chaque section
@@ -722,6 +730,14 @@ export default function WatchlistPage() {
               <p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">{g}</p>
               {COLUMNS.filter(c => c.group === g).map(c => {
                 const on = cols.some(x => x.id === c.id);
+                if (isLocked(c.id)) {
+                  return (
+                    <LockedAction key={c.id} feature="watchlist.columns" requiredPlan="pro" message="Ajoutez le Score SIMBA et la valeur estimée de chaque titre à votre liste de suivi, et triez-la dessus."
+                      className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm text-slate-500 hover:bg-navy-700/[0.04]">
+                      {c.label}
+                    </LockedAction>
+                  );
+                }
                 return (
                   <label key={c.id} className="flex items-center gap-2.5 px-3 py-1.5 text-sm text-navy-700 hover:bg-navy-700/[0.04] cursor-pointer" title={c.help}>
                     <input type="checkbox" checked={on} className="accent-brand-500 w-4 h-4"

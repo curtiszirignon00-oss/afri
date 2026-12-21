@@ -171,6 +171,8 @@ export type AutoValuationInput = {
   /** Multiples de marché des autres établissements financiers cotés. */
   peers: PeerMultiples[];
   params?: Partial<AutoParams>;
+  /** Réglages d'un scénario ou d'un abonné, appliqués après le calcul des hypothèses de base. */
+  adjust?: { drivers?: Partial<ScenarioDrivers>; multipleFactor?: number };
   /** Année civile du calcul, pour signaler un dernier exercice trop ancien. */
   asOfYear: number;
 };
@@ -658,8 +660,10 @@ export function buildAutoValuation(input: AutoValuationInput): AutoValuation {
     netMarginFirst: (netEstimate.source === 'INTERIM' ? (estimatedRow.netMargin ?? netMarginRest) : netMarginRest) * groupShare,
     netMarginRest: netMarginRest * groupShare,
     payoutRatio: payout,
-    gTerminal: params.gTerminal
+    gTerminal: params.gTerminal,
+    ...(input.adjust?.drivers ?? {})
   };
+  const multipleFactor = input.adjust?.multipleFactor ?? 1;
 
   const regimeSpan = spanOf(regimeRows);
   trace.push(
@@ -879,7 +883,7 @@ export function buildAutoValuation(input: AutoValuationInput): AutoValuation {
   if (capexConverging && params.horizon > 1) {
     const capex: Record<number, number> = {};
     for (const y of projection.years) {
-      const ratio = capexRatio + ((depreciationRatio - capexRatio) * y.offset) / (params.horizon - 1);
+      const ratio = drivers.capexRatio + ((depreciationRatio - drivers.capexRatio) * y.offset) / (params.horizon - 1);
       capex[y.year] = y.revenue.value * ratio;
     }
     projection = project({ ...projectionInput, overrides: { capex } });
@@ -937,7 +941,7 @@ export function buildAutoValuation(input: AutoValuationInput): AutoValuation {
   let multiples: AutoMultiples | null = null;
   if (profile === 'FINANCIAL') {
     const peers = input.peers.filter((p) => p.symbol !== input.symbol);
-    const keep = 1 - params.holdingDiscount;
+    const keep = (1 - params.holdingDiscount) * multipleFactor;
     const pePeers = peers.filter(
       (p) => p.pe !== null && p.pe >= params.peerPeMin && p.pe <= params.peerPeMax
     );
@@ -989,8 +993,8 @@ export function buildAutoValuation(input: AutoValuationInput): AutoValuation {
       justifiedPb = peerPbMean;
       pbBasis = `PBR ${params.robustMultiples ? 'médian' : 'moyen'} de ${pbPeers.length} établissements (la régression PBR–ROE n'explique pas les écarts)`;
     }
+    if (justifiedPb !== null) justifiedPb *= keep;
     if (justifiedPb !== null && params.holdingDiscount > 0) {
-      justifiedPb *= keep;
       pbBasis += `, décote de holding de ${pct(params.holdingDiscount)}`;
     }
 

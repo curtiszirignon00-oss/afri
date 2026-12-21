@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { yearOverYear } from '../../utils/yearOverYear';
-import { fetchDetailedStatements, type DetailedStatement, type DetailedStatementField } from '../../services/stockApi';
+import { downloadStatements, fetchDetailedStatements, type DetailedStatement, type DetailedStatementField } from '../../services/stockApi';
+import toast from 'react-hot-toast';
+import { usePlan } from '../../hooks/usePlan';
+import { toUserMessage } from '../../lib/userFacingError';
+import PlanLock, { LockedAction } from '../plan/PlanLock';
 
 /**
  * États financiers détaillés d'un titre (bouton « Détail » de l'Historique Financier) :
@@ -308,6 +312,27 @@ function InterimTab({ statements, isBank }: { statements: DetailedStatement[]; i
   );
 }
 
+/** Export Excel : bouton en Pro, cadenas sinon. */
+function ExportButton({ symbol }: { symbol: string }) {
+  const { limits } = usePlan();
+  const [busy, setBusy] = useState(false);
+  const cls = 'inline-flex items-center gap-1.5 rounded-lg border border-navy-700/15 px-3 py-1.5 text-xs font-semibold text-navy-700 transition-colors hover:border-brand-500 disabled:opacity-60';
+  if (!limits) return null;
+  if (!limits.excelExport) {
+    return (
+      <LockedAction feature="fundamentals.export" requiredPlan="pro" className={cls}
+        message="Téléchargez tous les comptes publiés du titre dans un classeur Excel : compte de résultat, bilan, ratios en formules et arrêtés intermédiaires.">
+        Exporter en Excel
+      </LockedAction>
+    );
+  }
+  const run = async () => {
+    setBusy(true);
+    try { await downloadStatements(symbol); } catch (e) { toast.error(toUserMessage(e, 'Le fichier Excel n’a pas pu être préparé. Réessayez.')); } finally { setBusy(false); }
+  };
+  return <button type="button" onClick={run} disabled={busy} className={cls}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {busy ? 'Préparation…' : 'Exporter en Excel'}</button>;
+}
+
 export function DetailedStatements({ symbol }: { symbol: string }) {
   const [tab, setTab] = useState<Tab>('income');
   const [all, setAll] = useState(false);
@@ -367,17 +392,27 @@ export function DetailedStatements({ symbol }: { symbol: string }) {
             </button>
           ))}
         </div>
+        <div className="flex items-center gap-4">
         {tab !== 'interim' && allYears.length > 6 && (
           <button onClick={() => setAll((x) => !x)} className="text-xs font-medium text-navy-700 hover:underline">
             {all ? '6 derniers exercices' : `Tout l'historique (${allYears[0]}–${allYears[allYears.length - 1]})`}
           </button>
         )}
+        <ExportButton symbol={symbol} />
+        </div>
       </div>
 
       {tab === 'income' && <YearTable rows={isBank ? BANK_INCOME : CORPORATE_INCOME} byYear={byYear} years={years} />}
       {tab === 'balance' && <YearTable rows={isBank ? BANK_BALANCE : CORPORATE_BALANCE} byYear={byYear} years={years} />}
       {tab === 'ratios' && <YearTable rows={isBank ? BANK_RATIOS : CORPORATE_RATIOS} byYear={byYear} years={years} growthOf={growthOf} />}
       {tab === 'interim' && <InterimTab statements={data.statements} isBank={isBank} />}
+
+      {Boolean(data.hiddenYears) && tab !== 'interim' && (
+        <PlanLock feature="fundamentals.history" requiredPlan="investisseur" className="mt-5"
+          title={`${data.hiddenYears} exercice${data.hiddenYears! > 1 ? 's' : ''} plus ancien${data.hiddenYears! > 1 ? 's' : ''} disponible${data.hiddenYears! > 1 ? 's' : ''}`}>
+          La formule Gratuite montre les 5 derniers exercices. Tout l’historique est inclus à partir d’Investisseur.
+        </PlanLock>
+      )}
 
       <p className="mt-4 text-xs text-slate-500">
         Comptes publiés {isBank ? '(plan comptable bancaire UMOA)' : '(SYSCOHADA révisé)'}, en millions de FCFA. Charges en négatif.

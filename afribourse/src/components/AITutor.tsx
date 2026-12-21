@@ -176,7 +176,7 @@ export const AITutor: React.FC<AITutorProps> = ({ userContext, isOpen, onClose, 
             className="flex items-center justify-center gap-2 w-full rounded-xl bg-brand-500 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors"
           >
             <Zap className="w-4 h-4" aria-hidden="true" />
-            Passer à Premium pour continuer
+            Voir les formules
           </a>
         ) : (
           <>

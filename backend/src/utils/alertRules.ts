@@ -7,7 +7,7 @@ import zod from 'zod';
 
 export const ALERT_METRICS = [
   'price', 'change_pct', 'volume', 'volume_ratio', 'simba', 'rsi14',
-  'ma50', 'ma200', 'per', 'dividend_yield', 'high52', 'low52',
+  'ma50', 'ma200', 'per', 'dividend_yield', 'high52', 'low52', 'simba_change', 'results',
 ] as const;
 export type AlertMetric = (typeof ALERT_METRICS)[number];
 export type AlertOp = 'gte' | 'lte';
@@ -39,6 +39,9 @@ export const METRIC_META: Record<AlertMetric, MetricMeta> = {
   dividend_yield: { label: 'Rendement du dividende', unit: '%', needsValue: true, ops: ['gte', 'lte'], min: 0, max: 100 },
   high52: { label: 'Nouveau plus haut sur 52 semaines', unit: '', needsValue: false, ops: ['gte'] },
   low52: { label: 'Nouveau plus bas sur 52 semaines', unit: '', needsValue: false, ops: ['lte'] },
+  // Seuil toujours positif : gte = hausse d'au moins X points, lte = baisse d'au moins X points
+  simba_change: { label: 'Variation du Score SIMBA', unit: 'points', needsValue: true, ops: ['gte', 'lte'], min: 1, max: 50 },
+  results: { label: 'Publication de résultats', unit: '', needsValue: false, ops: ['gte'] },
 };
 
 export const MAX_CONDITIONS = 5;
@@ -82,6 +85,10 @@ export interface AlertSnapshot {
   dividend_yield: number | null;
   prevHigh52: number | null;
   prevLow52: number | null;
+  /** Score du jour moins celui du dernier relevé hebdomadaire */
+  simba_change: number | null;
+  /** Publication de résultats relevée depuis la création ou le dernier déclenchement de l'alerte */
+  results: { at: Date; label: string } | null;
 }
 
 export interface ConditionResult {
@@ -92,6 +99,8 @@ export interface ConditionResult {
   actual: number | null;
   /** Référence comparée quand elle n'est pas un seuil saisi (moyenne mobile, plus haut 52 sem.) */
   reference: number | null;
+  /** Précision à afficher à la place d'une valeur (période publiée) */
+  detail?: string;
 }
 
 function actualOf(c: AlertCondition, s: AlertSnapshot): { actual: number | null; reference: number | null } {
@@ -109,6 +118,8 @@ function actualOf(c: AlertCondition, s: AlertSnapshot): { actual: number | null;
     case 'dividend_yield': return { actual: s.dividend_yield, reference: c.value ?? null };
     case 'high52': return { actual: s.price, reference: s.prevHigh52 };
     case 'low52': return { actual: s.price, reference: s.prevLow52 };
+    case 'simba_change': return { actual: s.simba_change, reference: c.value == null ? null : c.op === 'lte' ? -c.value : c.value };
+    case 'results': return { actual: s.results ? 1 : 0, reference: 1 };
   }
 }
 
@@ -121,7 +132,7 @@ export function evaluateCondition(c: AlertCondition, s: AlertSnapshot): Conditio
   const ok = c.metric === 'high52' ? actual > reference
     : c.metric === 'low52' ? actual < reference
     : c.op === 'gte' ? actual >= reference : actual <= reference;
-  return { condition: c, ok, missing: false, actual, reference };
+  return { condition: c, ok, missing: false, actual, reference, ...(c.metric === 'results' && s.results ? { detail: s.results.label } : {}) };
 }
 
 export function evaluateRule(conditions: AlertCondition[], combine: AlertCombine, s: AlertSnapshot) {
@@ -150,6 +161,7 @@ function fmtValue(metric: AlertMetric, v: number): string {
     case 'volume': return `${nf(v)} titres`;
     case 'volume_ratio': return `${nf(v, 1)} fois la moyenne`;
     case 'simba': return `${nf(v)}/100`;
+    case 'simba_change': return `${v > 0 ? '+' : ''}${nf(v, 1)} points`;
     case 'dividend_yield': return `${nf(v, 2)} %`;
     case 'per': return nf(v, 1);
     default: return nf(v, 1);
@@ -160,12 +172,14 @@ export function describeCondition(c: AlertCondition): string {
   const m = METRIC_META[c.metric];
   if (c.metric === 'ma50' || c.metric === 'ma200') return `Cours ${c.op === 'gte' ? 'au-dessus' : 'en dessous'} de la ${m.label.toLowerCase()}`;
   if (!m.needsValue) return m.label;
+  if (c.metric === 'simba_change') return `Score SIMBA en ${c.op === 'gte' ? 'hausse' : 'baisse'} d'au moins ${nf(c.value ?? 0, 1)} points`;
   return `${m.label} ${c.op === 'gte' ? '≥' : '≤'} ${fmtValue(c.metric, c.value ?? 0)}`;
 }
 
 /** Valeur constatée, pour le message de notification : « Cours ≤ 25 000 FCFA (24 800 FCFA) ». */
 export function describeResult(r: ConditionResult): string {
   const base = describeCondition(r.condition);
+  if (r.condition.metric === 'results') return r.detail ? `${base} : ${r.detail}` : base;
   if (r.actual == null) return base;
   const m = r.condition.metric;
   if (m === 'ma50' || m === 'ma200') return `${base} (${nf(r.actual)} FCFA contre ${nf(r.reference ?? 0)})`;

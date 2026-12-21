@@ -1,4 +1,5 @@
 import { API_BASE_URL, authFetch } from '../config/api';
+import { asPlanRefusal } from '../lib/planGate';
 
 // ─── SIMBA — chats en streaming + mémoire des conversations ──────────────────
 // Le serveur envoie des événements SSE (status / delta / reset / done) sur une
@@ -24,6 +25,8 @@ export interface SimbaStreamResult {
   error?: boolean;
   /** Erreur HTTP avant le début du flux (quota, limite, session…) */
   failure?: 'paywall' | 'rate-limit' | 'auth' | 'network' | 'server';
+  /** Motif du refus d'offre, rédigé par le serveur */
+  message?: string;
 }
 
 const STREAM_PATHS: Record<SimbaKind, string> = {
@@ -53,7 +56,10 @@ export async function streamSimba(
   }
 
   if (!response.ok || !response.body) {
-    if (response.status === 402) return { failure: 'paywall' };
+    if (response.status === 403) {
+      const refusal = asPlanRefusal(await response.json().catch(() => null));
+      if (refusal) return { failure: 'paywall', message: refusal.message };
+    }
     if (response.status === 429) return { failure: 'rate-limit' };
     if (response.status === 401) return { failure: 'auth' };
     return { failure: 'server' };

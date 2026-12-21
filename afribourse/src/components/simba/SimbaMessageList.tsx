@@ -14,7 +14,6 @@ const ACCENTS = {
     upHover: 'hover:text-green-500 hover:bg-green-50',
     paywall: 'from-green-950 to-green-900 border-green-800/50',
     paywallText: 'text-green-200',
-    paywallFoot: 'text-green-400',
   },
   blue: {
     user: 'bg-navy-700 text-white',
@@ -23,7 +22,6 @@ const ACCENTS = {
     upHover: 'hover:text-brand-700 hover:bg-navy-700/[0.06]',
     paywall: 'from-navy-900 to-navy-900 border-navy-700/50',
     paywallText: 'text-white/75',
-    paywallFoot: 'text-brand-500',
   },
   // Charte du logo (tuteur de l'Académie) : élève en bleu marine, SIMBA « à plat » sans bulle
   brand: {
@@ -33,7 +31,6 @@ const ACCENTS = {
     upHover: 'hover:text-navy-700 hover:bg-navy-50',
     paywall: 'from-navy-800 to-navy-900 border-navy-700',
     paywallText: 'text-navy-100',
-    paywallFoot: 'text-navy-300',
   },
   indigo: {
     user: 'bg-navy-700 text-white',
@@ -42,7 +39,6 @@ const ACCENTS = {
     upHover: 'hover:text-brand-700 hover:bg-navy-700/[0.06]',
     paywall: 'from-navy-900 to-navy-900 border-navy-700/50',
     paywallText: 'text-white/75',
-    paywallFoot: 'text-brand-500',
   },
 } as const;
 
@@ -120,20 +116,18 @@ export default function SimbaMessageList({ messages, accent, status, onRate, pay
                 <div className="bg-yellow-400/20 p-1.5 rounded-lg">
                   <Lock className="w-4 h-4 text-yellow-400" />
                 </div>
-                <span className="text-white font-semibold text-sm">Quota journalier atteint</span>
+                <span className="text-white font-semibold text-sm">Limite de votre formule atteinte</span>
               </div>
               <p className={`${a.paywallText} text-xs leading-relaxed mb-3`}>
-                Tu as utilisé tes <strong className="text-white">4 questions gratuites</strong> aujourd'hui.<br />
-                Pour continuer à {paywallVerb} avec SIMBA sans limite, passe à la formule <strong className="text-yellow-400">Premium</strong>.
+                {msg.text || `Pour continuer à ${paywallVerb} avec SIMBA, choisissez la formule qui vous convient.`}
               </p>
               <a
                 href="/subscriptions"
                 className="flex items-center justify-center gap-2 w-full bg-slate-50 text-slate-900 font-bold text-xs py-2.5 rounded-xl transition-all shadow-sm"
               >
                 <Zap className="w-3.5 h-3.5" />
-                Passer à Premium
+                Voir les formules
               </a>
-              <p className={`${a.paywallFoot} text-[10px] text-center mt-2`}>↻ Tes questions gratuites se réinitialisent demain</p>
             </div>
           ) : msg.role === 'user' ? (
             <div className={`max-w-[88%] p-3 rounded-2xl rounded-br-sm text-sm leading-relaxed shadow-sm whitespace-pre-wrap ${a.user}`}>

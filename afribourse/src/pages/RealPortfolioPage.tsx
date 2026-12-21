@@ -13,9 +13,11 @@ import {
 } from 'lucide-react';
 import {
   useRealDashboard, useRealHistory, useRealTransactions, useUpdateRealCash, useUpdateRealSettings, useDeleteRealPortfolio,
-  useRealPortfolioDiscovery, useRecordDiscovery,
+  useRealPortfolioDiscovery, useRealPortfolioList, useRecordDiscovery,
 } from '../hooks/useRealPortfolio';
-import type { DraftRow, RealPositionLine } from '../services/realPortfolioApi';
+import { selectRealPortfolio, type DraftRow, type RealPositionLine } from '../services/realPortfolioApi';
+import { openUpgrade } from '../lib/planGate';
+import PerformancePanel from '../components/portfolio/PerformancePanel';
 import { newRowId } from '../components/real-portfolio/draft';
 import RealValueChart from '../components/real-portfolio/RealValueChart';
 import RealPositionsTable from '../components/real-portfolio/RealPositionsTable';
@@ -39,6 +41,7 @@ const GLASS_TOOLTIP = {
 const NAV = [
   { id: 'rp-overview', label: "Vue d'ensemble" },
   { id: 'rp-positions', label: 'Positions' },
+  { id: 'rp-performance', label: 'Performance' },
   { id: 'rp-simba', label: 'SIMBA' },
   { id: 'rp-transactions', label: 'Transactions' },
   { id: 'rp-exposure', label: 'Exposition' },
@@ -55,6 +58,7 @@ export default function RealPortfolioPage() {
   const navigate = useNavigate();
   const { data, isLoading, error } = useRealDashboard();
   const hasPortfolio = !!data;
+  const list = useRealPortfolioList(hasPortfolio);
   const history = useRealHistory(hasPortfolio);
   const txs = useRealTransactions(hasPortfolio);
   const updateCash = useUpdateRealCash();
@@ -149,6 +153,18 @@ export default function RealPortfolioPage() {
     });
   };
 
+  const portfolios = list.data?.portfolios ?? [];
+  const isFirst = !portfolios.length || portfolios[0].id === data.portfolio.id;
+  const addPortfolio = () => {
+    setMenuOpen(false);
+    const max = list.data?.max ?? null;
+    if (max !== null && portfolios.length >= max) {
+      openUpgrade({ feature: 'portfolios.real', requiredPlan: 'investisseur', message: 'Suivez chacun de vos comptes-titres séparément, sans limite.' });
+      return;
+    }
+    navigate('/portefeuille-reel/import?nouveau=1');
+  };
+
   const rename = () => {
     setMenuOpen(false);
     const name = window.prompt('Nom du portefeuille', data.portfolio.name);
@@ -156,7 +172,7 @@ export default function RealPortfolioPage() {
   };
   const remove = () => {
     setMenuOpen(false);
-    if (!window.confirm('Supprimer définitivement ce portefeuille réel et toutes ses transactions ?')) return;
+    if (!window.confirm(`Supprimer définitivement « ${data.portfolio.name} » et toutes ses transactions ?`)) return;
     deletePortfolio.mutate(undefined, { onSuccess: () => toast.success('Portefeuille supprimé.') });
   };
 
@@ -175,6 +191,16 @@ export default function RealPortfolioPage() {
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-400/90">Portefeuille réel</p>
                 <h1 className="mt-1 text-2xl md:text-3xl font-bold truncate">{data.portfolio.name}</h1>
+                {portfolios.length > 1 && (
+                  <select
+                    aria-label="Changer de portefeuille réel"
+                    value={data.portfolio.id}
+                    onChange={e => selectRealPortfolio(e.target.value)}
+                    className="glass-input mt-2 max-w-full rounded-lg px-3 py-1.5 text-sm [&>option]:text-navy-900"
+                  >
+                    {portfolios.map(p => <option key={p.id} value={p.id}>{p.name}{p.broker ? ` · ${p.broker}` : ''}</option>)}
+                  </select>
+                )}
                 <p className="mt-1 text-sm text-white/60">
                   {data.portfolio.broker ? `${data.portfolio.broker} · ` : ''}{isSnapshot ? 'Snapshot' : 'Relevé de transactions'} · valorisé au cours BRVM du {new Date(data.priceDate).toLocaleDateString('fr-FR')}
                 </p>
@@ -197,6 +223,7 @@ export default function RealPortfolioPage() {
                 </button>
                 {menuOpen && (
                   <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl py-1 bg-navy-900/90 border border-white/15 backdrop-blur-xl shadow-2xl" onMouseLeave={() => setMenuOpen(false)}>
+                    <button onClick={addPortfolio} className="w-full text-left px-4 py-2 text-sm hover:bg-white/10">Ajouter un portefeuille</button>
                     <button onClick={rename} className="w-full text-left px-4 py-2 text-sm hover:bg-white/10">Renommer</button>
                     <button onClick={remove} className="w-full text-left px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/15">Supprimer le portefeuille</button>
                   </div>
@@ -311,6 +338,10 @@ export default function RealPortfolioPage() {
                 <RealPositionsTable positions={data.positions} onBuy={onBuy} onSell={onSell} />
               </section>
 
+              <section id="rp-performance" className="glass-card glass-adapt rounded-3xl p-5 md:p-6 scroll-mt-24">
+                <PerformancePanel kind="real" portfolioId={data.portfolio.id} glass />
+              </section>
+
               {/* Latente vs réalisée */}
               <div className="glass-card rounded-3xl p-5 md:p-6">
                 <h3 className="text-lg font-bold mb-4 flex items-center gap-2"><Activity className="w-5 h-5 text-brand-400" /> Plus-value latente vs réalisée</h3>
@@ -329,7 +360,7 @@ export default function RealPortfolioPage() {
               </div>
 
               <section id="rp-simba" className="scroll-mt-24">
-                <SimbaRealReport />
+                <SimbaRealReport key={data.portfolio.id} portfolioId={isFirst ? undefined : data.portfolio.id} />
               </section>
 
               <section id="rp-transactions" className="scroll-mt-24">

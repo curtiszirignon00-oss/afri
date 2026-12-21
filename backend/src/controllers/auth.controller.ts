@@ -1,3 +1,5 @@
+import { legacyTierOf, plansEnforced } from '../config/plans';
+import { getCurrentPlan } from '../services/subscription.service';
 import { Response, NextFunction, CookieOptions } from "express";
 import { log } from "../config/logger";
 import type { AuthenticatedRequest as Request } from "../middlewares/auth.middleware";
@@ -316,8 +318,20 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
             userResponse.subscriptionTier = 'max';
         }
 
-        // Essai gratuit : enrichir la réponse avec le statut trial
-        if (user.subscriptionTier === 'free') {
+        // Abonnement en cours : source de vérité des offres
+        const current = await getCurrentPlan(user);
+        userResponse.subscription = {
+            plan: current.plan,
+            endsAt: current.endsAt,
+            inGrace: current.inGrace,
+            enforced: plansEnforced(),
+        };
+        if (user.role !== 'admin' && (current.plan !== 'free' || plansEnforced())) {
+            userResponse.subscriptionTier = legacyTierOf(current.plan);
+        }
+
+        // Ancien essai gratuit : sans effet une fois les offres appliquées
+        if (user.subscriptionTier === 'free' && current.plan === 'free' && !plansEnforced()) {
             const trial = await prisma.freeTrial.findFirst({
                 where: { userId: user.id, claimed: true },
                 orderBy: { expiresAt: 'desc' },

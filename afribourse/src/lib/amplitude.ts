@@ -163,10 +163,3 @@ export function trackRealPortfolioImport(action: RealPortfolioImportAction, prop
 export function trackRealPortfolioBanner(action: 'shown' | 'discover_clicked' | 'import_clicked' | 'dismissed') {
   amplitude.track('real_portfolio_banner', { action });
 }
-
-
-// ── Formation Complète (/formation) ──────────────────────────────────────────
-// Étapes de l'entonnoir de conversion (visiteurs connectés ou non).
-export function trackFormationStep(step: string, props: Record<string, unknown> = {}) {
-  amplitude.track('Formation Funnel', { step, ...props });
-}

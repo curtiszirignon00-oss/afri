@@ -3,7 +3,7 @@
 // libellé + une ligne de description, vrais <Link> (SEO, clic molette, accessibilité),
 // une seule zone « mise en avant » par menu, uniquement des pages qui existent.
 import {
-  BookOpen, Crown, TrendingUp, TrendingDown, BarChart3, Clock, BookA, LifeBuoy,
+  BookOpen, TrendingUp, TrendingDown, BarChart3, Clock, BookA, LifeBuoy,
   LayoutGrid, LineChart, PieChart, MessageCircle, Users, Trophy, Award, Medal, Newspaper, ArrowRight,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -11,7 +11,6 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL } from '../config/api';
 import { BRVM_NEWS_META as BRVM_NEWS } from 'virtual:brvm-news-meta';
-import { FORMATION_FREE_COUNT, FORMATION_PREMIUM_COUNT, FORMATION_PRICE_LABEL } from '../config/formation';
 
 type MarketIndex = {
   id: string;
@@ -92,8 +91,7 @@ function Footer({ to, label, hint }: { to: string; label: string; hint?: React.R
 
 export function LearnMegaMenu() {
   const items: MenuItem[] = [
-    { to: '/learn',         icon: BookOpen,      label: 'Académie',          desc: `${FORMATION_FREE_COUNT} modules gratuits pour démarrer` },
-    { to: '/formation?src=menu', icon: Crown,         label: 'Formation Complète', desc: `${FORMATION_PREMIUM_COUNT} modules avancés · ${FORMATION_PRICE_LABEL}` },
+    { to: '/learn',         icon: BookOpen,      label: 'Académie',          desc: '9 modules gratuits pour démarrer' },
     { to: '/time-machine',  icon: Clock,         label: 'Time Machine',      desc: "Rejouez l'histoire de la BRVM", isNew: true },
     { to: '/glossary',      icon: BookA,         label: 'Glossaire',         desc: 'Tous les termes de la bourse' },
     { to: '/help',          icon: LifeBuoy,      label: "Centre d'aide",     desc: 'Questions fréquentes' },

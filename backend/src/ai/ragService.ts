@@ -14,6 +14,7 @@
  */
 
 import prisma from '../config/prisma';
+import { listed } from '../services/news.service.prisma';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -195,7 +196,7 @@ async function loadNews(): Promise<KnowledgeDoc[]> {
   if (cached) return cached;
 
   const articles = await prisma.newsArticle.findMany({
-    where: { NOT: { category: 'prive' } },
+    where: listed(),
     orderBy: { published_at: 'desc' },
     take: 20,
     select: {

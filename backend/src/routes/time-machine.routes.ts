@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { auth } from '../middlewares/auth.middleware';
+import { planTimeMachine } from '../middlewares/plan.middleware';
 import {
   listScenarios,
   getScenario,
@@ -26,7 +27,7 @@ router.get('/scenarios/:slug/step/:year', auth, getStepContext);
 router.get('/scenarios/:slug/stock-data/:year', auth, getScenarioStockData);
 
 // ─── Sessions ─────────────────────────────────────────────────────────────────
-router.post('/sessions', auth, createSession);
+router.post('/sessions', auth, planTimeMachine, createSession);
 router.get('/sessions', auth, getUserSessions);
 router.get('/sessions/:id', auth, getSession);
 router.put('/sessions/:id/step', auth, submitStep);

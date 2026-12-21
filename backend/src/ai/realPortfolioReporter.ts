@@ -15,10 +15,10 @@ const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/ | 
 const pct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)} %`;
 const sgn = (n: number) => (n >= 0 ? '+' : '−');
 
-export async function buildRealPortfolioReportPrompt(userId: string): Promise<string | null> {
-  const d = await getDashboard(userId);
+export async function buildRealPortfolioReportPrompt(userId: string, portfolioId?: string | null): Promise<string | null> {
+  const d = await getDashboard(userId, portfolioId);
   if (!d) return null;
-  const txs = (await getTransactions(userId)).slice(0, 15);
+  const txs = (await getTransactions(userId, portfolioId)).slice(0, 15);
 
   const posTable = d.positions.length === 0
     ? 'Aucune ligne.'

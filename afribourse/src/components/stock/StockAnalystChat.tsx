@@ -143,7 +143,7 @@ export const StockAnalystChat: React.FC<StockAnalystChatProps> = ({ stock, isOpe
       <div className="px-3 pb-3 pt-2 border-t border-navy-700/10 shrink-0">
         {paywallHit ? (
           <a href="/subscriptions" className="flex items-center justify-center gap-2 w-full rounded-xl bg-brand-500 py-3 text-sm font-bold text-navy-900 hover:bg-brand-400 transition-colors">
-            <Zap className="w-4 h-4" aria-hidden="true" /> Passer à Premium pour continuer
+            <Zap className="w-4 h-4" aria-hidden="true" /> Voir les formules
           </a>
         ) : (
           <>

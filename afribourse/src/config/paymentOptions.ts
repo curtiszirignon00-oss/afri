@@ -40,10 +40,10 @@ export const PAYMENT_DIAL_CODES: DialCode[] = [
 
 /**
  * Pays sans paiement en ligne → contact manuel.
- * Togo : Mobile Money non disponible. Ghana, Ouganda, Rwanda : devise locale pas encore prise en charge
+ * Togo, Burkina Faso, Mali : aucun opérateur activé sur le compte PawaPay. Ghana, Ouganda, Rwanda : devise locale pas encore prise en charge
  * (le serveur n'encaisse qu'en francs CFA, XOF/XAF, et refuse les autres pays).
  */
-export const OFFLINE_PAYMENT_CODES = ['+228', '+233', '+256', '+250'];
+export const OFFLINE_PAYMENT_CODES = ['+228', '+226', '+223', '+233', '+256', '+250'];
 
 /** Titre de l'encart « contact manuel » pour le pays choisi. */
 export function offlinePaymentTitle(dialCode: string): string {

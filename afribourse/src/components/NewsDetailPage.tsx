@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   Calendar, Clock, ArrowLeft, Tag, Share2,
   ExternalLink, TrendingUp, TrendingDown, BarChart2,
 } from 'lucide-react';
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, authFetch } from '../config/api';
 import OptimizedImage from './ui/OptimizedImage';
 import { BlockRenderer } from './BlockRenderer';
 import { BRVM_NEWS, BRVMArticle, ImpactType, ContentBlock } from '../data/brvm2026News';
@@ -14,6 +14,7 @@ import HtmlArticleRenderer from './HtmlArticleRenderer';
 import RelatedArticles from './news/RelatedArticles';
 import WhatsAppGroupCTA from './WhatsAppGroupCTA';
 import NewsAuthGate from './news/NewsAuthGate';
+import ResearchNoteGate, { type NoteAccess } from './news/ResearchNoteGate';
 import { useAuth } from '../contexts/AuthContext';
 import { isSearchCrawler, PAYWALL_CLASS, paywallJsonLd, useCompanyNames, buildTickerSeo, withMention } from './news/articleSeo';
 
@@ -35,6 +36,9 @@ type DBArticle = {
   image_url: string | null;
   is_featured: boolean;
   published_at: string | null;
+  /** Notes de recherche seulement : droits du lecteur, décidés par le serveur */
+  note?: NoteAccess;
+  read_time?: number;
 };
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -42,7 +46,7 @@ type DBArticle = {
 const CAT_LABELS: Record<string, string> = {
   marches: 'Marchés', analyse: 'Analyse', startup: 'Startup',
   economie: 'Économie', interview: 'Interview',
-  resultats: 'Résultats 2025', dividendes: 'Dividendes',
+  resultats: 'Résultats 2025', dividendes: 'Dividendes', 'note-recherche': 'Note de recherche',
 };
 
 // Rubrique : petit libellé orange en capitales (même style que la page Actualités)
@@ -96,12 +100,13 @@ function ShareButton() {
 
 // ── Page article DB ────────────────────────────────────────────────────────────
 
-function DBArticlePage({ article }: { article: DBArticle }) {
+function DBArticlePage({ article, onReload }: { article: DBArticle; onReload: () => void }) {
   const { isLoggedIn, loading: authLoading } = useAuth();
   const crawler = isSearchCrawler();
-  const gated = !authLoading && !isLoggedIn && !crawler;
+  const noteLocked = !!article.note?.locked;
+  const gated = noteLocked || (!authLoading && !isLoggedIn && !crawler);
   // Article réservé aux membres → déclaré comme contenu payant aux moteurs
-  const membersOnly = !isLoggedIn;
+  const membersOnly = !isLoggedIn || !!article.note;
 
   const blocks: ContentBlock[] | null = (() => {
     if (!article.rich_content) return null;
@@ -128,7 +133,7 @@ function DBArticlePage({ article }: { article: DBArticle }) {
   const formattedDate = article.published_at
     ? new Date(article.published_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
-  const readTime = calcReadTime(article.content ?? article.rich_content);
+  const readTime = article.read_time ?? calcReadTime(article.content ?? article.rich_content);
 
   // Les analyses HTML autonomes (article.content) sont conçues pleine largeur :
   // on les rend sans la sidebar pour qu'elles respirent au lieu d'être étirées
@@ -233,7 +238,9 @@ function DBArticlePage({ article }: { article: DBArticle }) {
           <div className="min-w-0">
             {headerBlock}
 
-            {gated ? (
+            {noteLocked ? (
+              authLoading ? <div className="h-48 rounded-lg bg-slate-50 animate-pulse" /> : <ResearchNoteGate note={article.note!} title={article.title} isLoggedIn={isLoggedIn} onUnlocked={onReload} />
+            ) : gated ? (
               <NewsAuthGate variant="article" />
             ) : (
               <>
@@ -544,6 +551,8 @@ export default function NewsDetailPage() {
   const [dbArticle, setDbArticle] = useState<DBArticle | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const { isLoggedIn, loading: authLoading } = useAuth();
+  const [reload, setReload] = useState(0);
 
   // Vérifier d'abord si c'est un article BRVM statique
   const brvmArticle = slug ? BRVM_NEWS.find(a => a.id === slug) ?? null : null;
@@ -554,7 +563,7 @@ export default function NewsDetailPage() {
 
     setLoading(true);
     setNotFound(false);
-    fetch(`${API_BASE_URL}/news/${slug}`)
+    authFetch(`${API_BASE_URL}/news/${slug}`)
       .then(res => {
         if (res.status === 404) { setNotFound(true); return null; }
         if (!res.ok) throw new Error(`Erreur ${res.status}`);
@@ -563,7 +572,15 @@ export default function NewsDetailPage() {
       .then(data => { if (data) setDbArticle(data); })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
-  }, [slug, brvmArticle]);
+  }, [slug, brvmArticle, reload]);
+
+  // Note demandée avant que la session soit rétablie : on la redemande une fois connecté
+  const askedAgainFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (authLoading || !isLoggedIn || !dbArticle?.note?.locked || askedAgainFor.current === dbArticle.id) return;
+    askedAgainFor.current = dbArticle.id;
+    setReload(n => n + 1);
+  }, [authLoading, isLoggedIn, dbArticle]);
 
   if (loading) {
     return (
@@ -587,5 +604,5 @@ export default function NewsDetailPage() {
     );
   }
 
-  return <DBArticlePage article={dbArticle} />;
+  return <DBArticlePage article={dbArticle} onReload={() => setReload(n => n + 1)} />;
 }

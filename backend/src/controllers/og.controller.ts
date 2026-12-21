@@ -117,6 +117,7 @@ export async function getPortfolioOGImage(req: Request, res: Response, next: Nex
       select: {
         name: true,
         portfolios: {
+          where: { wallet_type: 'SANDBOX' },
           select: { cash_balance: true, initial_balance: true },
           take: 1,
         },

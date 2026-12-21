@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { TrendingUp, Users, Zap, Crown, Target, Calendar } from 'lucide-react';
+import { TrendingUp, Users, Target, Calendar } from 'lucide-react';
+import AdminSubscribers from './admin/AdminSubscribers';
 
 interface IntentsByPlan {
   planId: string;
@@ -95,24 +96,17 @@ export default function AdminSubscriptionStats() {
 
   if (!stats) return null;
 
-  const investisseurPlusCount = stats.intentsByPlan.find(p => p.planId === 'investisseur-plus')?.count || 0;
-  const proCount = stats.intentsByPlan.find(p => p.planId === 'pro')?.count || 0;
-
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Statistiques d'Intentions d'Abonnement
-          </h1>
-          <p className="text-gray-600">
-            Suivi des utilisateurs intéressés par les plans premium
-          </p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-navy-700">Abonnements</h1>
+        <div className="mb-12 mt-6 rounded-xl bg-white p-6">
+          <AdminSubscribers />
         </div>
+        <h2 className="mb-4 text-xl font-extrabold text-navy-700">Intentions et liste d’attente</h2>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           {/* Total Intentions */}
           <div className="bg-white rounded-xl shadow-md p-6">
             <div className="flex items-center justify-between mb-4">
@@ -133,28 +127,6 @@ export default function AdminSubscriptionStats() {
               <span className="text-2xl font-bold text-gray-900">{stats.uniqueUsers}</span>
             </div>
             <h3 className="text-sm font-medium text-gray-600">Utilisateurs Uniques</h3>
-          </div>
-
-          {/* Investisseur+ */}
-          <div className="bg-white rounded-xl shadow-md p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="bg-yellow-100 p-3 rounded-lg">
-                <Zap className="w-6 h-6 text-yellow-600" />
-              </div>
-              <span className="text-2xl font-bold text-gray-900">{investisseurPlusCount}</span>
-            </div>
-            <h3 className="text-sm font-medium text-gray-600">Investisseur+</h3>
-          </div>
-
-          {/* Pro */}
-          <div className="bg-white rounded-xl shadow-md p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="bg-purple-100 p-3 rounded-lg">
-                <Crown className="w-6 h-6 text-purple-600" />
-              </div>
-              <span className="text-2xl font-bold text-gray-900">{proCount}</span>
-            </div>
-            <h3 className="text-sm font-medium text-gray-600">Pro</h3>
           </div>
         </div>
 

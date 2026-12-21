@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Loader2, MessageCircle, Sparkles, TrendingUp } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { hasValuationAccess } from '../valuation/access';
+import ValuationVerdict, { useValuationSummary } from '../valuation/ValuationVerdict';
 import { StockAnalystChat } from './StockAnalystChat';
 import { ScoreSimbaPanel } from './GScorePanel';
 import { fetchGScore } from '../../services/gscoreApi';
@@ -26,8 +25,8 @@ const StockAnalysis: React.FC<StockAnalysisProps> = ({ stock }) => {
   const [showChat, setShowChat] = useState(false);
   const [initialQuestion, setInitialQuestion] = useState<string | undefined>();
   const symbol = stock?.symbol ?? '';
-  const { userProfile } = useAuth();
-  const canOpenSheet = hasValuationAccess(userProfile);
+  const { data: valuation } = useValuationSummary(symbol);
+  const canOpenSheet = Boolean(valuation && valuation.access !== 'verdict');
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['gscore', symbol],
@@ -53,6 +52,7 @@ const StockAnalysis: React.FC<StockAnalysisProps> = ({ stock }) => {
       {isLoading && <div className="flex justify-center py-10" role="status" aria-label="Chargement du Score SIMBA"><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></div>}
       {error && <p className="py-6 text-sm text-slate-500">Le Score SIMBA n'a pas pu être chargé.</p>}
       {data && <ScoreSimbaPanel data={data} valuationLink={valuationLink} />}
+      {symbol && <ValuationVerdict symbol={symbol} />}
 
       {/* SIMBA — poser une question */}
       {stock && (

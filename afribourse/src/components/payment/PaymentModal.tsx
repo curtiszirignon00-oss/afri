@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Smartphone, CheckCircle, AlertCircle, Loader2, Lock } from 'lucide-react';
+import PaymentApprovalSteps from './PaymentApprovalSteps';
 import { usePawaPayment, getCorrespondent, getAvailableCountries, getCurrency } from '../../hooks/usePawaPayment';
 
 // ─── Indicatifs pays supportés par PawaPay ────────────────────────────────────
@@ -55,7 +56,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   const [dialCode, setDialCode] = useState(defaultDial);
   const [phoneNumber, setPhoneNumber] = useState('');
 
-  const { status, errorMessage, initiate, reset } = usePawaPayment(() => {
+  const { status, errorMessage, approval, initiate, reset } = usePawaPayment(() => {
     onSuccess();
   });
 
@@ -77,14 +78,16 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   if (!isOpen) return null;
 
   const correspondent = getCorrespondent(paymentMethod, dialCode);
+  // Wave : le numéro se saisit sur la page Wave, pas ici
+  const isWave = paymentMethod === 'wave';
   const isSubmitting = status === 'initiating' || status === 'pending';
 
   const handleSubmit = () => {
-    if (!phoneNumber.trim() || !correspondent) return;
+    if ((!isWave && !phoneNumber.trim()) || !correspondent) return;
     // Construire le MSISDN : indicatif sans "+" + numéro sans espaces
     const msisdn = dialCode.replace('+', '') + phoneNumber.replace(/\D/g, '');
     onEvent?.('submitted', { operator: paymentMethod, dialCode, correspondent });
-    initiate({ planId, planName, amount, currency: getCurrency(dialCode), correspondent, phone: msisdn });
+    initiate({ planId, planName, amount, currency: getCurrency(dialCode), correspondent, phone: isWave ? '' : msisdn });
   };
 
   const formatAmount = () =>
@@ -117,7 +120,9 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
           {(status === 'idle' || status === 'initiating') && (
             <div className="space-y-4">
               <p className="text-sm text-slate-600">
-                Entrez le numéro associé à votre compte <strong>{OPERATOR_LABELS[paymentMethod]}</strong>.
+                {isWave
+                  ? <>Vous allez être redirigé vers la page sécurisée <strong>Wave</strong> pour valider le paiement.</>
+                  : <>Entrez le numéro associé à votre compte <strong>{OPERATOR_LABELS[paymentMethod]}</strong>.</>}
               </p>
 
               {/* Sélecteur pays */}
@@ -138,7 +143,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
               </div>
 
               {/* Numéro de téléphone */}
-              <div>
+              {!isWave && <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Numéro de téléphone</label>
                 <div className="flex items-stretch border border-slate-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-brand-400">
                   <span className="bg-slate-50 border-r border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-600 flex items-center">
@@ -153,7 +158,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                     className="flex-1 px-3 py-2.5 text-sm focus:outline-none bg-white placeholder:text-slate-400"
                   />
                 </div>
-              </div>
+              </div>}
 
               {!correspondent && (
                 <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -163,7 +168,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
 
               <button
                 onClick={handleSubmit}
-                disabled={!phoneNumber.trim() || !correspondent || isSubmitting}
+                disabled={(!isWave && !phoneNumber.trim()) || !correspondent || isSubmitting}
                 className="w-full py-3 px-4 rounded-xl font-bold text-navy-900 bg-brand-500 hover:bg-brand-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
               >
                 {status === 'initiating' ? (
@@ -180,22 +185,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
 
           {/* ── Étape 2 : en attente du PIN ── */}
           {status === 'pending' && (
-            <div className="text-center py-4 space-y-4">
-              <div className="w-16 h-16 bg-navy-50 rounded-full flex items-center justify-center mx-auto">
-                <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
-              </div>
-              <div>
-                <h4 className="font-bold text-navy-900 text-lg">Vérifiez votre téléphone</h4>
-                <p className="text-slate-600 text-sm mt-1">
-                  Une demande de paiement a été envoyée sur votre téléphone.
-                  <br />
-                  <strong>Entrez votre PIN {OPERATOR_LABELS[paymentMethod]}</strong> pour confirmer.
-                </p>
-              </div>
-              <div className="bg-navy-50 rounded-xl p-3 text-xs text-navy-700">
-                Vous avez environ 1 à 2 minutes pour confirmer le paiement. Gardez cette fenêtre ouverte.
-              </div>
-            </div>
+            <PaymentApprovalSteps approval={approval} amount={formatAmount()} operatorLabel={OPERATOR_LABELS[paymentMethod]} />
           )}
 
           {/* ── Succès ── */}
@@ -226,7 +216,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
                 <AlertCircle className="w-8 h-8 text-red-600" />
               </div>
               <div>
-                <h4 className="font-bold text-navy-900 text-lg">Paiement échoué</h4>
+                <h4 className="font-bold text-navy-900 text-lg">Paiement non confirmé</h4>
                 <p className="text-slate-600 text-sm mt-1">{errorMessage}</p>
               </div>
               <button

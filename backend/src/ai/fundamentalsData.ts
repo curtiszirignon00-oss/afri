@@ -14,6 +14,7 @@
  */
 
 import { prisma } from '../config/database';
+import { simbaAccess } from './simbaAccess';
 import { fmtMillionsFCFA, plausibleRatio } from './format';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -185,7 +186,7 @@ export async function getFinancialHistory({ symbol, years }: { symbol: string; y
   if (!c) return { error: `Titre "${sym}" introuvable parmi les valeurs cotées.` };
   if (!c.annual.length) return { symbol: sym, name: c.name, error: 'Aucun exercice annuel en base pour ce titre.' };
 
-  const n = Math.min(Math.max(Math.round(years ?? 5), 1), 12);
+  const n = Math.min(Math.max(Math.round(years ?? 5), 1), simbaAccess().fundamentalsYears ?? 12);
   const rows = c.annual.slice(-n);
   const last = metricsOf(c);
   const it = c.interim;

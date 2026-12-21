@@ -12,9 +12,18 @@ import { parseStatementFile, toDraftRows } from '../services/real-portfolio/pars
 import { toIso } from '../services/real-portfolio/dates';
 import { DOCUMENT_MIME, DocumentExtractionError, extractFromDocument } from '../services/real-portfolio/document-extractor';
 import type { DraftRow } from '../services/real-portfolio/types';
+import { limitsFor } from '../services/entitlements.service';
 import { trackAIFeature } from '../ai/aiAnalytics.service';
 
 const uid = (req: Request) => (req as any).user?.id as string;
+const OBJECT_ID = /^[a-f0-9]{24}$/;
+/** Portefeuille visé (?portfolioId=). Absent : le plus ancien de l'utilisateur. */
+const pid = (req: Request): string | null => {
+  const v = req.query.portfolioId;
+  if (v === undefined || v === '') return null;
+  if (typeof v !== 'string' || !OBJECT_ID.test(v)) throw new RealPortfolioError(400, 'Identifiant de portefeuille invalide.');
+  return v;
+};
 
 // ─── Schémas ───────────────────────────────────────────────────────────────
 
@@ -40,6 +49,7 @@ const draftSchema = z.object({
   declaredCapital: z.number().finite().positive().nullable().optional(),
   cash: z.number().finite().min(0).nullable().optional(),
   replaceOpenings: z.boolean().optional(),
+  newPortfolio: z.boolean().optional(),
   deletedIds: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(1000).optional(),
 });
 
@@ -55,6 +65,7 @@ const mapSchema = z.object({
   mapping: z.record(z.string(), z.string()),
   mode: z.enum(['SNAPSHOT', 'TRANSACTIONS']),
   snapshotDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  newPortfolio: z.boolean().optional(),
 });
 
 const settingsSchema = z.object({
@@ -129,7 +140,7 @@ export const extractDocument = handle(async (req, res) => {
 export const mapAndValidate = handle(async (req, res) => {
   const body = mapSchema.parse(req.body);
   const rows = toDraftRows(body.rows, body.mapping as any, body.mode, body.snapshotDate ?? toIso(new Date()));
-  const report = await service.validateDraft(uid(req), rows, { mode: body.mode });
+  const report = await service.validateDraft(uid(req), rows, { mode: body.mode, newPortfolio: body.newPortfolio, portfolioId: pid(req) });
   return res.json({ rows, report });
 });
 
@@ -137,46 +148,52 @@ export const mapAndValidate = handle(async (req, res) => {
 
 export const validate = handle(async (req, res) => {
   const body = draftSchema.parse(req.body);
-  return res.json(await service.validateDraft(uid(req), body.rows as DraftRow[], body));
+  return res.json(await service.validateDraft(uid(req), body.rows as DraftRow[], { ...body, portfolioId: pid(req) }));
 });
 
 export const commit = handle(async (req, res) => {
   const body = commitSchema.parse(req.body);
-  const result = await service.commitRows(uid(req), { ...body, rows: body.rows as DraftRow[] });
+  const result = await service.commitRows(uid(req), { ...body, portfolioId: pid(req), rows: body.rows as DraftRow[] });
   return res.status(201).json(result);
 });
 
 export const removeTransaction = handle(async (req, res) => {
   const id = String(req.params.id);
   if (!/^[a-f0-9]{24}$/.test(id)) return res.status(400).json({ message: 'Identifiant invalide.' });
-  return res.json(await service.deleteTransaction(uid(req), id));
+  return res.json(await service.deleteTransaction(uid(req), id, pid(req)));
 });
 
 export const updateCash = handle(async (req, res) => {
   const { amount } = z.object({ amount: z.number().finite().min(0) }).parse(req.body);
-  return res.json(await service.updateCash(uid(req), amount));
+  return res.json(await service.updateCash(uid(req), amount, pid(req)));
 });
 
 export const updateSettings = handle(async (req, res) => {
-  return res.json(await service.updateSettings(uid(req), settingsSchema.parse(req.body)));
+  return res.json(await service.updateSettings(uid(req), settingsSchema.parse(req.body), pid(req)));
 });
 
 export const removePortfolio = handle(async (req, res) => {
-  await service.deletePortfolio(uid(req));
+  await service.deletePortfolio(uid(req), pid(req));
   return res.status(204).end();
+});
+
+/** GET /list — portefeuilles réels et nombre permis par la formule. */
+export const listPortfolios = handle(async (req, res) => {
+  const [portfolios, limits] = await Promise.all([service.listPortfolios(uid(req)), limitsFor((req as any).user)]);
+  return res.json({ portfolios, max: limits.realPortfolios });
 });
 
 // ─── Lecture ───────────────────────────────────────────────────────────────
 
 export const getDashboard = handle(async (req, res) => {
-  const data = await service.getDashboard(uid(req));
+  const data = await service.getDashboard(uid(req), pid(req));
   if (!data) return res.status(404).json({ message: 'Aucun portefeuille réel.' });
   return res.json(data);
 });
 
-export const getTransactions = handle(async (req, res) => res.json(await service.getTransactions(uid(req))));
+export const getTransactions = handle(async (req, res) => res.json(await service.getTransactions(uid(req), pid(req))));
 
-export const getHistory = handle(async (req, res) => res.json(await service.getHistory(uid(req))));
+export const getHistory = handle(async (req, res) => res.json(await service.getHistory(uid(req), pid(req))));
 
 // ─── Découverte (guide + encart « Nouveau ») ───────────────────────────────
 

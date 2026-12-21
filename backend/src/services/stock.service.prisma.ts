@@ -951,6 +951,15 @@ export async function getDetailedStatements(symbol: string) {
   };
 }
 
+/** Garde les N derniers exercices annuels et les arrêtés de la même période ; dit combien sont masqués. */
+export function limitStatementYears<T extends { year: number; period: string }>(rows: T[], years: number | null) {
+  if (years === null) return { statements: rows, hiddenYears: 0 };
+  const fy = [...new Set(rows.filter((r) => r.period === 'FY').map((r) => r.year))].sort((a, b) => b - a);
+  if (fy.length <= years) return { statements: rows, hiddenYears: 0 };
+  const from = fy[years - 1];
+  return { statements: rows.filter((r) => r.year >= from), hiddenYears: fy.length - years };
+}
+
 // ─── Carte de marché : variations par période ────────────────────────────────
 
 export const MARKET_MAP_PERIODS = ['1D', '1W', '1M', '3M', '6M', 'YTD', '1Y', '3Y', '5Y'] as const;

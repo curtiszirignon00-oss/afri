@@ -34,11 +34,15 @@ import './jobs/backup.job';
 import './jobs/notify-users.job';
 import './jobs/gamification.job';
 import './jobs/reengagement.job';
-import './jobs/formation-leads.job'; // Rattrapage PawaPay + relances prospects /formation
+import './jobs/payment-reconcile.job'; // Rattrapage des paiements PawaPay
+import './jobs/research-notes.job'; // Annonce des notes de recherche programmées
 import './jobs/pulse-marche.job';
 import './jobs/weekly-report.job';
+import './jobs/weekly-report-pro.job'; // Rapport hebdomadaire SIMBA (formule Pro)
+import './jobs/subscription-reminders.job'; // Rappels d'échéance des abonnements
 import './jobs/daily-ratios.job';
 import './jobs/gscore.job'; // Classement G : instantané hebdomadaire (suivi en direct)
+import './jobs/publications.job'; // Publications de résultats relevées sur brvm.org + alertes Pro
 import './jobs/email-automation.job';
 import learningRoutes from "./routes/learning.routes";
 import newsRoutes from "./routes/news.routes";

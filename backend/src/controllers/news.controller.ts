@@ -31,8 +31,10 @@ export async function getRecentArticles(req: Request, res: Response, next: NextF
 export async function getArticleBySlug(req: Request, res: Response, next: NextFunction) {
   try {
     const { slug } = req.params;
-    const article = await newsService.getNewsBySlug(slug);
+    const article = await newsService.getNewsBySlug(slug, (req as any).user ?? null);
     if (!article) return res.status(404).json({ message: 'Article introuvable.' });
+    // Réponse différente selon le lecteur : jamais gardée dans un cache partagé
+    if (article.note) res.setHeader('Cache-Control', 'private, no-store');
     return res.status(200).json(article);
   } catch (error) {
     return next(error);

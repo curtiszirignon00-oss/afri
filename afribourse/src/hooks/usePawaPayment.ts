@@ -1,8 +1,15 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { authFetch, API_BASE_URL } from '../config/api';
 import { trackingAllowed } from '../lib/consent';
+import { paymentErrorMessage, PAYMENT_TIMEOUT_MESSAGE } from '../lib/paymentErrors';
 
 export type PaymentStatus = 'idle' | 'initiating' | 'pending' | 'completed' | 'failed';
+
+/** Comment le client valide sur son téléphone (fourni par le serveur, d'après PawaPay). */
+export interface PaymentApproval {
+  mode: 'manual' | 'prompt' | 'redirect';
+  steps: string[];
+}
 
 export interface PaymentParams {
   planId: string;
@@ -23,9 +30,10 @@ interface UsePawaPaymentReturn {
   status: PaymentStatus;
   depositId: string | null;
   errorMessage: string | null;
+  approval: PaymentApproval | null;
   initiate: (params: PaymentParams) => Promise<void>;
   /** Attache le hook à un dépôt déjà initié ailleurs (ex: paiement échelonné) et démarre le polling. */
-  track: (depositId: string) => void;
+  track: (depositId: string, approval?: PaymentApproval | null) => void;
   reset: () => void;
 }
 
@@ -33,6 +41,7 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
   const [status, setStatus] = useState<PaymentStatus>('idle');
   const [depositId, setDepositId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [approval, setApproval] = useState<PaymentApproval | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPolling = useCallback(() => {
@@ -42,7 +51,11 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
     }
   }, []);
 
+  // Quitter la page arrête l'interrogation du serveur
+  useEffect(() => stopPolling, [stopPolling]);
+
   const pollStatus = useCallback((id: string) => {
+    stopPolling();
     let attempts = 0;
     const MAX_ATTEMPTS = 48; // 4 minutes max (48 × 5s)
 
@@ -50,24 +63,28 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
       attempts++;
       try {
         const res = await authFetch(`${API_BASE_URL}/pawapay/deposit/${id}/status`);
-        if (!res.ok) return;
-        const data = await res.json();
+        const data = res.ok ? await res.json() : null;
 
-        if (data.status === 'COMPLETED') {
+        if (data?.status === 'COMPLETED') {
           stopPolling();
           setStatus('completed');
           onSuccess?.();
-        } else if (data.status === 'FAILED') {
+        } else if (data?.status === 'FAILED') {
           stopPolling();
           setStatus('failed');
-          setErrorMessage('Le paiement a échoué. Vérifiez votre solde et réessayez.');
+          setErrorMessage(paymentErrorMessage(data.failureReason));
         } else if (attempts >= MAX_ATTEMPTS) {
           stopPolling();
           setStatus('failed');
-          setErrorMessage('Délai dépassé. Vérifiez votre téléphone et réessayez.');
+          setErrorMessage(PAYMENT_TIMEOUT_MESSAGE);
         }
       } catch {
-        // erreur réseau — on continue à poller
+        // Erreur réseau : on continue, mais pas au-delà du délai prévu
+        if (attempts >= MAX_ATTEMPTS) {
+          stopPolling();
+          setStatus('failed');
+          setErrorMessage(PAYMENT_TIMEOUT_MESSAGE);
+        }
       }
     }, 5000);
   }, [stopPolling, onSuccess]);
@@ -104,8 +121,7 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
       if (!res.ok) {
         setStatus('failed');
         const rejCode = data.reason?.rejectionCode ?? data.reason?.failureCode ?? '';
-        const detail = rejCode ? ` [${rejCode}]` : '';
-        setErrorMessage((data.error ?? 'Erreur lors de l\'initiation du paiement.') + detail);
+        setErrorMessage(rejCode ? paymentErrorMessage(rejCode) : data.error ?? 'Erreur lors de l\'initiation du paiement.');
         return;
       }
 
@@ -122,6 +138,7 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
       }
 
       setDepositId(data.depositId);
+      setApproval(data.approval ?? null);
       setStatus('pending');
       pollStatus(data.depositId);
     } catch {
@@ -130,7 +147,8 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
     }
   }, [pollStatus]);
 
-  const track = useCallback((id: string) => {
+  const track = useCallback((id: string, nextApproval: PaymentApproval | null = null) => {
+    setApproval(nextApproval);
     setErrorMessage(null);
     setDepositId(id);
     setStatus('pending');
@@ -142,19 +160,21 @@ export function usePawaPayment(onSuccess?: () => void): UsePawaPaymentReturn {
     setStatus('idle');
     setDepositId(null);
     setErrorMessage(null);
+    setApproval(null);
   }, [stopPolling]);
 
-  return { status, depositId, errorMessage, initiate, track, reset };
+  return { status, depositId, errorMessage, approval, initiate, track, reset };
 }
 
 // ─── Mapping opérateur + indicatif pays → correspondent PawaPay ───────────────
 
+// Uniquement les opérateurs ACTIFS sur le compte PawaPay (relevé du 20/12/2026 : GET /v2/active-conf).
+// Le serveur refait le contrôle à chaque paiement.
 export const PAWAPAY_CORRESPONDENTS: Record<string, Record<string, string>> = {
   'orange-money': {
     '+225': 'ORANGE_CIV',
     '+221': 'ORANGE_SEN',
-    '+226': 'ORANGE_BFA',
-    '+223': 'ORANGE_MLI',
+    // Burkina Faso et Mali : Orange n'est pas activé sur le compte PawaPay
   },
   'mtn-momo': {
     '+225': 'MTN_MOMO_CIV',
@@ -164,12 +184,11 @@ export const PAWAPAY_CORRESPONDENTS: Record<string, Record<string, string>> = {
     // (le serveur n'encaisse qu'en XOF/XAF et refuse les autres pays).
   },
   'moov-money': {
-    // Moov Côte d'Ivoire désactivé (non fonctionnel via PawaPay)
-    '+226': 'MOOV_BFA',
+    // Moov Côte d'Ivoire et Burkina Faso : non activés sur le compte PawaPay
     '+229': 'MOOV_BEN',
   },
   'free-money': {
-    '+221': 'AFITECH_FREE_SEN',
+    '+221': 'FREE_SEN',
   },
   'wave': {
     '+225': 'WAVE_CIV',

@@ -1,8 +1,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
-import { useNavigate } from 'react-router-dom';
-import { Clock, Newspaper, BarChart2, X, Search, Flame, ChevronLeft, ChevronRight, LayoutGrid, LineChart, Microscope, Landmark, Mic, FileBarChart, Coins } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Clock, Newspaper, BarChart2, X, Search, Flame, ChevronLeft, ChevronRight, LayoutGrid, LineChart, Microscope, Landmark, Mic, FileBarChart, Coins, BookLock, Lock } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { API_BASE_URL } from '../config/api';
 import { NEWS_DATA } from '../data/newsData';
@@ -18,7 +18,7 @@ const ArticleInteractions = lazyWithRetry(() => import('./ArticleInteractions'))
 const HtmlArticleRenderer = lazyWithRetry(() => import('./HtmlArticleRenderer'));
 
 const PAGE_SIZE = 10;
-import { engagementScore, formatTimeAgo, calcReadTime, isNewArticle, stripHtml, type ArticleCounts } from './news/newsHelpers';
+import { engagementScore, formatTimeAgo, calcReadTime, isNewArticle, isUpcoming, stripHtml, RESEARCH_CATEGORY, type ArticleCounts } from './news/newsHelpers';
 import { useAnalytics, ACTION_TYPES } from '../hooks/useAnalytics';
 
 const SITE_URL = 'https://www.africbourse.com';
@@ -36,10 +36,11 @@ function trackArticleView(articleId: string) {
 }
 
 // ── Rubriques ────────────────────────────────────────────────────────────────
-type CatSlug = 'marches' | 'analyse' | 'economie' | 'interview' | 'resultats' | 'dividendes';
+type CatSlug = 'notes' | 'marches' | 'analyse' | 'economie' | 'interview' | 'resultats' | 'dividendes';
 
 const CATEGORIES: { slug: CatSlug | 'all'; label: string; icon: typeof Newspaper }[] = [
   { slug: 'all', label: 'Tout', icon: LayoutGrid },
+  { slug: 'notes', label: 'Notes de recherche', icon: BookLock },
   { slug: 'marches', label: 'Marchés', icon: LineChart },
   { slug: 'analyse', label: 'Analyse', icon: Microscope },
   { slug: 'economie', label: 'Économie', icon: Landmark },
@@ -51,6 +52,7 @@ const CAT_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map(c =>
 
 // Mêmes correspondances que le serveur (news.service CATEGORY_DB_VALUES)
 const DB_CATEGORY_VALUES: Record<CatSlug, string[]> = {
+  notes: [RESEARCH_CATEGORY],
   analyse: ['analyse', 'Analyse', 'Analyse Fondamentale', 'Fondamentale', 'Secteur', 'Stratégie'],
   marches: ['marches', 'Marché', 'Marchés', 'Marche'],
   economie: ['economie', 'Économie', 'Economie', 'Macro', 'Macroéconomie'],
@@ -191,10 +193,13 @@ function ArticleImage({ src, className, eager = false }: { src: string | null; c
   );
 }
 
+const publicationLabel = (iso: string) =>
+  `Publication le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+
 function Meta({ item, counts, popular }: { item: Item; counts?: ArticleCounts; popular?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-      {item.date && <span>Il y a {formatTimeAgo(item.date)}</span>}
+      {item.date && <span>{isUpcoming(item.date) ? publicationLabel(item.date) : `Il y a ${formatTimeAgo(item.date)}`}</span>}
       <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" aria-hidden="true" />{item.readTime} min</span>
       {counts && counts.views > 0 && <span>{counts.views} vue{counts.views > 1 ? 's' : ''}</span>}
       {popular && (
@@ -211,12 +216,23 @@ function Kicker({ item }: { item: Item }) {
         <span className="rounded bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-navy-900">Nouveau</span>
       )}
       <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700">{item.catLabel}</span>
+      {item.cat === 'notes' && (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-navy-700">
+          <Lock className="h-3 w-3" aria-hidden="true" />{isUpcoming(item.date) ? 'Avant-première Pro' : 'Abonnés'}
+        </span>
+      )}
       {item.tickers.slice(0, 3).map(t => (
         <span key={t} className="rounded bg-navy-700/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-bold text-navy-700">{t}</span>
       ))}
     </div>
   );
 }
+
+/** Une avant-première est classée à la date où elle est apparue, pas à sa publication : elle ne reste pas 48 h en tête. */
+const listRank = (it: Item) => {
+  const t = it.date ? new Date(it.date).getTime() : 0;
+  return isUpcoming(it.date) ? t - 48 * 3_600_000 : t;
+};
 
 const articleA11y = (item: Item) => ({
   onClick: item.open,
@@ -264,7 +280,7 @@ function ArticleCarousel({ items }: { items: Item[] }) {
           <article key={it.key} className={`${focusRing} snap-start shrink-0 w-[72%] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]`} {...articleA11y(it)}>
             <ArticleImage src={it.image} className="aspect-[4/3]" />
             <h3 className="mt-3 text-[15px] font-bold leading-snug text-navy-700 transition-colors group-hover:text-brand-700 line-clamp-3">{it.title}</h3>
-            <p className="mt-1 text-xs text-slate-500">{it.catLabel}{it.date ? ` · il y a ${formatTimeAgo(it.date)}` : ''}</p>
+            <p className="mt-1 text-xs text-slate-500">{it.catLabel}{it.date ? ` · ${isUpcoming(it.date) ? publicationLabel(it.date) : `il y a ${formatTimeAgo(it.date)}`}` : ''}</p>
           </article>
         ))}
       </div>
@@ -313,7 +329,11 @@ function pageNumbers(current: number, total: number): (number | '…')[] {
 
 export default function NewsPage() {
   const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState<CatSlug | 'all'>('all');
+  // ?rubrique=notes ouvre directement une rubrique (lien depuis la page des formules)
+  const [params] = useSearchParams();
+  const [selectedCategory, setSelectedCategory] = useState<CatSlug | 'all'>(
+    () => CATEGORIES.find(c => c.slug === params.get('rubrique'))?.slug ?? 'all',
+  );
   const [selectedDBArticle, setSelectedDBArticle] = useState<NewsArticle | null>(null);
   const [search, setSearch] = useState('');
   const { trackAction } = useAnalytics();
@@ -396,7 +416,7 @@ export default function NewsPage() {
     });
     // Les analyses écrites dans le code restent réservées aux membres (comme avant)
     return [...fromDB, ...fromStatic]
-      .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+      .sort((a, b) => listRank(b) - listRank(a));
   }, [articles, navigate, trackAction]);
 
   // Rubriques non vides uniquement (Résultats 2025 : fiches fondamentales toujours présentes si données)
@@ -523,7 +543,7 @@ export default function NewsPage() {
         </div>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[180px_minmax(0,1fr)_380px] lg:gap-8 xl:gap-10">
+      <div className="lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_380px] lg:gap-8 xl:gap-10">
         {/* Rubriques : barre latérale (ordinateur), défilement horizontal (mobile) */}
         <nav aria-label="Rubriques" className="mb-6 lg:mb-0">
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto no-scrollbar lg:pb-4">
@@ -544,7 +564,7 @@ export default function NewsPage() {
                           : 'text-slate-600 hover:text-navy-700 hover:bg-navy-700/[0.03] lg:border-transparent'
                       }`}
                     >
-                      <Icon className={`h-4 w-4 ${active ? 'text-brand-600' : 'text-slate-400'}`} aria-hidden="true" />
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-brand-600' : 'text-slate-400'}`} aria-hidden="true" />
                       {c.label}
                       {!loading && (
                         <span className={`ml-auto pl-2 text-xs tabular-nums ${active ? 'text-navy-700' : 'text-slate-400'}`}>{catCounts[c.slug] ?? 0}</span>

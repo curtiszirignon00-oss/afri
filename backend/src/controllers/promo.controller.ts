@@ -1,13 +1,9 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
+import { getSubscriptionOffer } from '../config/plans';
 import type { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
-const PLAN_PRICES: Record<string, number> = {
-  'investisseur-plus': 9900,
-  'pro': 300000,
-};
-
-// GET /api/promo/check?planId=investisseur-plus
+// GET /api/promo/check?planId=investisseur-mensuel
 export async function checkPromo(req: AuthenticatedRequest, res: Response) {
   const userId = req.user?.id;
   if (!userId) return res.status(401).json({ error: 'Non authentifié' });
@@ -23,7 +19,7 @@ export async function checkPromo(req: AuthenticatedRequest, res: Response) {
     return res.json({ hasDiscount: false });
   }
 
-  const originalAmount = PLAN_PRICES[planId];
+  const originalAmount = getSubscriptionOffer(planId)?.price;
   if (!originalAmount) return res.json({ hasDiscount: false });
 
   const discountedAmount = Math.round(originalAmount * (1 - promo.discountPercent / 100));

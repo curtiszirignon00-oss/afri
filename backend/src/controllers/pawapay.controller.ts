@@ -13,6 +13,7 @@ import {
   type PawaPayDepositCallback,
   type PawaPayRefundCallback,
 } from '../services/pawapay.service';
+import { getOperatorApproval, isOperatorActive, OPERATOR_INACTIVE_MESSAGE } from '../services/pawapayOperators.service';
 
 const FRONTEND_URL = process.env.FRONTEND_URL ?? 'https://www.africbourse.com';
 import { sendWebinarPaymentConfirmEmail, sendInstallmentProgressEmail, sendWebinarConfirmationEmail, sendAnalysisPackConfirmationEmail } from '../services/email.service';
@@ -25,21 +26,18 @@ import {
   isAnalysisPack,
   type AnalysisPackId,
 } from '../config/analysisPacks';
+import { RESEARCH_NOTE_PRICE, getSubscriptionOffer, subscriptionsOnSale } from '../config/plans';
+import { activateFromPayment, closeRefundedPayment, stableId } from '../services/subscription.service';
+import { sendReceipt } from '../services/subscriptionNotices.service';
+import { noteForSale, noteIdFromOffer } from '../services/researchNotes.service';
 import { buildUserData, sendMetaEvent } from '../services/meta-capi.service';
 import type { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
-// Plans supportés et leur abonnement correspondant
+// Anciens plans à accès définitif. Les abonnements (Investisseur, Pro) sont dans config/plans.ts
+// et ouvrent une période datée (subscription.service).
 const PLAN_TIER_MAP: Record<string, string> = {
   'investisseur-plus': 'premium',
   'pro': 'max',
-  'premium-modules': 'formation',
-};
-
-// Prix officiels par plan (source de vérité côté serveur)
-const PLAN_PRICES: Record<string, number> = {
-  'investisseur-plus': 9900,
-  'pro': 300000,
-  'premium-modules': 14700,
 };
 
 // Pack Parcours — prix officiels (R5: calcul serveur)
@@ -148,7 +146,7 @@ async function firePurchaseEvent(payment: any) {
 async function handleInstallmentCompleted(payment: any, depositId: string, payload: any) {
   await prisma.payment.update({
     where: { depositId },
-    data: { status: 'COMPLETED', metadata: payload as any },
+    data: { status: 'COMPLETED', metadata: mergeMetadata(payment, payload) },
   });
 
   const meta = payment.metadata as Record<string, any> | null;
@@ -249,6 +247,15 @@ async function handleInstallmentCompleted(payment: any, depositId: string, paylo
 const FINAL_STATUSES = new Set(['COMPLETED', 'FAILED']);
 
 /**
+ * Réponse PawaPay AJOUTÉE à nos propres métadonnées (inscription, échéance, pack…), jamais à leur place :
+ * si le traitement échoue en route et repasse plus tard, il doit retrouver de quoi se terminer.
+ */
+function mergeMetadata(payment: { metadata?: unknown }, payload: unknown): any {
+  const own = payment.metadata && typeof payment.metadata === 'object' && !Array.isArray(payment.metadata) ? payment.metadata : {};
+  return { ...own, ...(payload as object) };
+}
+
+/**
  * Échec posé par NOUS (le job de rattrapage) quand PawaPay ne connaît toujours pas le dépôt
  * après RECONCILE_GIVE_UP_MS (page Wave abandonnée, initiation jamais arrivée…). Ce n'est pas
  * un verdict de PawaPay : si PawaPay finit par connaître et finaliser le dépôt, il est rouvert.
@@ -285,7 +292,7 @@ export async function processVerifiedDeposit(
       data: {
         status: 'FAILED',
         failureReason: payload.failureReason?.failureCode ?? 'UNKNOWN',
-        metadata: payload as any,
+        metadata: mergeMetadata(payment, payload),
       },
     });
     log.info('[PawaPay] Dépôt échoué', { depositId, reason: payload.failureReason?.failureCode });
@@ -298,7 +305,7 @@ export async function processVerifiedDeposit(
   if (!Number.isFinite(paid) || paid < expected || (payload.currency && payload.currency !== payment.currency)) {
     await prisma.payment.updateMany({
       where: { depositId, status: 'PENDING' },
-      data: { status: 'FAILED', failureReason: 'AMOUNT_MISMATCH', metadata: payload as any },
+      data: { status: 'FAILED', failureReason: 'AMOUNT_MISMATCH', metadata: mergeMetadata(payment, payload) },
     });
     log.error('[PawaPay] Montant encaissé incohérent — accès NON accordé', {
       depositId, paid, expected, currency: payload.currency, expectedCurrency: payment.currency,
@@ -309,22 +316,32 @@ export async function processVerifiedDeposit(
   // Verrou atomique : webhook, polling et job peuvent arriver en même temps
   const claim = await prisma.payment.updateMany({
     where: { depositId, status: 'PENDING' },
-    data: { status: 'COMPLETED', metadata: payload as any },
+    data: { status: 'COMPLETED', metadata: mergeMetadata(payment, payload) },
   });
   if (claim.count === 0) return 'already';
 
   try {
+    const linkToken = (payment.metadata as any)?.paymentLinkToken;
+    if (typeof linkToken === 'string') {
+      await prisma.paymentLink.updateMany({ where: { token: linkToken }, data: { used: true, usedAt: new Date(), depositId } });
+    }
     // Meta API Conversions — Purchase (serveur). Couvre abonnements, échelonné et webinaires/pack.
     void firePurchaseEvent(payment);
 
         const tier = PLAN_TIER_MAP[payment.planId];
 
-        if (tier) {
+        if (getSubscriptionOffer(payment.planId)) {
+          await activateFromPayment(payment);
+          void sendReceipt(stableId(`subscription:${payment.depositId}`));
+          if (payment.userPromoId) {
+            await prisma.userPromo.update({ where: { id: payment.userPromoId }, data: { usedCount: { increment: 1 } } });
+          }
+        } else if (tier && payment.userId) {
           // Plan d'abonnement → mettre à jour le tier en transaction atomique
           const ops: any[] = [
             prisma.payment.update({
               where: { depositId },
-              data: { status: 'COMPLETED', metadata: payload as any },
+              data: { status: 'COMPLETED', metadata: mergeMetadata(payment, payload) },
             }),
             prisma.user.update({
               where: { id: payment.userId },
@@ -344,6 +361,9 @@ export async function processVerifiedDeposit(
 
           await prisma.$transaction(ops);
           log.info('[PawaPay] Abonnement activé', { depositId, userId: payment.userId, tier, promoUsed: !!payment.userPromoId });
+        } else if (noteIdFromOffer(payment.planId)) {
+          // Note de recherche : le paiement COMPLETED suffit à ouvrir l'accès (researchNotes.service)
+          log.info('[PawaPay] Note de recherche achetée', { depositId, userId: payment.userId, planId: payment.planId });
         } else if ((payment.metadata as any)?.installmentPlanId) {
           // ── Paiement échelonné : progression d'une mensualité ──────────────
           await handleInstallmentCompleted(payment, depositId, payload);
@@ -351,7 +371,7 @@ export async function processVerifiedDeposit(
           // Webinaire ou pack → marquer le paiement COMPLETED + lier l'inscription
           await prisma.payment.update({
             where: { depositId },
-            data: { status: 'COMPLETED', metadata: payload as any },
+            data: { status: 'COMPLETED', metadata: mergeMetadata(payment, payload) },
           });
 
           // Trouver l'inscription et la marquer comme payée
@@ -608,6 +628,15 @@ export async function handleDepositCallback(req: Request, res: Response) {
   }
 }
 
+/** Abonnement intégralement remboursé → accès fermé. Un remboursement partiel ne change rien. */
+async function closeIfFullyRefunded(paymentId: string): Promise<void> {
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
+  if (!payment || !getSubscriptionOffer(payment.planId)) return;
+  const refunds = await prisma.refund.findMany({ where: { paymentId, status: 'COMPLETED' }, select: { amount: true } });
+  const total = refunds.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+  if (total >= Number(payment.amount)) await closeRefundedPayment(payment.depositId);
+}
+
 // ============================================================
 // WEBHOOK — Refund callback
 // POST /api/pawapay/webhook/refund
@@ -662,6 +691,8 @@ export async function handleRefundCallback(req: Request, res: Response) {
       },
     });
 
+    if (newStatus === 'COMPLETED') await closeIfFullyRefunded(refund.paymentId);
+
     log.info('[PawaPay] Remboursement mis à jour', { refundId, status: newStatus });
     return res.status(200).json({ received: true });
   } catch (error) {
@@ -677,7 +708,8 @@ export async function handleRefundCallback(req: Request, res: Response) {
 export async function createDeposit(req: AuthenticatedRequest, res: Response) {
   const userId = req.user?.id ?? null;
 
-  const { planId, planName, correspondent, phone, registrationEmail, registrationName, referralCode } = req.body;
+  const { planId, correspondent, phone, registrationEmail, registrationName, referralCode } = req.body;
+  let { planName } = req.body;
   // `variant: 'budget'` identifie seulement la page d'origine (/webinaires-eco) pour le
   // comptage des places — il n'a plus d'effet sur le prix.
   const isBudgetVariant = req.body.variant === 'budget';
@@ -699,6 +731,11 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
     return res.status(400).json({ error: UNSUPPORTED_COUNTRY_MESSAGE });
   }
 
+  if (!(await isOperatorActive(correspondent))) {
+    log.warn('[PawaPay] Dépôt refusé — opérateur inactif sur notre compte', { correspondent, planId });
+    return res.status(400).json({ error: OPERATOR_INACTIVE_MESSAGE });
+  }
+
   // Vérifier que le numéro est numérique et > 8 chiffres (sauf Wave : numéro saisi sur la page Wave)
   if (!isWavePayment && !/^\d{8,15}$/.test(phone)) {
     return res.status(400).json({ error: 'Numéro de téléphone invalide' });
@@ -708,7 +745,12 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
   let finalAmount: number | null = null;
   let activePromoId: string | null = null;
 
-  const officialPrice = PLAN_PRICES[planId];
+  const subscriptionOffer = getSubscriptionOffer(planId);
+  if (subscriptionOffer) {
+    if (!subscriptionsOnSale()) return res.status(403).json({ error: 'Les abonnements ouvrent bientôt.' });
+    if (!userId) return res.status(401).json({ error: 'Connectez-vous pour vous abonner.' });
+  }
+  const officialPrice = subscriptionOffer?.price;
   if (officialPrice) {
     // Plan d'abonnement connu : on ignore le montant frontend et on applique le prix officiel (+ promo éventuelle)
     const promo = userId ? await prisma.userPromo.findFirst({
@@ -740,6 +782,14 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
   } else if (INDIVIDUAL_WEBINAR_PRICES[planId]) {
     // Webinaire à l'unité : prix fixé côté serveur
     finalAmount = INDIVIDUAL_WEBINAR_PRICES[planId];
+  } else if (noteIdFromOffer(planId)) {
+    // Note de recherche à l'unité : prix et titre fixés côté serveur
+    if (!subscriptionsOnSale()) return res.status(403).json({ error: 'La vente des notes de recherche ouvre bientôt.' });
+    if (!req.user) return res.status(401).json({ error: 'Connectez-vous pour acheter cette note.' });
+    const note = await noteForSale(noteIdFromOffer(planId)!, req.user);
+    if ('error' in note) return res.status(note.status).json({ error: note.error });
+    finalAmount = RESEARCH_NOTE_PRICE;
+    planName = `Note de recherche : ${note.title}`;
   } else {
     // Offre absente du catalogue serveur : refusée. Le montant n'est jamais pris chez le client
     // (pour un montant sur mesure, l'admin crée un lien de paiement).
@@ -846,7 +896,8 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
           returnUrl,
           amount: String(finalAmount),
           country,
-          reason: planName.slice(0, 50),
+          // Titre d'article libre (guillemets, symboles…) : libellé neutre pour la page Wave
+          reason: noteIdFromOffer(planId) ? 'Note de recherche AfriBourse' : planName.slice(0, 50),
           statementDescription: description,
           language: 'FR',
         });
@@ -886,6 +937,8 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
       depositId,
       status: result.status,
       message: 'Veuillez confirmer le paiement sur votre téléphone.',
+      // Ce que le client doit faire sur son téléphone (composer #120#…, ou attendre la demande de PIN)
+      approval: await getOperatorApproval(correspondent),
     });
   } catch (error) {
     log.error('[PawaPay] Erreur création dépôt', { error, userId, planId });
@@ -960,12 +1013,16 @@ export async function getDepositStatus(req: AuthenticatedRequest, res: Response)
   if (!payment) return res.status(404).json({ error: 'Paiement introuvable' });
   // Un utilisateur connecté ne peut consulter que ses propres paiements.
   // Les paiements anonymes (payment.userId=null) sont accessibles via depositId (UUID secret).
-  if (payment.userId !== null && req.user?.role !== 'admin' && payment.userId !== userId) {
+  // Échéance ou lien de paiement : page ouverte par lien, souvent sans être connecté — même règle.
+  const ownMeta = (payment.metadata as Record<string, unknown> | null) ?? {};
+  const openedByLink = Boolean(ownMeta.installmentPlanId || ownMeta.paymentLinkToken);
+  if (payment.userId !== null && !openedByLink && req.user?.role !== 'admin' && payment.userId !== userId) {
     return res.status(403).json({ error: 'Accès refusé' });
   }
 
   // Webhook en retard ou perdu : passé 20 s, on interroge PawaPay (au plus toutes les 15 s par dépôt)
   let status = payment.status;
+  let failureReason = payment.failureReason;
   const awaitingPawaPay = status === 'PENDING' || (status === 'FAILED' && payment.failureReason === NOT_RECEIVED_REASON);
   if (awaitingPawaPay && Date.now() - payment.created_at.getTime() > 20_000) {
     const last = lastReconcileAt.get(depositId) ?? 0;
@@ -974,8 +1031,9 @@ export async function getDepositStatus(req: AuthenticatedRequest, res: Response)
       if (lastReconcileAt.size > 5000) lastReconcileAt.clear();
       try {
         await reconcileDeposit(depositId);
-        const fresh = await prisma.payment.findUnique({ where: { depositId }, select: { status: true } });
+        const fresh = await prisma.payment.findUnique({ where: { depositId }, select: { status: true, failureReason: true } });
         status = fresh?.status ?? status;
+        failureReason = fresh ? fresh.failureReason : failureReason;
       } catch (err) {
         log.warn('[PawaPay] Vérification de statut impossible', { depositId, err: err instanceof Error ? err.message : String(err) });
       }
@@ -985,6 +1043,7 @@ export async function getDepositStatus(req: AuthenticatedRequest, res: Response)
   return res.json({
     depositId: payment.depositId,
     status,
+    failureReason: status === 'FAILED' ? failureReason : null,
     planId: payment.planId,
     amount: payment.amount,
     currency: payment.currency,

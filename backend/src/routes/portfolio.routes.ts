@@ -13,9 +13,15 @@ import {
     getPortfolioHistory,
     getPortfolioTransactions,
     getPortfolioSummary,
-    getMyRank
+    getMyRank,
+    listPortfolios,
+    createExtraPortfolio,
+    renamePortfolio,
+    deleteExtraPortfolio
 } from '../controllers/portfolio.controller';
 import { validateBuyStock, validateSellStock } from '../validation/portfolio.validation';
+import { getPerformance, getPerformancePdf } from '../controllers/performance.controller';
+import { planPerformance, planPerformancePdf, planSimulatedPortfolio } from '../middlewares/plan.middleware';
 
 const router = Router();
 
@@ -28,5 +34,15 @@ router.get('/my/rank', auth, getMyRank);
 router.post('/my/buy', auth, requireEmailVerifiedForWrite, tradingLimiter, validateTradingHours, validateBuyStock, buyStock);
 router.post('/my/sell', auth, requireEmailVerifiedForWrite, tradingLimiter, validateTradingHours, validateSellStock, sellStock);
 router.get('/my/transactions', auth, getPortfolioTransactions);
+
+// Portefeuilles simulés supplémentaires (formules payantes), avec un montant de départ libre
+router.get('/all', auth, listPortfolios);
+router.post('/extra', auth, requireEmailVerifiedForWrite, tradingLimiter, planSimulatedPortfolio, createExtraPortfolio);
+router.patch('/:id', auth, renamePortfolio);
+router.delete('/:id', auth, deleteExtraPortfolio);
+
+// Dividendes et performance face au BRVM Composite ; rapport PDF
+router.get('/:id/performance', auth, planPerformance, getPerformance('simulated'));
+router.get('/:id/performance.pdf', auth, planPerformancePdf, getPerformancePdf('simulated'));
 
 export default router;

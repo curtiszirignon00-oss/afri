@@ -58,10 +58,10 @@ const PAGES = [
     path: '/learn',
     dir: 'learn',
     slug: 'learn',
-    title: 'Formation BRVM Gratuite — 20 Modules d\'Investissement | AfriBourse',
-    description: 'Apprenez à investir sur la BRVM avec 20 modules gratuits. Quiz et certificats. Formation complète en investissement boursier pour l\'Afrique de l\'Ouest.',
+    title: 'Formation BRVM Gratuite — 9 Modules d\'Investissement | AfriBourse',
+    description: 'Apprenez à investir sur la BRVM avec 9 modules gratuits, des quiz et un certificat. Les bases de l\'investissement boursier en Afrique de l\'Ouest.',
     h1: 'Formation Investissement BRVM — Gratuite',
-    intro: 'Apprenez à investir sur la BRVM avec notre formation structurée en 20 modules progressifs. De l\'introduction aux marchés financiers africains jusqu\'aux stratégies d\'investissement avancées. Quiz interactifs et certification à la clé. 100% gratuit pour les modules de base.',
+    intro: 'Apprenez à investir sur la BRVM avec notre formation en 9 modules progressifs, de l\'introduction aux marchés financiers africains jusqu\'à votre premier ordre de bourse. Quiz interactifs et certificat à la clé. 100% gratuit.',
     keywords: 'brvm, formation brvm, apprendre brvm, investir brvm, brvm formation gratuite, cours brvm gratuit, comment investir brvm',
   },
   {

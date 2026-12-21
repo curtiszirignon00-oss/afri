@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom';
 import { CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
 import { trackingAllowed } from '../lib/consent';
-import { PAWAPAY_CORRESPONDENTS, getCurrency } from '../hooks/usePawaPayment';
+import { PAWAPAY_CORRESPONDENTS, getCurrency, usePawaPayment } from '../hooks/usePawaPayment';
+import PaymentApprovalSteps from '../components/payment/PaymentApprovalSteps';
 import {
   DIRECT_PAYMENT_DIAL_CODES as DIAL_CODES, MOBILE_OPERATORS as OPERATORS, formatXOF as formatPrice,
 } from '../config/paymentOptions';
@@ -41,6 +42,12 @@ export default function InstallmentPayPage() {
   const [step, setStep] = useState<'form' | 'paying' | 'success' | 'error'>('form');
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Suivi réel du paiement : on n'annonce un succès qu'une fois l'argent reçu
+  const { status: payStatus, errorMessage: payError, approval, track } = usePawaPayment(() => setStep('success'));
+  useEffect(() => {
+    if (payStatus === 'failed') { setErrorMsg(payError ?? 'Paiement non abouti. Réessayez.'); setStep('error'); }
+  }, [payStatus, payError]);
+
   useEffect(() => {
     fetch(`${API_BASE_URL}/installments/by-token/${token}`)
       .then(r => r.json())
@@ -76,7 +83,7 @@ export default function InstallmentPayPage() {
         return;
       }
       if (res.ok && data.depositId) {
-        setStep('success');
+        track(data.depositId, data.approval); // l'écran d'attente s'affiche, puis succès ou échec
       } else {
         setErrorMsg(data.error ?? 'Paiement refusé. Réessayez.');
         setStep('error');
@@ -117,13 +124,21 @@ export default function InstallmentPayPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
       <div className="text-center max-w-sm bg-white rounded-2xl shadow-xl p-8">
         <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-        <h2 className="text-2xl font-bold text-navy-900 mb-2">Paiement initié !</h2>
-        <p className="text-slate-600 mb-1">Vous allez recevoir une demande de confirmation sur votre téléphone.</p>
-        <p className="text-slate-500 text-sm">Entrez votre PIN Mobile Money pour finaliser la mensualité.</p>
+        <h2 className="text-2xl font-bold text-navy-900 mb-2">Paiement confirmé !</h2>
+        <p className="text-slate-600 mb-1">Votre mensualité est réglée. Merci !</p>
+        <p className="text-slate-500 text-sm">Vous recevez la confirmation par e-mail.</p>
         <div className="mt-6 bg-green-50 rounded-xl p-4">
           <p className="text-sm font-semibold text-green-800">{plan?.planName}</p>
           <p className="text-2xl font-extrabold text-green-700">{formatPrice(next?.amount ?? 0)}</p>
         </div>
+      </div>
+    </div>
+  );
+
+  if (payStatus === 'pending') return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-6">
+        <PaymentApprovalSteps approval={approval} amount={formatPrice(next?.amount ?? 0)} operatorLabel={OPERATORS.find(o => o.id === operator)?.label} />
       </div>
     </div>
   );

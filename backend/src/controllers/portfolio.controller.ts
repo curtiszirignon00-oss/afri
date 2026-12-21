@@ -13,7 +13,15 @@ import * as weeklyChallengeService from '../services/weekly-challenge.service';
 import { prisma } from '../config/database';
 import { cacheGet, cacheSet, cacheDelete, portfolioHistoryCacheKey } from '../services/cache.service';
 // Audit logging
+import { limitsFor } from '../services/entitlements.service';
 import { writeAuditLog, getClientIp, getUserAgent } from '../services/audit.service';
+
+const OBJECT_ID = /^[a-f0-9]{24}$/;
+/** Portefeuille simulé visé par son identifiant ; un identifiant mal formé ne correspond à aucun portefeuille. */
+const portfolioIdOf = (value: unknown): string | null => {
+  if (value === undefined || value === null || value === '') return null;
+  return typeof value === 'string' && OBJECT_ID.test(value) ? value : '000000000000000000000000';
+};
 
 // --- Portfolio Summary for Profile ---
 
@@ -47,7 +55,7 @@ export async function getMyPortfolio(req: Request, res: Response, next: NextFunc
     // Support pour le multi-wallet (challenge)
     const walletType = req.query.wallet_type as string | undefined;
 
-    const portfolio = await portfolioService.findPortfolioByUserId(userId, walletType);
+    const portfolio = await portfolioService.findPortfolioByUserId(userId, walletType, portfolioIdOf(req.query.portfolio_id));
     if (!portfolio) {
       return res.status(404).json({ message: 'Portefeuille non trouvé' });
     }
@@ -103,7 +111,8 @@ export async function buyStock(req: Request, res: Response, next: NextFunction) 
       return res.status(401).json({ message: 'Non autorisé' });
     }
 
-    const { stockTicker, quantity, walletType, wallet_type } = req.body;
+    const { stockTicker, quantity, walletType, wallet_type, portfolio_id } = req.body;
+    const portfolioId = portfolioIdOf(portfolio_id);
     const targetWallet = (walletType || wallet_type || 'SANDBOX') as 'SANDBOX' | 'CONCOURS';
 
     if (!stockTicker || !quantity || quantity <= 0) {
@@ -111,12 +120,14 @@ export async function buyStock(req: Request, res: Response, next: NextFunction) 
     }
 
     // L'ordre est exécuté au dernier cours du serveur ; le prix envoyé par le client est ignoré
-    const result = await portfolioService.buyStock(userId, stockTicker, quantity, targetWallet);
-    await cacheDelete(portfolioHistoryCacheKey(userId, targetWallet));
+    const result = await portfolioService.buyStock(userId, stockTicker, quantity, targetWallet, portfolioId);
+    await cacheDelete(portfolioHistoryCacheKey(userId, targetWallet, portfolioId));
     const pricePerShare = result.transaction.price_per_share;
+    // Un portefeuille supplémentaire est un terrain d'essai : ni XP, ni badges, ni défis
+    const isExtra = result.portfolio.wallet_type === 'EXTRA';
 
     // Si wallet CONCOURS, mettre à jour l'éligibilité (unique ticker count)
-    if (targetWallet === 'CONCOURS') {
+    if (targetWallet === 'CONCOURS' && !portfolioId) {
       try {
         await challengeService.validateTransaction(userId, stockTicker);
       } catch (err) {
@@ -130,10 +141,10 @@ export async function buyStock(req: Request, res: Response, next: NextFunction) 
     let bonusXP = 0;
     let newAchievements: string[] = [];
 
-    try {
+    if (!isExtra) try {
       // 1. Vérifier si c'est la première transaction de l'utilisateur
       const transactionCount = await prisma.transaction.count({
-        where: { portfolio: { userId } }
+        where: { portfolio: { userId, wallet_type: { not: 'EXTRA' } } }
       });
 
       if (transactionCount === 1) {
@@ -173,7 +184,7 @@ export async function buyStock(req: Request, res: Response, next: NextFunction) 
         quantity,
         pricePerShare,
         totalCost: quantity * pricePerShare,
-        walletType: targetWallet,
+        walletType: result.portfolio.wallet_type,
       },
       ip: getClientIp(req),
       userAgent: getUserAgent(req),
@@ -201,7 +212,8 @@ export async function sellStock(req: Request, res: Response, next: NextFunction)
       return res.status(401).json({ message: 'Non autorisé' });
     }
 
-    const { stockTicker, quantity, walletType, wallet_type } = req.body;
+    const { stockTicker, quantity, walletType, wallet_type, portfolio_id } = req.body;
+    const portfolioId = portfolioIdOf(portfolio_id);
     const targetWallet = (walletType || wallet_type || 'SANDBOX') as 'SANDBOX' | 'CONCOURS';
 
     if (!stockTicker || !quantity || quantity <= 0) {
@@ -209,15 +221,17 @@ export async function sellStock(req: Request, res: Response, next: NextFunction)
     }
 
     // L'ordre est exécuté au dernier cours du serveur ; le prix envoyé par le client est ignoré
-    const result = await portfolioService.sellStock(userId, stockTicker, quantity, targetWallet);
-    await cacheDelete(portfolioHistoryCacheKey(userId, targetWallet));
+    const result = await portfolioService.sellStock(userId, stockTicker, quantity, targetWallet, portfolioId);
+    await cacheDelete(portfolioHistoryCacheKey(userId, targetWallet, portfolioId));
     const pricePerShare = result.transaction.price_per_share;
+    // Un portefeuille supplémentaire est un terrain d'essai : ni XP, ni badges, ni défis
+    const isExtra = result.portfolio.wallet_type === 'EXTRA';
 
     // ========== GAMIFICATION TRIGGERS ==========
     let xpGained = 0;
     let newAchievements: string[] = [];
 
-    try {
+    if (!isExtra) try {
       // 1. Ajouter XP pour la transaction (+10 XP)
       const xpResult = await xpService.addXPForAction(userId, 'TRADE');
       xpGained = xpResult.xp_added;
@@ -249,7 +263,7 @@ export async function sellStock(req: Request, res: Response, next: NextFunction)
         quantity,
         pricePerShare,
         totalValue: quantity * pricePerShare,
-        walletType: targetWallet,
+        walletType: result.portfolio.wallet_type,
       },
       ip: getClientIp(req),
       userAgent: getUserAgent(req),
@@ -310,11 +324,12 @@ export async function getPortfolioHistory(req: Request, res: Response, next: Nex
 
     // Courbe recalculée au plus une fois par quart d'heure (rythme des relevés de cours) ;
     // le cache est vidé par tout ce qui modifie le portefeuille (invalidatePortfolioHistory).
-    const cacheKey = portfolioHistoryCacheKey(userId, walletType);
+    const portfolioId = portfolioIdOf(req.query.portfolio_id);
+    const cacheKey = portfolioHistoryCacheKey(userId, walletType, portfolioId);
     const cached = await cacheGet<{ date: string; value: number }[]>(cacheKey);
     if (cached && cached.length > 0) return res.status(200).json(cached);
 
-    const historyData = await portfolioService.getPortfolioHistory(userId, walletType);
+    const historyData = await portfolioService.getPortfolioHistory(userId, walletType, portfolioId);
     // Pas de cache pour une courbe vide (portefeuille pas encore créé, ex. avant l'inscription au challenge)
     if (Array.isArray(historyData) && historyData.length > 0) await cacheSet(cacheKey, historyData, 900);
     return res.status(200).json(historyData);
@@ -334,7 +349,7 @@ export async function getPortfolioTransactions(req: Request, res: Response, next
     const walletType = req.query.wallet_type as string | undefined;
 
     // Find the portfolio first to get its ID
-    const portfolio = await portfolioService.findPortfolioByUserId(userId, walletType);
+    const portfolio = await portfolioService.findPortfolioByUserId(userId, walletType, portfolioIdOf(req.query.portfolio_id));
     if (!portfolio) {
       return res.status(404).json({ message: 'Portefeuille non trouvé' });
     }
@@ -343,6 +358,61 @@ export async function getPortfolioTransactions(req: Request, res: Response, next
     const transactions = await portfolioService.getTransactionsByPortfolioId(portfolio.id);
     return res.status(200).json(transactions);
 
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// ─── Portefeuilles simulés multiples ─────────────────────────────────────────
+
+const cleanName = (value: unknown) => (typeof value === 'string' ? value.trim().slice(0, 60) : '');
+
+/** GET /api/portfolios/all — portefeuilles simulés + nombre permis par la formule. */
+export async function listPortfolios(req: Request, res: Response, next: NextFunction) {
+  try {
+    const [portfolios, limits] = await Promise.all([
+      portfolioService.listSimulatedPortfolios(req.user!.id),
+      limitsFor(req.user),
+    ]);
+    return res.status(200).json({ portfolios, max: limits.simulatedPortfolios, customAmount: limits.simulatedCustomAmount });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/** POST /api/portfolios/extra { name, amount } — la formule est vérifiée par planSimulatedPortfolio. */
+export async function createExtraPortfolio(req: Request, res: Response, next: NextFunction) {
+  try {
+    const name = cleanName(req.body?.name);
+    if (!name) return res.status(400).json({ message: 'Donnez un nom à ce portefeuille.' });
+    const amount = portfolioService.customAmount(req.body?.amount);
+    if (amount === null) {
+      return res.status(400).json({ message: 'Le montant de départ doit être compris entre 10 000 et 1 000 000 000 FCFA.' });
+    }
+    return res.status(201).json(await portfolioService.createExtraPortfolio(req.user!.id, name, amount));
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function renamePortfolio(req: Request, res: Response, next: NextFunction) {
+  try {
+    const name = cleanName(req.body?.name);
+    if (!name) return res.status(400).json({ message: 'Donnez un nom à ce portefeuille.' });
+    const done = OBJECT_ID.test(String(req.params.id)) && await portfolioService.renamePortfolio(req.user!.id, String(req.params.id), name);
+    return done ? res.status(200).json({ name }) : res.status(404).json({ message: 'Portefeuille introuvable.' });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function deleteExtraPortfolio(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = String(req.params.id);
+    const done = OBJECT_ID.test(id) && await portfolioService.deleteExtraPortfolio(req.user!.id, id);
+    if (!done) return res.status(404).json({ message: 'Portefeuille introuvable. Le portefeuille principal ne peut pas être supprimé.' });
+    await cacheDelete(portfolioHistoryCacheKey(req.user!.id, undefined, id));
+    return res.status(204).end();
   } catch (error) {
     return next(error);
   }

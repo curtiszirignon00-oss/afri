@@ -15,11 +15,15 @@ import {
   getShareholders,
   getAnnualFinancials,
   getDetailedStatements,
+  exportStatements,
   getComparisonHistory,
   getMarketPeriodChanges,
   getMarketMap,
   getScreenerSeries
 } from "../controllers/stock.controller";
+
+import { auth, optionalAuth } from "../middlewares/auth.middleware";
+import { planStatementsExport } from "../middlewares/plan.middleware";
 
 const router = Router();
 
@@ -42,7 +46,8 @@ router.get('/:symbol/fundamentals', getStockFundamentals); // GET /api/stocks/:s
 router.get('/:symbol/company', getCompanyInfo);            // GET /api/stocks/:symbol/company
 router.get('/:symbol/news', getStockNews);                 // GET /api/stocks/:symbol/news?limit=10
 router.get('/:symbol/shareholders', getShareholders);      // GET /api/stocks/:symbol/shareholders
-router.get('/:symbol/financials', getAnnualFinancials);    // GET /api/stocks/:symbol/financials?years=5
-router.get('/:symbol/statements', getDetailedStatements);  // GET /api/stocks/:symbol/statements (exercices + arrêtés intra)
+router.get('/:symbol/financials', optionalAuth, getAnnualFinancials);    // GET /api/stocks/:symbol/financials?years=5
+router.get('/:symbol/export.xlsx', auth, planStatementsExport, exportStatements);
+router.get('/:symbol/statements', optionalAuth, getDetailedStatements);  // GET /api/stocks/:symbol/statements (exercices + arrêtés intra)
 
 export default router;

@@ -6,6 +6,7 @@ import { API_BASE_URL, authFetch } from '../config/api';
 import { trackingAllowed } from '../lib/consent';
 import { useAuth } from '../contexts/AuthContext';
 import { usePawaPayment, getCorrespondent, getAvailableCountries, getCurrency } from '../hooks/usePawaPayment';
+import PaymentApprovalSteps from '../components/payment/PaymentApprovalSteps';
 import { analytics } from '../services/analytics';
 import { metaPixel } from '../utils/metaPixel';
 import { installmentSchedule, INSTALLMENT_SURCHARGE } from '../config/packInstallments';
@@ -60,7 +61,7 @@ export default function InstallmentStartPage() {
   const [payDialCode, setPayDialCode] = useState('+225');
   const [payPhone, setPayPhone] = useState('');
 
-  const { status: payStatus, errorMessage: payError, track, reset } = usePawaPayment(() => {
+  const { status: payStatus, errorMessage: payError, approval, track, reset } = usePawaPayment(() => {
     analytics.trackAction('installment_plan_started', PLAN_NAME, { amount: INSTALLMENTS[0] });
     setStep('success');
   });
@@ -145,7 +146,7 @@ export default function InstallmentStartPage() {
         return;
       }
       if (res.ok && data.depositId) {
-        track(data.depositId);
+        track(data.depositId, data.approval);
       } else {
         toast.error(data.error ?? "Erreur lors du démarrage du plan.");
       }
@@ -381,12 +382,7 @@ export default function InstallmentStartPage() {
               )}
 
               {payStatus === 'pending' && (
-                <div className="text-center py-4 space-y-3">
-                  <Loader2 className="w-10 h-10 text-navy-700 animate-spin mx-auto" />
-                  <p className="font-bold text-navy-900">Vérifiez votre téléphone</p>
-                  <p className="text-sm text-slate-600">Entrez votre PIN Mobile Money pour confirmer {formatPrice(INSTALLMENTS[0])}</p>
-                  <div className="bg-brand-50 border border-navy-700/15 rounded-xl p-3 text-xs text-navy-700">⏱ Vous avez environ 1 à 2 minutes</div>
-                </div>
+                <PaymentApprovalSteps approval={approval} amount={formatPrice(INSTALLMENTS[0])} />
               )}
 
               {payStatus === 'failed' && (

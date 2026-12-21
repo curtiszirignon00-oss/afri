@@ -22,6 +22,7 @@ router.post('/interest', auth, async (req: any, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/:slug',  getArticleBySlug);  // GET /api/news/:slug — must be last
+// optionalAuth : une note de recherche n'est envoyée en entier qu'aux lecteurs qui y ont droit
+router.get('/:slug', optionalAuth, getArticleBySlug);  // GET /api/news/:slug — must be last
 
 export default router;

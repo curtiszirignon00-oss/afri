@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { ImpactType, TickerImpact } from '../data/brvm2026News';
 import { authFetch } from '../config/api';
+import { RESEARCH_CATEGORY } from './news/newsHelpers';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
@@ -18,7 +19,13 @@ interface ArticleForm {
   image_url: string;
   tickers: TickerImpact[];
   html_content: string;
+  /** Notes de recherche : date de publication (champ datetime-local) et annonce par e-mail */
+  published_at: string;
+  send_email: boolean;
 }
+
+/** Date au format du champ datetime-local, à l'heure de l'appareil. */
+const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 const EMPTY_FORM: ArticleForm = {
   title: '',
@@ -30,10 +37,13 @@ const EMPTY_FORM: ArticleForm = {
   image_url: '',
   tickers: [],
   html_content: '',
+  published_at: '',
+  send_email: true,
 };
 
 // Catégories alignées sur les onglets de la page news
 const CATEGORIES: { value: string; label: string }[] = [
+  { value: RESEARCH_CATEGORY, label: 'Note de recherche (abonnés)' },
   { value: 'analyse',    label: 'Analyse' },
   { value: 'marches',   label: 'Marchés' },
   { value: 'economie',  label: 'Économie' },
@@ -86,9 +96,12 @@ export default function AdminArticleEditor({ articleId, initialData, onSaved, on
         typeof t === 'string' ? { ticker: t, impact: 'Neutre' as ImpactType, note: '' } : t
       ),
       html_content: initialData.content ?? '',
+      published_at: initialData.published_at ? toLocalInput(new Date(initialData.published_at)) : '',
+      send_email:   initialData.announce_email ?? true,
     } : {}),
   });
 
+  const isNote = form.category === RESEARCH_CATEGORY;
   const [newTicker, setNewTicker]     = useState('');
   const [saving, setSaving]           = useState(false);
   const [saveError, setSaveError]     = useState<string | null>(null);
@@ -175,6 +188,8 @@ export default function AdminArticleEditor({ articleId, initialData, onSaved, on
 
   const save = async () => {
     if (!form.title.trim()) { setSaveError('Le titre est requis.'); return; }
+    if (isNote && !form.summary.trim()) { setSaveError('Le résumé est requis : c’est tout ce que voient les lecteurs sans accès.'); return; }
+    if (isNote && !form.html_content.trim()) { setSaveError('Ajoutez le fichier HTML de la note.'); return; }
     setSaving(true);
     setSaveError(null);
 
@@ -189,6 +204,10 @@ export default function AdminArticleEditor({ articleId, initialData, onSaved, on
       tickers:      form.tickers,
       content:      form.html_content,
       rich_content: null,
+      ...(isNote ? {
+        ...(form.published_at ? { published_at: new Date(form.published_at).toISOString() } : {}),
+        send_email: form.send_email,
+      } : {}),
     };
 
     try {
@@ -329,6 +348,28 @@ export default function AdminArticleEditor({ articleId, initialData, onSaved, on
               />
             </div>
           </div>
+
+          {isNote && (
+            <div className="rounded-lg bg-slate-50 p-4 space-y-3">
+              <p className="text-xs text-slate-600">
+                Texte réservé : Investisseur et acheteurs dès la publication, Pro 48 h avant. Les autres lecteurs voient le titre, l’image et le résumé.
+              </p>
+              <div>
+                <label htmlFor="note-date" className="text-xs font-medium text-slate-600 block mb-1">Date de publication <span className="text-slate-400 font-normal">(vide = maintenant ; sinon au moins 48 h à l’avance pour l’avant-première Pro)</span></label>
+                <input
+                  id="note-date"
+                  type="datetime-local"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400"
+                  value={form.published_at}
+                  onChange={e => update('published_at', e.target.value)}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input type="checkbox" checked={form.send_email} onChange={e => update('send_email', e.target.checked)} />
+                Envoyer aussi un e-mail à tous les membres à la publication
+              </label>
+            </div>
+          )}
 
           {/* Source + À la une */}
           <div className="flex items-end gap-3">

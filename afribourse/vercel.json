@@ -190,6 +190,8 @@
     }
   ],
   "redirects": [
+    { "source": "/formation", "destination": "/learn", "permanent": true },
+    { "source": "/formation/:path*", "destination": "/learn", "permanent": true },
     { "source": "/webinaires", "destination": "/learn", "permanent": false },
     { "source": "/webinaires-presentiel", "destination": "/learn", "permanent": false },
     { "source": "/webinaires/:path*", "destination": "/learn", "permanent": false }

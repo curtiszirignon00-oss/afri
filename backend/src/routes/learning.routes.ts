@@ -9,7 +9,6 @@ const router = Router();
 const learningController = new LearningController();
 
 // Route pour obtenir tous les modules
-// optionalAuth : le contenu des modules payants n'est renvoyé qu'aux utilisateurs qui y ont accès
 router.get('/', optionalAuth, learningController.getModules.bind(learningController));
 
 // ADMIN — Vider le cache (POST /api/learning-modules/cache/clear?secret=XXX)

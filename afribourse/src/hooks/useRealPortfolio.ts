@@ -1,6 +1,7 @@
 // src/hooks/useRealPortfolio.ts
+import { useSyncExternalStore } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { realPortfolioApi, type DiscoveryState } from '../services/realPortfolioApi';
+import { getSelectedRealPortfolio, realPortfolioApi, selectRealPortfolio, subscribeRealPortfolio, type DiscoveryState } from '../services/realPortfolioApi';
 
 export const REAL_PORTFOLIO_KEYS = {
   all: ['real-portfolio'] as const,
@@ -8,24 +9,40 @@ export const REAL_PORTFOLIO_KEYS = {
   history: ['real-portfolio', 'history'] as const,
   transactions: ['real-portfolio', 'transactions'] as const,
   discovery: ['real-portfolio', 'discovery'] as const,
+  list: ['real-portfolio', 'list'] as const,
 };
 
+/** Portefeuille réel affiché ; null = le premier. Fait partie des clés : changer de portefeuille recharge tout. */
+export function useSelectedRealPortfolio() {
+  return useSyncExternalStore(subscribeRealPortfolio, getSelectedRealPortfolio);
+}
+
+export function useRealPortfolioList(enabled = true) {
+  return useQuery({ queryKey: REAL_PORTFOLIO_KEYS.list, queryFn: realPortfolioApi.list, enabled, staleTime: 5 * 60_000 });
+}
+
 export function useRealDashboard() {
-  return useQuery({ queryKey: REAL_PORTFOLIO_KEYS.dashboard, queryFn: realPortfolioApi.getDashboard, staleTime: 60_000 });
+  const id = useSelectedRealPortfolio();
+  return useQuery({ queryKey: [...REAL_PORTFOLIO_KEYS.dashboard, id], queryFn: realPortfolioApi.getDashboard, staleTime: 60_000 });
 }
 
 export function useRealHistory(enabled: boolean) {
-  return useQuery({ queryKey: REAL_PORTFOLIO_KEYS.history, queryFn: realPortfolioApi.getHistory, enabled, staleTime: 5 * 60_000 });
+  const id = useSelectedRealPortfolio();
+  return useQuery({ queryKey: [...REAL_PORTFOLIO_KEYS.history, id], queryFn: realPortfolioApi.getHistory, enabled, staleTime: 5 * 60_000 });
 }
 
 export function useRealTransactions(enabled: boolean) {
-  return useQuery({ queryKey: REAL_PORTFOLIO_KEYS.transactions, queryFn: realPortfolioApi.getTransactions, enabled });
+  const id = useSelectedRealPortfolio();
+  return useQuery({ queryKey: [...REAL_PORTFOLIO_KEYS.transactions, id], queryFn: realPortfolioApi.getTransactions, enabled });
 }
 
 /** Invalide toutes les vues après une écriture (valorisation recalculée côté serveur). */
 export function useInvalidateRealPortfolio() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: REAL_PORTFOLIO_KEYS.all });
+  return () => {
+    qc.invalidateQueries({ queryKey: ['portfolio-performance', 'real'] });
+    return qc.invalidateQueries({ queryKey: REAL_PORTFOLIO_KEYS.all });
+  };
 }
 
 export function useUpdateRealCash() {
@@ -45,7 +62,7 @@ export function useUpdateRealSettings() {
 
 export function useDeleteRealPortfolio() {
   const invalidate = useInvalidateRealPortfolio();
-  return useMutation({ mutationFn: realPortfolioApi.deletePortfolio, onSuccess: invalidate });
+  return useMutation({ mutationFn: realPortfolioApi.deletePortfolio, onSuccess: () => { selectRealPortfolio(null); return invalidate(); } });
 }
 
 // ─── Découverte (guide + encart « Nouveau ») ───────────────────────────────

@@ -681,7 +681,7 @@ export async function importToSandbox(sessionId: string, userId: string) {
 
   // Find user's SANDBOX portfolio
   const portfolio = await prisma.portfolio.findFirst({
-    where: { userId, wallet_type: { not: 'CONCOURS' } },
+    where: { userId, wallet_type: { notIn: ['CONCOURS', 'EXTRA'] } },
     orderBy: { created_at: 'asc' },
   });
   if (!portfolio) throw new Error('Portefeuille SANDBOX introuvable');

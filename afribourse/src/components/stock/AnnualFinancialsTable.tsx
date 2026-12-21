@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AnnualFinancial } from '../../services/stockApi';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Lock, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { usePlan } from '../../hooks/usePlan';
+import { openUpgrade } from '../../lib/planGate';
 
 interface AnnualFinancialsTableProps {
   financials: AnnualFinancial[];
@@ -13,8 +15,11 @@ interface AnnualFinancialsTableProps {
 type View = 'results' | 'profitability';
 
 const DEPTHS = [5, 10, 20] as const;
+const HISTORY_MESSAGE = 'La formule Gratuite montre les 5 derniers exercices. Tout l’historique des comptes est inclus à partir d’Investisseur.';
 
 export function AnnualFinancialsTable({ financials, years, onYearsChange }: AnnualFinancialsTableProps) {
+  const { limits } = usePlan();
+  const maxYears = limits?.fundamentalsYears ?? Infinity;
   const [view, setView] = useState<View>('results');
 
   if (!financials || financials.length === 0) {
@@ -121,12 +126,12 @@ export function AnnualFinancialsTable({ financials, years, onYearsChange }: Annu
               {DEPTHS.map((d, i) => (
                 <button
                   key={d}
-                  onClick={() => onYearsChange(d)}
+                  onClick={() => (d > maxYears ? openUpgrade({ feature: 'fundamentals.history', requiredPlan: 'investisseur', message: HISTORY_MESSAGE }) : onYearsChange(d))}
                   className={`px-2.5 py-1.5 text-xs font-medium transition-colors ${i > 0 ? 'border-l border-slate-200' : ''} ${
                     years === d ? 'bg-navy-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {d === 20 ? 'Max' : `${d} ans`}
+                  {d > maxYears && <Lock className="mr-1 inline h-3 w-3" aria-label="Formule Investisseur" />}{d === 20 ? 'Max' : `${d} ans`}
                 </button>
               ))}
             </div>

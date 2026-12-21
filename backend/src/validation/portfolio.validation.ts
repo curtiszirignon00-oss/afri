@@ -15,6 +15,8 @@ export const buyStockSchema = zod.object({
     pricePerShare: zod.number().positive('Le prix doit être positif').optional(),
     walletType: zod.enum(['SANDBOX', 'CONCOURS']).optional(),
     wallet_type: zod.enum(['SANDBOX', 'CONCOURS']).optional(),
+    // Portefeuille simulé supplémentaire (formules payantes)
+    portfolio_id: zod.string().regex(/^[a-f0-9]{24}$/).optional(),
 });
 
 export const sellStockSchema = buyStockSchema;
