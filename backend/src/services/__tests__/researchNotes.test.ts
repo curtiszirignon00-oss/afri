@@ -98,8 +98,8 @@ describe('lecture d’une note', () => {
     h.prisma.payment.findMany.mockResolvedValue([{ amount: '5000', refunds: [{ amount: '5000' }] }]);
     expect((await read(note(), U))!.note!.locked).toBe(true);
   });
-  it('vente fermée : note réservée, sans bouton d’achat', async () => {
-    delete process.env.SUBSCRIPTIONS_ON_SALE;
+  it('vente suspendue : note réservée, sans bouton d’achat', async () => {
+    process.env.SUBSCRIPTIONS_ON_SALE = 'false';
     expect((await read(note(), U))!.note).toMatchObject({ locked: true, canBuy: false, onSale: false });
   });
   it('un article ordinaire reste entièrement ouvert', async () => {

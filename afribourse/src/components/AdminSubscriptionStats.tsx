@@ -103,7 +103,7 @@ export default function AdminSubscriptionStats() {
         <div className="mb-12 mt-6 rounded-xl bg-white p-6">
           <AdminSubscribers />
         </div>
-        <h2 className="mb-4 text-xl font-extrabold text-navy-700">Intentions et liste d’attente</h2>
+        <h2 className="mb-4 text-xl font-extrabold text-navy-700">Intentions d’achat</h2>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">

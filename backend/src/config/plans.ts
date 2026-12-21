@@ -131,8 +131,8 @@ export function effectiveLimits(plan: PlanId, enforced = plansEnforced()): PlanL
   };
 }
 
-/** Les abonnements sont-ils en vente ? */
-export const subscriptionsOnSale = (): boolean => process.env.SUBSCRIPTIONS_ON_SALE === 'true';
+/** Les abonnements sont-ils en vente ? Oui par défaut ; SUBSCRIPTIONS_ON_SALE=false suspend les paiements (urgence). */
+export const subscriptionsOnSale = (): boolean => process.env.SUBSCRIPTIONS_ON_SALE !== 'false';
 
 /** Ancien libellé de palier, encore lu par plusieurs écrans et contrôles. */
 export const legacyTierOf = (plan: PlanId): 'free' | 'premium' | 'max' =>

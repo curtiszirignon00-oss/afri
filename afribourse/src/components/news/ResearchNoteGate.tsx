@@ -61,7 +61,7 @@ export default function ResearchNoteGate({ note, title, isLoggedIn, onUnlocked }
       )}
 
       {!note.onSale ? (
-        <p className="mt-5 max-w-xl font-semibold text-navy-700">Les abonnements et l’achat à l’unité ouvrent bientôt.</p>
+        <p className="mt-5 max-w-xl font-semibold text-navy-700">Les paiements sont momentanément suspendus. Réessayez un peu plus tard.</p>
       ) : !isLoggedIn ? (
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Link to={`/login?redirect=${redirect}`} className={primaryBtn}>Se connecter pour continuer</Link>

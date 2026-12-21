@@ -747,7 +747,7 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
 
   const subscriptionOffer = getSubscriptionOffer(planId);
   if (subscriptionOffer) {
-    if (!subscriptionsOnSale()) return res.status(403).json({ error: 'Les abonnements ouvrent bientôt.' });
+    if (!subscriptionsOnSale()) return res.status(403).json({ error: 'Les paiements sont momentanément suspendus. Réessayez un peu plus tard.' });
     if (!userId) return res.status(401).json({ error: 'Connectez-vous pour vous abonner.' });
   }
   const officialPrice = subscriptionOffer?.price;
@@ -784,7 +784,7 @@ export async function createDeposit(req: AuthenticatedRequest, res: Response) {
     finalAmount = INDIVIDUAL_WEBINAR_PRICES[planId];
   } else if (noteIdFromOffer(planId)) {
     // Note de recherche à l'unité : prix et titre fixés côté serveur
-    if (!subscriptionsOnSale()) return res.status(403).json({ error: 'La vente des notes de recherche ouvre bientôt.' });
+    if (!subscriptionsOnSale()) return res.status(403).json({ error: 'Les paiements sont momentanément suspendus. Réessayez un peu plus tard.' });
     if (!req.user) return res.status(401).json({ error: 'Connectez-vous pour acheter cette note.' });
     const note = await noteForSale(noteIdFromOffer(planId)!, req.user);
     if ('error' in note) return res.status(note.status).json({ error: note.error });

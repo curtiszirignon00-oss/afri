@@ -4,7 +4,6 @@ import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Check, Loader2, Minus } from 'lucide-react';
-import PremiumWaitlist from '../components/PremiumWaitlist';
 import PeriodSwitch from '../components/subscription/PeriodSwitch';
 import { useAuth } from '../contexts/AuthContext';
 import { useMySubscription, usePlans } from '../hooks/usePlan';
@@ -65,7 +64,7 @@ function PlanCard({ plan, info, period, selected }: { plan: Plan; info: PlansInf
           {current ? 'Prolonger' : `Choisir ${plan.name}`}
         </Link>
       ) : (
-        <div className={dark ? '[&_button]:bg-brand-500 [&_button]:text-navy-900' : ''}><PremiumWaitlist feature="Page des formules" plan={paid} /></div>
+        <p className={`${btn} border ${dark ? 'border-white/25 text-white/80' : 'border-navy-700/20 text-slate-600'} text-sm font-semibold`}>Paiement momentanément suspendu</p>
       )}
     </section>
   );
@@ -97,7 +96,7 @@ export default function SubscriptionsPage() {
 
         {data && !data.onSale && (
           <p className="mt-6 rounded-lg bg-brand-50 px-4 py-3 text-sm text-navy-700">
-            <strong>Les abonnements ouvrent bientôt.</strong> Inscrivez-vous sur la liste d’attente pour être prévenu le jour même.
+            <strong>Les paiements sont momentanément suspendus.</strong> Réessayez un peu plus tard ; votre formule actuelle n’est pas touchée.
           </p>
         )}
 
