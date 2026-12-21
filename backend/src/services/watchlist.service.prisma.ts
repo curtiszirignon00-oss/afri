@@ -5,6 +5,7 @@ import prisma from '../config/prisma';
 import { WatchlistItem } from '@prisma/client';
 import { appendToFirstList, removeFromAllLists } from './watchlistLists.service';
 import { adjustHistoryRows } from './splitAdjust.service';
+import { watchlistAllowance } from './planAllowance.service';
 
 const WATCHLIST_LIMITS: Record<string, number> = {
   free: Infinity,
@@ -115,10 +116,12 @@ export async function updateWatchlistItem(
 // de la séance, volume et plus-value depuis le prix d'entrée.
 export async function getWatchlistEnriched(userId: string): Promise<any[]> {
   try {
-    const items = await prisma.watchlistItem.findMany({
-      where: { userId },
-      orderBy: { stock_ticker: 'asc' },
-    });
+    const [all, allowance] = await Promise.all([
+      prisma.watchlistItem.findMany({ where: { userId }, orderBy: { stock_ticker: 'asc' } }),
+      watchlistAllowance(userId),
+    ]);
+    // Titres au-delà de la formule : gardés, mais ni affichés ni repris dans les résumés
+    const items = all.filter(i => allowance.kept.has(i.stock_ticker));
     const tickers = items.map(i => i.stock_ticker);
     if (tickers.length === 0) return [];
 
