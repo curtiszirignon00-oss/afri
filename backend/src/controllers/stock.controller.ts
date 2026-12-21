@@ -6,6 +6,9 @@ import { parsePagination } from '../utils/pagination.util';
 import { getSplitsFor } from '../services/splitAdjust.service';
 import { getDividendEvents } from '../services/dividends.service';
 import { getResultPublications } from '../services/publications.service';
+import { limitsFor } from '../services/entitlements.service';
+import { buildStatementsWorkbook } from '../services/statementsExport.service';
+import type { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
 // Pour la route: GET /api/stocks
 export async function getStocks(req: Request, res: Response, next: NextFunction) {
@@ -197,16 +200,20 @@ export async function getShareholders(req: Request, res: Response, next: NextFun
 }
 
 // Pour la route: GET /api/stocks/:symbol/financials?years=5
-export async function getAnnualFinancials(req: Request, res: Response, next: NextFunction) {
+export async function getAnnualFinancials(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const symbol = req.params.symbol.toUpperCase();
-    const yearsBack = parseInt(req.query.years as string) || 5;
+    const asked = Math.min(60, Math.max(1, parseInt(req.query.years as string) || 5));
+    const { fundamentalsYears } = await limitsFor(req.user);
+    const yearsBack = fundamentalsYears === null ? asked : Math.min(asked, fundamentalsYears);
 
     const financials = await stockService.getAnnualFinancials(symbol, yearsBack);
 
     return res.status(200).json({
       symbol,
       years: financials.length,
+      /** Profondeur incluse dans la formule ; null = tout l'historique */
+      maxYears: fundamentalsYears,
       data: financials
     });
   } catch (error) {
@@ -214,12 +221,29 @@ export async function getAnnualFinancials(req: Request, res: Response, next: Nex
   }
 }
 /** GET /api/stocks/:symbol/statements — états détaillés (exercices + arrêtés intra-annuels). */
-export async function getDetailedStatements(req: Request, res: Response, next: NextFunction) {
+export async function getDetailedStatements(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const symbol = req.params.symbol.toUpperCase();
-    const data = await stockService.getDetailedStatements(symbol);
-    res.setHeader('Cache-Control', 'public, max-age=600');
-    return res.status(200).json({ symbol, ...data });
+    const [data, { fundamentalsYears }] = await Promise.all([stockService.getDetailedStatements(symbol), limitsFor(req.user)]);
+    // La profondeur d'historique dépend de la formule : pas de cache partagé
+    res.setHeader('Cache-Control', 'private, no-cache');
+    const { statements, hiddenYears } = stockService.limitStatementYears(data.statements, fundamentalsYears);
+    return res.status(200).json({ symbol, isBank: data.isBank, statements, hiddenYears });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/** GET /api/stocks/:symbol/export.xlsx — comptes complets du titre (formule Pro, contrôlée sur la route). */
+export async function exportStatements(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const symbol = String(req.params.symbol).toUpperCase();
+    const file = await buildStatementsWorkbook(symbol);
+    if (!file) return res.status(404).json({ message: 'Aucun compte publié pour ce titre.' });
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="AfriBourse_${symbol.replace(/[^A-Z0-9]/g, '')}_comptes.xlsx"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(file);
   } catch (error) {
     return next(error);
   }
