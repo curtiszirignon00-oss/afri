@@ -118,7 +118,10 @@ describe('contrôles', () => {
     expect([roomFor(3, 2), roomFor(3, 3), roomFor(null, 9999)]).toEqual([true, false, true]);
   });
 
-  it('observation : laisse passer mais compte', async () => {
+  it('appliquées par défaut ; observation avec PLANS_ENFORCED=false : laisse passer mais compte', async () => {
+    expect(await checkPlan(user, 'alerts.active', (l) => roomFor(l.activeAlerts, 3))).toMatchObject({ code: 'PLAN_REQUIRED' });
+    h.prisma.planObservation.upsert.mockClear();
+    process.env.PLANS_ENFORCED = 'false';
     expect(await checkPlan(user, 'alerts.active', (l) => roomFor(l.activeAlerts, 3))).toBeNull();
     expect(h.prisma.planObservation.upsert).toHaveBeenCalledTimes(1);
   });

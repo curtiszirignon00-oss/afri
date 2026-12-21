@@ -11,8 +11,8 @@ export interface AuthenticatedRequest extends Request {
 export type AuthRequest = AuthenticatedRequest;
 
 /**
- * Palier transmis aux contrôleurs. Tant que les offres ne sont pas appliquées (PLANS_ENFORCED),
- * tout compte connecté garde l'accès complet ; ensuite, c'est l'abonnement réel qui compte.
+ * Palier transmis aux contrôleurs : celui de l'abonnement réel. En mode observation (PLANS_ENFORCED=false),
+ * tout compte connecté garde l'accès complet.
  */
 async function effectiveTier(user: { id: string; role?: string | null }): Promise<string> {
     if (user.role === 'admin') return 'max';

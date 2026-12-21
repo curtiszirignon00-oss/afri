@@ -152,7 +152,8 @@ describe('createDeposit — note de recherche à l\'unité', () => {
     expect(charged().stored).toMatchObject({ amount: '5000', planId: NOTE, planName: 'Note de recherche : Étude « SONATEL »', userId: 'note-user' });
   });
 
-  it('refuse sans compte, vente fermée, ou note absente', async () => {
+  it('refuse sans compte, vente suspendue, ou note absente', async () => {
+    process.env.SUBSCRIPTIONS_ON_SALE = 'false';
     expect((await deposit({ ...base, planId: NOTE }, { id: 'note-user' })).statusCode).toBe(403);
     process.env.SUBSCRIPTIONS_ON_SALE = 'true';
     expect((await deposit({ ...base, planId: NOTE })).statusCode).toBe(401);
@@ -282,7 +283,10 @@ describe('abonnements', () => {
   const buy = (planId: string, user?: { id: string }) => deposit({ ...base, planId, amount: '1' }, user);
   afterEach(() => { delete process.env.SUBSCRIPTIONS_ON_SALE; });
 
-  it('pas en vente par défaut', async () => {
+  it('en vente par défaut, suspendue seulement par SUBSCRIPTIONS_ON_SALE=false', async () => {
+    expect((await buy('investisseur-mensuel', { id: 'u1' })).statusCode).toBe(201);
+    h.prisma.payment.create.mockClear();
+    process.env.SUBSCRIPTIONS_ON_SALE = 'false';
     expect((await buy('investisseur-mensuel', { id: 'u1' })).statusCode).toBe(403);
     expect(h.prisma.payment.create).not.toHaveBeenCalled();
   });

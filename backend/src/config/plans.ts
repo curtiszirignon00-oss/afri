@@ -112,8 +112,11 @@ export function getSubscriptionOffer(offerId: unknown): SubscriptionOffer | null
 
 // ─── Interrupteurs (variables d'environnement, sans redéploiement de code) ────
 
-/** Les limites bloquent-elles vraiment ? Sinon : mode observation, rien n'est bloqué, tout est compté. */
-export const plansEnforced = (): boolean => process.env.PLANS_ENFORCED === 'true';
+/**
+ * Les limites bloquent-elles vraiment ? Oui par défaut. PLANS_ENFORCED=false repasse en mode observation
+ * (ce qui était ouvert à tous le reste, et on compte qui l'utilise).
+ */
+export const plansEnforced = (): boolean => process.env.PLANS_ENFORCED !== 'false';
 
 /**
  * Droits réellement appliqués. En mode observation, ce que le site offrait déjà à tous reste ouvert ;
