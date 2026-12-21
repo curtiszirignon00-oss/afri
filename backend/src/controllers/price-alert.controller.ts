@@ -4,6 +4,7 @@ import { Request, Response, NextFunction } from 'express';
 import * as priceAlertService from '../services/price-alert.service.prisma';
 import { createAlertRule, updateAlertRule } from '../services/alertRules.service';
 import { alertRuleSchema } from '../utils/alertRules';
+import { pausedAlertIds } from '../services/planAllowance.service';
 
 /** Message lisible à partir d'une erreur de validation zod. */
 const zodMessage = (e: { issues: { message: string }[] }) => e.issues.map(i => i.message).join(' · ');
@@ -25,7 +26,9 @@ export async function getUserAlerts(req: Request, res: Response, next: NextFunct
       alerts = await priceAlertService.getUserPriceAlerts(userId);
     }
 
-    return res.status(200).json(alerts);
+    // Au-delà de la formule : l'alerte est gardée mais ne se déclenche pas (« en pause »)
+    const paused = await pausedAlertIds(req.user as { id: string; role?: string | null });
+    return res.status(200).json(alerts.map(a => ({ ...a, paused: paused.has(a.id) })));
   } catch (error) {
     return next(error);
   }

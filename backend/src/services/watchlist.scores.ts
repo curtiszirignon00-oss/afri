@@ -6,6 +6,7 @@
 
 import prisma from '../config/prisma';
 import { adjustHistoryRows } from './splitAdjust.service';
+import { watchlistAllowance } from './planAllowance.service';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -264,10 +265,8 @@ function computeScore(
 
 export async function getWatchlistScores(userId: string): Promise<TickerScore[]> {
   // 1. Get watchlist tickers
-  const items = await prisma.watchlistItem.findMany({
-    where: { userId },
-    select: { stock_ticker: true },
-  });
+  const { kept } = await watchlistAllowance(userId);
+  const items = [...kept].map((stock_ticker) => ({ stock_ticker }));
   if (items.length === 0) return [];
 
   const tickers: string[] = items.map((i) => i.stock_ticker);

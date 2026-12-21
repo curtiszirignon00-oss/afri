@@ -8,7 +8,6 @@ import { buildOperationMarkers, describeOperation, operationLabel, OPERATION_MAR
 import { reconstructCloseOnlyCandles, isReconstructedBar } from '../../utils/closeOnlyCandles';
 import { toRawBars } from '../../utils/splitScale';
 import { buildDividendMarkers, describeDividend, DIVIDEND_MARKER_COLORS, type BarDividendInfo } from '../../utils/dividendMarkers';
-import { useAuth } from '../../contexts/AuthContext';
 import type { ChartType, TimeInterval, OHLCVData, PriceChange } from '../../types/chart.types';
 import type { CandleResolution } from '../../utils/chartDataAdapter';
 import type { IntradayInterval, StockSplit, ResultPublication } from '../../services/stockApi';
@@ -147,8 +146,8 @@ export default function StockChartNew({
   onAdjustedChange,
   toolbarActions,
 }: StockChartProps) {
-  const { userProfile } = useAuth();
-  const isPremium = userProfile?.subscriptionTier && userProfile.subscriptionTier !== 'free';
+  // Grille des offres : graphiques, indicateurs et intervalles gratuits pour tous
+  const isPremium = true;
 
   // Intervalle d'affichage (résolution des bougies)
   const [selectedDisplay, setSelectedDisplay] = useState<DisplayInterval>('1D');

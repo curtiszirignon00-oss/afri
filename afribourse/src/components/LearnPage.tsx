@@ -199,7 +199,8 @@ export default function LearnPage() {
         navigate(m ? `/learn/${m.slug}` : '/learn');
     }, [navigate]);
 
-    const userHasInvestisseurPlus = ['investisseur-plus', 'premium', 'pro', 'max'].includes(userProfile?.subscriptionTier ?? '');
+    // Grille des offres : l'Académie, certificat compris, est ouverte à tous
+    const userHasInvestisseurPlus = true;
 
     const [readingProgress, setReadingProgress] = useState(0);
     const contentRef = useRef<HTMLDivElement>(null);

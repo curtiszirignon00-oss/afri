@@ -7,6 +7,7 @@ import { log } from '../config/logger';
 import { checkPlan, roomFor, type PlanRefusal, type PlanUser } from '../services/entitlements.service';
 import { hasValuationAccess } from '../services/valuationAuto.service';
 import { getSimbaUsage } from '../services/simbaQuota.service';
+import { portfolioIncluded, realPortfolioOrder, simulatedPortfolioOrder } from '../services/planAllowance.service';
 
 type Check = (req: AuthenticatedRequest, user: PlanUser) => Promise<PlanRefusal | null>;
 
@@ -66,6 +67,26 @@ export const planPerformancePdf = guard((_req, user) => checkPlan(user, 'portfol
 export const planSimulatedPortfolio = guard(async (_req, user) => {
   const count = await prisma.portfolio.count({ where: { userId: user.id, wallet_type: { not: 'CONCOURS' } } });
   return checkPlan(user, 'portfolios.simulated', (l) => roomFor(l.simulatedPortfolios, Math.max(1, count)));
+});
+
+const LOCKED_PORTFOLIO = 'Ce portefeuille dépasse votre formule : il reste consultable, mais pour le modifier passez à la formule supérieure.';
+
+/** Ordre dans un portefeuille simulé au-delà de la formule (après la fin d'un abonnement) : refusé, le portefeuille reste lisible. */
+export const planSimulatedOrder = guard(async (req, user) => {
+  const id = typeof req.body?.portfolio_id === 'string' ? req.body.portfolio_id : null;
+  if (!id) return null; // portefeuille principal
+  const rank = (await simulatedPortfolioOrder(user.id)).indexOf(id);
+  const refusal = await checkPlan(user, 'portfolios.simulated', (l) => portfolioIncluded(rank, l.simulatedPortfolios));
+  return refusal && { ...refusal, message: LOCKED_PORTFOLIO };
+});
+
+/** Modification d'un portefeuille réel au-delà de la formule : refusée, il reste lisible (et peut être supprimé). */
+export const planRealPortfolioWrite = guard(async (req, user) => {
+  const id = typeof req.query?.portfolioId === 'string' && req.query.portfolioId ? req.query.portfolioId : null;
+  if (!id || req.body?.newPortfolio === true) return null; // le plus ancien, ou création (planRealPortfolio)
+  const rank = (await realPortfolioOrder(user.id)).indexOf(id);
+  const refusal = await checkPlan(user, 'portfolios.real', (l) => portfolioIncluded(rank, l.realPortfolios));
+  return refusal && { ...refusal, message: LOCKED_PORTFOLIO };
 });
 
 /** Seul un import qui crée un portefeuille de plus est concerné ; compléter un portefeuille existant reste libre. */

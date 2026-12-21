@@ -15,7 +15,7 @@ import {
   useWatchlistEnriched, useUpdateWatchlistItem, useRemoveFromWatchlist, useStocks,
   type Stock, type WatchlistFlag, type WatchlistItemEnriched,
 } from '../hooks/useApi';
-import { useWatchlistLists, useWatchlistListMutations, newSectionId, type ListEntry, type WatchlistList } from '../hooks/useWatchlistLists';
+import { useWatchlistLists, useWatchlistListMutations, useWatchlistAllowance, newSectionId, type ListEntry, type WatchlistList } from '../hooks/useWatchlistLists';
 import { usePriceAlerts } from '../hooks/usePriceAlerts';
 import { useScreenerSeries, fmtPct } from '../components/markets/screenerUtils';
 import { fetchGScoreBoard } from '../services/gscoreApi';
@@ -190,6 +190,7 @@ export default function WatchlistPage() {
   const { data: board } = useQuery({ queryKey: ['gscore-board'], queryFn: fetchGScoreBoard, staleTime: 15 * 60 * 1000 });
   // Colonnes réservées : Score SIMBA et valorisation (formule Pro)
   const { limits } = usePlan();
+  const { data: allowance } = useWatchlistAllowance();
   const { data: valuations } = useQuery({ queryKey: ['valuation-board'], queryFn: fetchValuationBoard, staleTime: 10 * 60 * 1000, enabled: Boolean(limits?.watchlistValuationColumn) });
   const isLocked = (id: ColId) => Boolean(limits) && ((id === 'simba' && !limits!.watchlistScoreColumn) || ((id === 'value' || id === 'upside') && !limits!.watchlistValuationColumn));
   const { data: alerts = [] } = usePriceAlerts();
@@ -473,6 +474,18 @@ export default function WatchlistPage() {
           <RefreshCw className={`w-4 h-4 ${isFetching ? 'animate-spin text-brand-500' : ''}`} /> <span className="hidden sm:inline">Actualiser</span>
         </button>
       </div>
+
+      {allowance && (allowance.paused.length > 0 || allowance.hiddenLists > 0) && (
+        <div className="mt-5 rounded-lg bg-brand-50 px-4 py-3 text-sm text-navy-700">
+          <p>
+            <strong>Votre formule suit {allowance.limit} titre{allowance.limit === 1 ? '' : 's'}{allowance.listLimit !== null ? ` dans ${allowance.listLimit} liste${allowance.listLimit > 1 ? 's' : ''}` : ''}.</strong>{' '}
+            {allowance.paused.length > 0 && <>{allowance.paused.length} autre{allowance.paused.length > 1 ? 's' : ''} titre{allowance.paused.length > 1 ? 's sont conservés' : ' est conservé'} en pause ({allowance.paused.slice(0, 6).join(', ')}{allowance.paused.length > 6 ? '…' : ''}). </>}
+            {allowance.hiddenLists > 0 && <>{allowance.hiddenLists} liste{allowance.hiddenLists > 1 ? 's sont conservées' : ' est conservée'} en pause. </>}
+            Retirez un titre pour en faire revenir un autre, ou passez à Investisseur pour tout retrouver.
+          </p>
+          <Link to="/subscriptions?formule=investisseur" className="mt-1 inline-block font-bold text-brand-700 underline">Voir la formule Investisseur</Link>
+        </div>
+      )}
 
       {/* Onglets des listes */}
       <div className="mt-6 flex items-end gap-1 border-b border-navy-700/10 overflow-x-auto overflow-y-hidden scrollbar-hide" role="tablist" aria-label="Mes listes">

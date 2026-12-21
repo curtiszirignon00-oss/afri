@@ -7,6 +7,7 @@ import {
     getMyWatchlist,
     getMyWatchlistEnriched,
     getMyWatchlistScores,
+    getMyAllowance,
     addItemToMyWatchlist,
     updateMyWatchlistItem,
     removeItemFromMyWatchlist,
@@ -28,7 +29,8 @@ router.use(auth);
 
 router.get('/my', getMyWatchlist);                        // GET /api/watchlist/my
 router.get('/my/enriched', getMyWatchlistEnriched);       // GET /api/watchlist/my/enriched
-router.get('/my/scores', getMyWatchlistScores);           // GET /api/watchlist/my/scores
+router.get('/my/scores', getMyWatchlistScores);
+router.get('/my/allowance', getMyAllowance);                // GET /api/watchlist/my/allowance           // GET /api/watchlist/my/scores
 router.post('/my', validateAddWatchlistItem, planWatchlistStock, addItemToMyWatchlist);                  // POST /api/watchlist/my
 router.patch('/my/:ticker', validateUpdateWatchlistItem, updateMyWatchlistItem);     // PATCH /api/watchlist/my/SNTS
 router.delete('/my/:ticker', removeItemFromMyWatchlist);   // DELETE /api/watchlist/my/SNTS

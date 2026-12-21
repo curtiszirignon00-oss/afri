@@ -11,6 +11,8 @@ export interface SimulatedPortfolio {
   totalValue: number;
   gainLossPercent: number;
   positionsCount: number;
+  /** Au-delà de la formule (fin d'abonnement) : consultable, plus d'ordres */
+  locked?: boolean;
 }
 export interface SimulatedPortfolioList {
   portfolios: SimulatedPortfolio[];

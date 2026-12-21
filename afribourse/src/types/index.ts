@@ -156,6 +156,8 @@ export interface PriceAlert {
   label?: string | null;
   last_triggered_at?: string | null;
   trigger_count?: number | null;
+  /** Active mais au-delà de la formule : gardée, ne se déclenche pas */
+  paused?: boolean;
   created_at: string;
   updated_at: string;
 }

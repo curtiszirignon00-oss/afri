@@ -198,7 +198,7 @@ export default function RealPortfolioPage() {
                     onChange={e => selectRealPortfolio(e.target.value)}
                     className="glass-input mt-2 max-w-full rounded-lg px-3 py-1.5 text-sm [&>option]:text-navy-900"
                   >
-                    {portfolios.map(p => <option key={p.id} value={p.id}>{p.name}{p.broker ? ` · ${p.broker}` : ''}</option>)}
+                    {portfolios.map(p => <option key={p.id} value={p.id}>{p.name}{p.broker ? ` · ${p.broker}` : ''}{p.locked ? ' (en pause)' : ''}</option>)}
                   </select>
                 )}
                 <p className="mt-1 text-sm text-white/60">

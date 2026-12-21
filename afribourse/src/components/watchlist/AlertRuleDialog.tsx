@@ -150,6 +150,9 @@ export default function AlertRuleDialog({ ticker, name, snapshot, onClose }: Pro
                         {a.notify_email ? ' · e-mail' : ''}{a.notify_in_app ? ' · notification' : ''}
                         {a.triggered_at ? ` · déclenchée le ${new Date(a.triggered_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''}
                       </p>
+                      {a.is_active && a.paused && (
+                        <p className="mt-1 text-[11px] font-semibold text-brand-700">En pause : au-delà de votre formule. Désactivez une autre alerte ou changez de formule pour la relancer.</p>
+                      )}
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
                       <button onClick={() => toggleMut.mutate({ alertId: a.id, isActive: !a.is_active })} disabled={toggleMut.isPending}

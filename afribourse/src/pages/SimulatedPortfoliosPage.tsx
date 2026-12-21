@@ -64,7 +64,7 @@ function List() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-bold text-navy-700 group-hover:text-brand-700">{p.name}</span>
                   <span className="block text-xs text-slate-500">
-                    {p.isMain ? 'Portefeuille principal, celui des classements · ' : ''}{p.positionsCount} titre{p.positionsCount > 1 ? 's' : ''} · départ {num(p.initialBalance)} FCFA
+                    {p.locked ? 'En pause, au-delà de votre formule · ' : ''}{p.isMain ? 'Portefeuille principal, celui des classements · ' : ''}{p.positionsCount} titre{p.positionsCount > 1 ? 's' : ''} · départ {num(p.initialBalance)} FCFA
                   </span>
                 </span>
                 <span className="text-right">
@@ -215,7 +215,13 @@ function Detail({ id }: { id: string }) {
         </div>
       </header>
 
-      <OrderForm key={portfolio.id} portfolio={portfolio} stocks={stocks} onDone={refresh} />
+      {summary?.locked ? (
+        <PlanLock className="mt-6" feature="portfolios.simulated" requiredPlan="investisseur" title="Ce portefeuille est en pause">
+          Il dépasse le nombre de portefeuilles de votre formule. Vous pouvez le consulter ou le supprimer ; pour y passer des ordres, changez de formule.
+        </PlanLock>
+      ) : (
+        <OrderForm key={portfolio.id} portfolio={portfolio} stocks={stocks} onDone={refresh} />
+      )}
 
       <section className="mt-10">
         <h2 className="text-lg font-bold text-navy-700">Positions</h2>

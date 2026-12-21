@@ -3,6 +3,7 @@ import { log } from '../config/logger';
 
 import prisma from '../config/prisma';
 import { PriceAlert, PriceAlertNotification } from '@prisma/client';
+import { alertsWithinPlan } from './planAllowance.service';
 
 // Type pour les alertes avec la relation user
 export type PriceAlertWithUser = PriceAlert & {
@@ -11,6 +12,7 @@ export type PriceAlertWithUser = PriceAlert & {
     email: string;
     name: string | null;
     lastname: string | null;
+    role?: string | null;
   };
 };
 
@@ -58,13 +60,12 @@ export async function getUserPriceAlertsByTicker(userId: string, stockTicker: st
   }
 }
 
-// Récupérer toutes les alertes actives (pour le cron job)
+// Alertes à contrôler (tâches) : seules celles que la formule de chaque compte couvre
 export async function getActiveAlerts(): Promise<PriceAlertWithUser[]> {
   try {
     const alerts = await prisma.priceAlert.findMany({
       where: {
         is_active: true,
-        is_notified: false,
       },
       include: {
         user: {
@@ -73,11 +74,12 @@ export async function getActiveAlerts(): Promise<PriceAlertWithUser[]> {
             email: true,
             name: true,
             lastname: true,
+            role: true,
           },
         },
       },
     });
-    return alerts;
+    return (await alertsWithinPlan(alerts)).filter(a => !a.is_notified);
   } catch (error) {
     log.error('❌ Erreur lors de la récupération des alertes actives:', error);
     throw error;

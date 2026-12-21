@@ -14,6 +14,7 @@ import { prisma } from '../config/database';
 import { cacheGet, cacheSet, cacheDelete, portfolioHistoryCacheKey } from '../services/cache.service';
 // Audit logging
 import { limitsFor } from '../services/entitlements.service';
+import { portfolioIncluded, simulatedPortfolioOrder } from '../services/planAllowance.service';
 import { writeAuditLog, getClientIp, getUserAgent } from '../services/audit.service';
 
 const OBJECT_ID = /^[a-f0-9]{24}$/;
@@ -370,11 +371,14 @@ const cleanName = (value: unknown) => (typeof value === 'string' ? value.trim().
 /** GET /api/portfolios/all — portefeuilles simulés + nombre permis par la formule. */
 export async function listPortfolios(req: Request, res: Response, next: NextFunction) {
   try {
-    const [portfolios, limits] = await Promise.all([
+    const [portfolios, limits, order] = await Promise.all([
       portfolioService.listSimulatedPortfolios(req.user!.id),
       limitsFor(req.user),
+      simulatedPortfolioOrder(req.user!.id),
     ]);
-    return res.status(200).json({ portfolios, max: limits.simulatedPortfolios, customAmount: limits.simulatedCustomAmount });
+    // Au-delà de la formule (fin d'abonnement) : consultable, mais plus d'ordres
+    const withLock = portfolios.map(p => ({ ...p, locked: !portfolioIncluded(order.indexOf(p.id), limits.simulatedPortfolios) }));
+    return res.status(200).json({ portfolios: withLock, max: limits.simulatedPortfolios, customAmount: limits.simulatedCustomAmount });
   } catch (error) {
     return next(error);
   }

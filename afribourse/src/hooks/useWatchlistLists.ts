@@ -8,6 +8,19 @@ export interface WatchlistList { id: string; name: string; position: number; ent
 
 const KEY = ['watchlist-lists'];
 
+/** Titres et listes mis en pause parce qu'ils dépassent la formule (rien n'est supprimé). */
+export interface WatchlistAllowance { limit: number | null; listLimit: number | null; paused: string[]; hiddenLists: number }
+
+export function useWatchlistAllowance(enabled = true) {
+  return useQuery({
+    queryKey: ['watchlist', 'allowance'],
+    queryFn: () => apiFetch<WatchlistAllowance>('/watchlist/my/allowance'),
+    staleTime: 60_000,
+    retry: false,
+    enabled,
+  });
+}
+
 export function useWatchlistLists(enabled = true) {
   return useQuery({
     queryKey: KEY,

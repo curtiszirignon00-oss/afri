@@ -12,7 +12,7 @@ import {
   getDiscovery, postDiscovery, listPortfolios,
 } from '../controllers/real-portfolio.controller';
 import { getPerformance, getPerformancePdf } from '../controllers/performance.controller';
-import { planPerformance, planPerformancePdf, planRealPortfolio } from '../middlewares/plan.middleware';
+import { planPerformance, planPerformancePdf, planRealPortfolio, planRealPortfolioWrite } from '../middlewares/plan.middleware';
 
 const router = Router();
 
@@ -54,10 +54,10 @@ router.post('/extract', extractLimiter, uploadDocument, extractDocument);
 router.post('/map', realPortfolioLimiter, mapAndValidate);
 router.post('/validate', realPortfolioLimiter, validate);
 
-router.post('/commit', realPortfolioLimiter, requireEmailVerifiedForWrite, planRealPortfolio, commit);
-router.delete('/transactions/:id', realPortfolioLimiter, requireEmailVerifiedForWrite, removeTransaction);
-router.put('/cash', requireEmailVerifiedForWrite, updateCash);
-router.patch('/', requireEmailVerifiedForWrite, updateSettings);
+router.post('/commit', realPortfolioLimiter, requireEmailVerifiedForWrite, planRealPortfolio, planRealPortfolioWrite, commit);
+router.delete('/transactions/:id', realPortfolioLimiter, requireEmailVerifiedForWrite, planRealPortfolioWrite, removeTransaction);
+router.put('/cash', requireEmailVerifiedForWrite, planRealPortfolioWrite, updateCash);
+router.patch('/', requireEmailVerifiedForWrite, planRealPortfolioWrite, updateSettings);
 router.delete('/', requireEmailVerifiedForWrite, removePortfolio);
 
 export default router;

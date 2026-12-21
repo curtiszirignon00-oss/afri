@@ -21,7 +21,7 @@ import {
 } from '../controllers/portfolio.controller';
 import { validateBuyStock, validateSellStock } from '../validation/portfolio.validation';
 import { getPerformance, getPerformancePdf } from '../controllers/performance.controller';
-import { planPerformance, planPerformancePdf, planSimulatedPortfolio } from '../middlewares/plan.middleware';
+import { planPerformance, planPerformancePdf, planSimulatedOrder, planSimulatedPortfolio } from '../middlewares/plan.middleware';
 
 const router = Router();
 
@@ -31,8 +31,8 @@ router.post('/my', auth, createMyPortfolio);
 router.get('/my/history', auth, getPortfolioHistory);
 router.get('/my/rank', auth, getMyRank);
 // Trading routes avec rate limiting (30 transactions/min max)
-router.post('/my/buy', auth, requireEmailVerifiedForWrite, tradingLimiter, validateTradingHours, validateBuyStock, buyStock);
-router.post('/my/sell', auth, requireEmailVerifiedForWrite, tradingLimiter, validateTradingHours, validateSellStock, sellStock);
+router.post('/my/buy', auth, requireEmailVerifiedForWrite, tradingLimiter, validateTradingHours, validateBuyStock, planSimulatedOrder, buyStock);
+router.post('/my/sell', auth, requireEmailVerifiedForWrite, tradingLimiter, validateTradingHours, validateSellStock, planSimulatedOrder, sellStock);
 router.get('/my/transactions', auth, getPortfolioTransactions);
 
 // Portefeuilles simulés supplémentaires (formules payantes), avec un montant de départ libre

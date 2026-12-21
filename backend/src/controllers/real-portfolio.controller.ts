@@ -13,6 +13,7 @@ import { toIso } from '../services/real-portfolio/dates';
 import { DOCUMENT_MIME, DocumentExtractionError, extractFromDocument } from '../services/real-portfolio/document-extractor';
 import type { DraftRow } from '../services/real-portfolio/types';
 import { limitsFor } from '../services/entitlements.service';
+import { portfolioIncluded } from '../services/planAllowance.service';
 import { trackAIFeature } from '../ai/aiAnalytics.service';
 
 const uid = (req: Request) => (req as any).user?.id as string;
@@ -180,7 +181,8 @@ export const removePortfolio = handle(async (req, res) => {
 /** GET /list — portefeuilles réels et nombre permis par la formule. */
 export const listPortfolios = handle(async (req, res) => {
   const [portfolios, limits] = await Promise.all([service.listPortfolios(uid(req)), limitsFor((req as any).user)]);
-  return res.json({ portfolios, max: limits.realPortfolios });
+  // Du plus ancien au plus récent : au-delà de la formule, consultable mais plus modifiable
+  return res.json({ portfolios: portfolios.map((p, i) => ({ ...p, locked: !portfolioIncluded(i, limits.realPortfolios) })), max: limits.realPortfolios });
 });
 
 // ─── Lecture ───────────────────────────────────────────────────────────────

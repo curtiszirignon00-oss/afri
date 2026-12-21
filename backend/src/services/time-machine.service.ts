@@ -131,15 +131,13 @@ export function applyCommission(budget: number): number {
 
 // ─── SCÉNARIOS ────────────────────────────────────────────────────────────────
 
-export async function getScenarios(userTier: string) {
-  const allowedTiers = userTier === 'max'
-    ? ['FREE', 'PLUS', 'MAX']
-    : userTier === 'premium'
-    ? ['FREE', 'PLUS']
-    : ['FREE'];
-
+/**
+ * Scénarios ouverts. Le palier d'un scénario (FREE/PLUS/MAX) ne limite plus rien : la grille compte
+ * les scénarios commencés (Gratuit : 1 au choix, formules payantes : tous), voir planTimeMachine.
+ */
+export async function getScenarios(_userTier?: string) {
   return prisma.timeMachineScenario.findMany({
-    where: { isActive: true, tier: { in: allowedTiers } },
+    where: { isActive: true },
     select: {
       id: true, slug: true, title: true, description: true,
       category: true, tier: true, years: true, availableStocks: true, startBudget: true,
@@ -165,11 +163,9 @@ export async function getScenario(slug: string) {
 
 // ─── Contrôle d'accès & sanitisation des réponses ─────────────────────────────
 
-const TIER_ORDER: Record<string, number> = { FREE: 0, PLUS: 1, MAX: 2 };
-
-export function hasTierAccess(userTier: string | undefined, scenarioTier: string): boolean {
-  const userMapped = userTier === 'max' ? 2 : userTier === 'premium' ? 1 : 0;
-  return (TIER_ORDER[scenarioTier] ?? 0) <= userMapped;
+/** Ancien contrôle par palier de scénario, sans effet depuis la grille de 2026 (cf. getScenarios). */
+export function hasTierAccess(_userTier: string | undefined, _scenarioTier: string): boolean {
+  return true;
 }
 
 const SCENARIO_CONTENT_KEYS = [

@@ -24,7 +24,7 @@ export function subscribeRealPortfolio(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-export interface RealPortfolioSummary { id: string; name: string; broker: string | null; createdAt: string }
+export interface RealPortfolioSummary { id: string; name: string; broker: string | null; createdAt: string; /** Au-delà de la formule : consultable, plus modifiable */ locked?: boolean }
 
 export type TxSide = 'OPENING' | 'BUY' | 'SELL';
 export type ImportMode = 'SNAPSHOT' | 'TRANSACTIONS';
